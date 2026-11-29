@@ -110,6 +110,11 @@
 </div>
 
 <div id="printArea" aria-hidden="true"></div>
+<div id="bcOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;">
+  <video id="bcVideo" playsinline muted style="width:100%;max-width:420px;border-radius:12px;background:#000;"></video>
+  <div id="bcOverlayMsg" style="color:#fff;font-weight:700;text-align:center;">وجّه الكاميرا على الباركود</div>
+  <button type="button" id="bcCloseBtn" class="btn-danger">إلغاء</button>
+</div>
 <div id="adminApp" style="display:none;">
   <header>
     <h1>إدارة محلات نبيل عبد العال</h1>
@@ -161,6 +166,15 @@
       <h2 style="margin-top:0;font-size:17px;">إضافة / تعديل منتج</h2>
       <form id="productForm" style="display:grid;gap:10px;margin-bottom:16px;">
         <input id="prodId" type="hidden" />
+        <div id="bcBox" style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;">
+          <strong style="color:#19376d;font-size:13px;">إضافة بالباركود (اختياري): صوّر باركود المنتج والاسم والصورة يتملوا لوحدهم</strong>
+          <div class="row">
+            <button type="button" id="bcScanBtn" class="btn-accent" style="padding:8px 12px;font-size:13px;">📷 مسح الباركود</button>
+            <input id="bcInput" type="text" inputmode="numeric" maxlength="14" placeholder="أو اكتب رقم الباركود" style="flex:1;min-width:140px;" />
+            <button type="button" id="bcLookupBtn" class="btn-outline" style="padding:8px 12px;font-size:13px;">بحث</button>
+          </div>
+          <div id="bcStatus" style="font-size:12.5px;color:var(--muted);"></div>
+        </div>
         <input id="prodName" type="text" placeholder="اسم المنتج" required />
         <label for="prodPrice" style="font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:-6px;">السعر الأصلي (بالجنيه)</label>
         <input id="prodPrice" type="number" step="0.5" min="0" placeholder="السعر بالجنيه" />
@@ -1429,6 +1443,94 @@ document.getElementById("repDayBtn").addEventListener("click", () => setRepMode(
 document.getElementById("repMonthBtn").addEventListener("click", () => setRepMode("month"));
 document.getElementById("repDate").addEventListener("change", renderReports);
 document.getElementById("repMonth").addEventListener("change", renderReports);
+
+// ===== إضافة منتج بالباركود: الكاميرا + قاعدة Open Food Facts المجانية. بتملا الاسم والصورة بس، والسعر والقسم عليك =====
+const bc = { stream: null, timer: null, det: null, busy: false };
+function bcStatus(msg, color) { const s = document.getElementById("bcStatus"); s.style.color = color || "var(--muted)"; s.textContent = msg; }
+function bcStopCamera() {
+  if (bc.timer) { clearInterval(bc.timer); bc.timer = null; }
+  if (bc.stream) { bc.stream.getTracks().forEach(t => t.stop()); bc.stream = null; }
+  const v = document.getElementById("bcVideo"); try { v.pause(); } catch {} v.srcObject = null;
+  document.getElementById("bcOverlay").style.display = "none";
+}
+function bcImageToDataUrl(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const maxDim = 360;
+      let w = img.width, h = img.height;
+      if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+      else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      let q = 0.62, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 90000 && q > 0.3) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+      out.length > 100000 ? reject(new Error("big")) : resolve(out);
+    };
+    img.onerror = () => reject(new Error("load"));
+    img.src = url;
+  });
+}
+async function bcLookup(code) {
+  code = String(code || "").replace(/\D/g, "");
+  if (code.length < 8 || code.length > 14) { bcStatus("رقم الباركود لازم يكون من 8 لـ 14 رقم.", "var(--danger)"); return; }
+  if (document.getElementById("prodId").value.trim()) { bcStatus("ده تعديل منتج موجود. اضغط \"إلغاء\" الأول وافتح إضافة منتج جديد.", "var(--danger)"); return; }
+  if (bc.busy) return; bc.busy = true;
+  document.getElementById("bcInput").value = code;
+  bcStatus("بدوّر على المنتج...");
+  try {
+    const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + code + ".json?fields=product_name,product_name_ar,brands,quantity,image_front_url,image_url");
+    const j = r.ok || r.status === 404 ? await r.json() : null;
+    if (!j || j.status !== 1 || !j.product) { bcStatus("المنتج ده مش موجود في القاعدة المجانية. اكتب الاسم وصوّر الصورة بإيدك (زرار إضافة صورة).", "var(--warn)"); return; }
+    const p = j.product;
+    const nameBase = String(p.product_name_ar || p.product_name || "").trim();
+    const brand = String(p.brands || "").split(",")[0].trim();
+    const qty = String(p.quantity || "").trim();
+    let name = nameBase;
+    if (name && brand && !name.toLowerCase().includes(brand.toLowerCase())) name = name + " " + brand;
+    if (name && qty && !name.includes(qty)) name = name + " " + qty;
+    const nameEl = document.getElementById("prodName");
+    let gotName = false, gotImg = false;
+    if (name && !nameEl.value.trim()) { nameEl.value = name.slice(0, 120); gotName = true; }
+    else if (name) { gotName = true; }
+    const imgUrl = p.image_front_url || p.image_url;
+    if (imgUrl && !document.getElementById("prodImage").value.trim()) {
+      try { const d = await bcImageToDataUrl(imgUrl); document.getElementById("prodImage").value = d; setImagePreview(d); gotImg = true; } catch {}
+    }
+    const miss = [];
+    if (!gotName) miss.push("الاسم");
+    if (!gotImg) miss.push("الصورة");
+    bcStatus((gotName || gotImg ? "اتملا: " + [gotName ? "الاسم" : "", gotImg ? "الصورة" : ""].filter(Boolean).join(" و") + ". " : "") + (miss.length ? "كمّل بإيدك: " + miss.join(" و") + ". " : "") + "راجع الاسم، واكتب السعر واختار القسم.", miss.length ? "var(--warn)" : "var(--ok)");
+  } catch {
+    bcStatus("تعذّر البحث (النت أو القاعدة). جرّب تاني أو اكتب بيانات المنتج بإيدك.", "var(--danger)");
+  } finally { bc.busy = false; }
+}
+document.getElementById("bcLookupBtn").addEventListener("click", () => bcLookup(document.getElementById("bcInput").value));
+document.getElementById("bcInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); bcLookup(e.target.value); } });
+document.getElementById("bcCloseBtn").addEventListener("click", bcStopCamera);
+document.getElementById("bcScanBtn").addEventListener("click", async () => {
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    bcStatus("المتصفح ده مش بيدعم مسح الباركود بالكاميرا. اكتب رقم الباركود في الخانة واضغط بحث.", "var(--warn)"); return;
+  }
+  try {
+    bc.det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+    bc.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch {
+    bcStatus("الكاميرا مش متاحة. اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب رقم الباركود.", "var(--danger)"); bcStopCamera(); return;
+  }
+  const v = document.getElementById("bcVideo"); v.srcObject = bc.stream;
+  document.getElementById("bcOverlay").style.display = "flex";
+  try { await v.play(); } catch {}
+  let busy = false;
+  bc.timer = setInterval(async () => {
+    if (busy || !bc.stream) return; busy = true;
+    try {
+      const res = await bc.det.detect(v);
+      if (res && res.length && res[0].rawValue) { const code = res[0].rawValue; bcStopCamera(); bcLookup(code); }
+    } catch {} finally { busy = false; }
+  }, 350);
+});
 
 async function loadAllAdminData() {
   if (!adminState.imagesLoaded) loadAdminImages();
