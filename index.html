@@ -1194,7 +1194,10 @@ async function loadProducts() {
 function startRealtimePolling() {
   loadMinOrder();
   loadProducts();
-  setInterval(loadProducts, 15000);
+  // بدل الاستعلام كل 15 ثانية: تحديث تلقائي عند رجوع التبويب للظهور، مع بقاء زر «تحديث الآن» للتحديث اليدوي
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") loadProducts();
+  });
   setInterval(loadMinOrder, 60000);
 }
 
