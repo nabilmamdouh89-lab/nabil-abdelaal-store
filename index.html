@@ -493,6 +493,11 @@
 </section>
 
 <main class="container">
+  <section id="offerCardsSection" class="panel" style="display:none;">
+    <h2 class="section-title" style="--x:0;"><span style="color:var(--navy);">عروض الباكدج</span></h2>
+    <div id="offerCards" class="offer-cards"></div>
+  </section>
+
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     <input id="searchInput" type="search" placeholder="دوّر على منتج... مثلًا: أرز، زيت" />
@@ -554,11 +559,6 @@
       <span id="productsCount" style="font-weight:700;color:var(--navy);">عدد المنتجات: 0</span>
       <button id="refreshProductsBtn" type="button" class="btn-outline" style="width:auto;padding:6px 12px;font-size:12px;">تحديث الآن</button>
     </div>
-  </section>
-
-  <section id="offerCardsSection" class="panel" style="display:none;">
-    <h2 class="section-title" style="--x:0;"><span style="color:var(--navy);">عروض الباكدج</span></h2>
-    <div id="offerCards" class="offer-cards"></div>
   </section>
 
   <div id="categoriesBar" class="cats"></div>
@@ -743,8 +743,7 @@ const DEFAULT_CATEGORIES = [
   "الكل",
   "السلع الاساسيه",
   "الزيوت والسمنات",
-  "معلبات",
-  "منظفات"
+  "معلبات"
 ];
 
 // ترتيب المنتجات جوه القسم: الأصناف اللي زي بعض تبقى ورا بعض (جبن مع جبن، لبن مع لبن، سمنة مع سمنة...)
