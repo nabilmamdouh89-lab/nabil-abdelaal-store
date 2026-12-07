@@ -376,6 +376,12 @@
   .brand { font-size: 19px; }
   .header-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .support-link { width:auto; background: rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(251,191,36,0.5); padding:7px 12px; border-radius:999px; font-size:12.5px; white-space:nowrap; }
+  /* اسم المتجر في سطر واحد على شاشات الموبايل الضيقة */
+  @media (max-width: 479px) {
+    .header-top { gap: 8px; }
+    .brand { font-size: clamp(14px, 4.6vw, 19px); white-space: nowrap; letter-spacing: -0.3px; }
+    .support-link { flex: 0 0 auto; padding: 6px 9px; font-size: 12px; }
+  }
   header { padding: 12px 16px 14px; }
   .promo-banner { display:none; }
   .daily-ticker { margin-bottom: 10px; }
