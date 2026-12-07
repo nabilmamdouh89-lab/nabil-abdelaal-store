@@ -73,6 +73,17 @@
   .ao-stbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
   .ao-stbtns button { padding:8px 4px; font-size:12px; }
   .ao-stbtns button.cur { outline:3px solid #0f172a; outline-offset:1px; }
+  .ao-manwrap { margin-top: 6px; }
+  .ao-addbtn { padding: 6px 10px; font-size: 12px; }
+  .ao-addform { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .ao-addform input { padding: 7px 8px; font-size: 13px; }
+  .ao-addform .ao-in-name { grid-column: 1 / -1; }
+  .ao-addacts { grid-column: 1 / -1; display: flex; gap: 6px; }
+  .ao-addacts button { padding: 8px 10px; font-size: 12px; }
+  .ao-addmsg { font-size: 12px; margin-top: 6px; }
+  .ao-addwarn { font-size: 12px; color: #92400e; background: #fff7e6; border: 1px solid #f5d9a8; border-radius: 8px; padding: 6px 8px; margin-top: 8px; line-height: 1.5; }
+  .ao-man-tag { display:inline-block; background:#eef3ff; color:#19376d; border:1px solid #c7d7f5; border-radius:999px; font-size:11px; font-weight:700; padding:1px 8px; }
+  .ao-delman { padding: 3px 8px; font-size: 12px; margin-inline-start: 6px; }
   .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eff6ff; color: var(--accent); }
   .badge-unavail { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
   .badge-avail { background: #dcfce7; color: #166534; }
@@ -483,6 +494,22 @@ function orderDeducted(o) {
     + orderBundlesList(o).filter(b => lineIsUnavail(o, "b", b)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
 }
 function orderTotal(o) { return orderGross(o) - orderDeducted(o); }
+// ===== إضافة صنف يدوي لطلب موجود: اسم وسعر وكمية بيكتبهم المحل، مش لازم يكون في الكتالوج =====
+// الطلب بيخزّن كل صنف كـ items[<id>] = {id, name, price, qty}. الإجمالي المعروض والفاتورة والتقارير كلهم بيتحسبوا من الأصناف
+// (orderTotal)، فالسطر الجديد بيدخل في الحساب لوحده، وبنكتب total المخزّن كمان عشان الطلب يفضل متسق مع نفسه.
+async function addManualOrderLine(oid, order, name, price, qty) {
+  const id = "MAN-" + Date.now();
+  await patchJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(id)}.json`, { id, name, price, qty });
+  await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: orderTotal(order) + (Number(price) || 0) * (Number(qty) || 0), updatedAt: Date.now() });
+  await loadAllAdminData();
+}
+async function removeManualOrderLine(oid, order, id) {
+  const line = orderItemsList(order).find(i => String(i.id) === String(id));
+  const lineSum = line ? (Number(line.price) || 0) * (Number(line.qty) || 0) : 0;
+  await deleteJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(id)}.json`);
+  await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: Math.max(0, orderTotal(order) - lineSum), updatedAt: Date.now() });
+  await loadAllAdminData();
+}
 function orderBundlesText(o) {
   // أسماء المكونات من كتالوج المنتجات بالكود؛ الكميات والسعر متطابقة مع العرض وقت الطلب (القواعد بتفرض ده)
   const nm = id => { const p = adminState.products.find(x => x.id === id); return p ? p.name : `منتج محذوف (${id})`; };
@@ -1034,6 +1061,10 @@ function isOrderDelivered(o) {
   return st.includes("تم التسليم") || st === "تم";
 }
 
+// الفورم اليدوي بيتقفل لوحده لو الكروت اتعاد رسمها (التحديث التلقائي كل 5 ثواني)، فبنسجّل اللي مفتوح وقيمه
+// وبنوقف إعادة رسم كروت الطلبات طول ما فيه فورم مفتوح، عشان الكتابة متتقطعش.
+let adminManualOpen = {};
+function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
 function renderOrdersAdmin() {
   const el = document.getElementById("ordersList");
   if (!adminState.orders.length) {
@@ -1045,9 +1076,10 @@ function renderOrdersAdmin() {
     const itemsText = orderItemsList(o)
       .map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)} × ${escapeHtml(i.price ?? "?")})`).concat(orderBundlesText(o)).join("، ");
     const stt = String(o.status || "قيد التجهيز");
+    const isPending = stt.includes("قيد التجهيز");
     const cls = stt.includes("ملغ") ? "st-cancel" : (stt.includes("تسليم") && !stt.includes("توصيل")) ? "st-done" : stt.includes("توصيل") ? "st-del" : "";
     const unBtn = (kind, ln, un) => `<button type="button" class="${un ? "btn-outline" : "btn-warn"}" data-un="${escapeHtml(oid)}|${escapeHtml(lineKey(kind, ln))}|${un ? "0" : "1"}">${un ? "إرجاع" : "غير متوفر"}</button>`;
-    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b>${unBtn("i", i, un)}</span></div>`; }).join("")
+    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const isMan = String(i.id || "").startsWith("MAN-"); return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b>${unBtn("i", i, un)}${isMan ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(String(i.id))}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>`; }).join("")
       + orderBundlesList(o).map(b => { const un = lineIsUnavail(o, "b", b); return `<div class="ao-line ${un ? "un" : ""}"><span>${orderBundlesText({ bundles: { x: b } })[0]} ${un ? `<span class="un-tag">العرض كله غير متوفر</span>` : ""}</span><span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)}</b>${unBtn("b", b, un)}</span></div>`; }).join("");
     const ded = orderDeducted(o);
     const btn = (st, c) => `<button type="button" class="${c} ${stt === st ? "cur" : ""}" data-st="${escapeHtml(oid)}|${st}">${st}</button>`;
@@ -1056,6 +1088,20 @@ function renderOrdersAdmin() {
         <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">${escapeHtml(stt)}</span></div>
         <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}</div>
         <div>${lines}</div>
+        <div class="ao-manwrap">
+          <button type="button" class="btn-outline ao-addbtn" data-add="${escapeHtml(oid)}">+ إضافة صنف</button>
+          <form class="ao-addform" data-addform="${escapeHtml(oid)}" style="display:none;">
+            <input class="ao-in-name" type="text" maxlength="120" placeholder="اسم الصنف (زي ما تحب يظهر في الفاتورة)" />
+            <input class="ao-in-price" type="number" min="0" step="1" inputmode="decimal" placeholder="سعر الوحدة بالجنيه" />
+            <input class="ao-in-qty" type="number" min="1" step="1" inputmode="numeric" value="1" placeholder="الكمية" />
+            <div class="ao-addacts">
+              <button type="submit" class="btn-primary">إضافة للطلب</button>
+              <button type="button" class="btn-outline" data-addcancel="${escapeHtml(oid)}">إلغاء</button>
+            </div>
+          </form>
+          <div class="ao-addmsg" data-addmsg="${escapeHtml(oid)}"></div>
+          ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
+        </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
         <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
         <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-danger" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">حذف الطلب</button></div>
@@ -1083,6 +1129,97 @@ function renderOrdersAdmin() {
     });
   });
 
+  el.querySelectorAll("[data-add]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const form = btn.closest(".ao-card").querySelector(".ao-addform");
+      if (!form) return;
+      const oid = btn.getAttribute("data-add");
+      const open = form.style.display !== "none";
+      form.style.display = open ? "none" : "grid";
+      if (open) { delete adminManualOpen[oid]; }
+      else {
+        adminManualOpen[oid] = adminManualOpen[oid] || { name: "", price: "", qty: "1", msg: "", color: "" };
+        const n = form.querySelector(".ao-in-name");
+        if (n) n.focus();
+      }
+    });
+  });
+
+  el.querySelectorAll("[data-addcancel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const card = btn.closest(".ao-card");
+      const form = card.querySelector(".ao-addform");
+      if (form) { form.reset(); form.style.display = "none"; }
+      delete adminManualOpen[btn.getAttribute("data-addcancel")];
+      const msg = card.querySelector(".ao-addmsg");
+      if (msg) msg.textContent = "";
+    });
+  });
+
+  el.querySelectorAll(".ao-addform").forEach(form => {
+    // أي كتابة جديدة بتشيل رسالة الخطأ القديمة
+    form.querySelectorAll("input").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const m = form.closest(".ao-card").querySelector(".ao-addmsg");
+        if (m && m.textContent) { m.textContent = ""; }
+        const oidNow = form.getAttribute("data-addform");
+        if (adminManualOpen[oidNow]) { adminManualOpen[oidNow].msg = ""; adminManualOpen[oidNow].color = ""; }
+      });
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const card = form.closest(".ao-card");
+      const oid = form.getAttribute("data-addform");
+      const msg = card.querySelector(".ao-addmsg");
+      const draft = adminManualOpen[oid] || (adminManualOpen[oid] = { name: "", price: "", qty: "1", msg: "", color: "" });
+      draft.name = form.querySelector(".ao-in-name").value;
+      draft.price = form.querySelector(".ao-in-price").value;
+      draft.qty = form.querySelector(".ao-in-qty").value;
+      const name = String(form.querySelector(".ao-in-name").value || "").trim();
+      const price = Number(form.querySelector(".ao-in-price").value);
+      const qty = Number(form.querySelector(".ao-in-qty").value);
+      if (!name) { msg.style.color = "var(--danger)"; msg.textContent = "اكتب اسم الصنف."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
+      if (!Number.isFinite(price) || price <= 0) { msg.style.color = "var(--danger)"; msg.textContent = "سعر الوحدة لازم يكون رقم أكبر من صفر."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
+      if (!Number.isInteger(qty) || qty < 1) { msg.style.color = "var(--danger)"; msg.textContent = "الكمية لازم تكون رقم صحيح 1 أو أكتر."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      if (!target) return;
+      const sub = form.querySelector("button[type=submit]");
+      if (sub) sub.disabled = true;
+      msg.style.color = "var(--muted)";
+      msg.textContent = "جاري حفظ الصنف...";
+      draft.msg = ""; draft.color = "";
+      try {
+        delete adminManualOpen[oid];
+        await addManualOrderLine(oid, target, name, price, qty);
+      } catch (err) {
+        adminManualOpen[oid] = draft;
+        msg.style.color = "var(--danger)";
+        msg.textContent = "تعذّر حفظ الصنف. جرّب تاني، ولو المشكلة كملت ابعتهالي.";
+        draft.msg = msg.textContent; draft.color = "var(--danger)";
+        if (sub) sub.disabled = false;
+      }
+    });
+  });
+
+  el.querySelectorAll("[data-delman]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const raw = btn.getAttribute("data-delman") || "";
+      const sep = raw.indexOf("|");
+      const oid = raw.slice(0, sep);
+      const id = raw.slice(sep + 1);
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      if (!target) return;
+      if (!confirm("تحذف الصنف المضاف ده من الطلب؟")) return;
+      btn.disabled = true;
+      try {
+        await removeManualOrderLine(oid, target, id);
+      } catch (err) {
+        btn.disabled = false;
+        alert("تعذّر حذف الصنف. جرّب تاني.");
+      }
+    });
+  });
+
   el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"))));
 
   el.querySelectorAll("[data-del-ord]").forEach(btn => {
@@ -1092,6 +1229,20 @@ function renderOrdersAdmin() {
       adminState.knownOrderIds.delete(oid);
       await loadAllAdminData();
     });
+  });
+
+  // استرجاع فورم إضافة الصنف لو كان مفتوح قبل إعادة الرسم
+  Object.keys(adminManualOpen).forEach(oid => {
+    const form = el.querySelector(`.ao-addform[data-addform="${oid}"]`);
+    if (!form) { delete adminManualOpen[oid]; return; }
+    const st = adminManualOpen[oid];
+    form.style.display = "grid";
+    const nEl = form.querySelector(".ao-in-name"), pEl = form.querySelector(".ao-in-price"), qEl = form.querySelector(".ao-in-qty");
+    if (nEl) nEl.value = st.name || "";
+    if (pEl) pEl.value = st.price || "";
+    if (qEl) qEl.value = st.qty || "1";
+    const msg = form.closest(".ao-card").querySelector(".ao-addmsg");
+    if (msg && st.msg) { msg.textContent = st.msg; msg.style.color = st.color || "var(--danger)"; }
   });
 }
 
@@ -1594,7 +1745,7 @@ async function loadAllAdminData() {
     renderCategorySelect();
     renderCategoriesList();
     renderProductsAdmin();
-    renderOrdersAdmin();
+    renderOrdersAdminIfIdle();
     try { renderReports(); } catch {}
     renderOffersAdmin();
     renderSupportAdmin();
