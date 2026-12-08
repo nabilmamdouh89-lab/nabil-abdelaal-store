@@ -178,6 +178,36 @@
     100% { transform: translateX(50%); }
   }
 
+  /* بانرات العروض المصوّرة */
+  .offer-banners { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .offer-banner {
+    display: flex; align-items: stretch; min-height: 140px;
+    background: #0b2447;
+    border: 1px solid rgba(212,167,58,.5);
+    border-radius: 18px; overflow: hidden;
+    box-shadow: 0 8px 20px rgba(11,36,71,.16);
+  }
+  .offer-banner-text {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 12px 14px;
+    color: #fff; font-weight: 800;
+  }
+  .offer-banner-text .ob-line { font-size: 15px; line-height: 1.35; white-space: nowrap; }
+  .offer-banner-text .ob-line b { color: #f6d97a; font-weight: 900; }
+  .offer-banner-text .ob-price { font-size: 23px; line-height: 1.2; color: #f6d97a; font-weight: 900; white-space: nowrap; }
+  .offer-banner-text .ob-price .was { font-size: 14px; color: #d6dfee; font-weight: 700; margin-inline-start: 4px; }
+  .offer-banner-text .ob-price .was b { color: #d6dfee; font-weight: 800; }
+  .offer-banner-photo { flex: 0 0 128px; background: #0b2447; }
+  .offer-banner-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  @media (max-width: 359px) {
+    .offer-banner { min-height: 128px; }
+    .offer-banner-photo { flex-basis: 112px; }
+    .offer-banner-text { padding: 10px 12px; }
+    .offer-banner-text .ob-line { font-size: 13.5px; }
+    .offer-banner-text .ob-price { font-size: 20px; }
+  }
+
   .features { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
   @media (min-width: 680px) { .features { grid-template-columns: repeat(3, 1fr); } }
   .feat-card {
@@ -395,6 +425,7 @@
   header { padding: 12px 16px 14px; }
   .promo-banner { display:none; }
   .daily-ticker { margin-bottom: 10px; }
+  .offer-banners { margin-bottom: 10px; gap: 8px; }
   .features { display:flex; gap:8px; overflow-x:auto; margin-bottom:10px; padding-bottom:2px; }
   .feat-card { flex:0 0 auto; padding:7px 12px; border-radius:999px; border-right-width:1px; }
   .feat-sub { display:none; }
@@ -554,14 +585,21 @@
     </div>
   </section>
 
-  <!-- بنر متحرك للعروض اليومية -->
-  <section class="daily-ticker" aria-label="العروض اليومية">
-    <span class="ticker-badge">عروض اليوم</span>
-    <div class="ticker-viewport">
-      <div id="dailyOffersTrack" class="ticker-track">
-        <span>عروض يومية متجددة في محلات نبيل عبد العال • أسعار مميزة على السلع الأساسية والزيوت والسمنات</span>
-        <span>عروض يومية متجددة في محلات نبيل عبد العال • أسعار مميزة على السلع الأساسية والزيوت والسمنات</span>
+  <!-- بانرات العروض -->
+  <section class="offer-banners" aria-label="عروض المحل">
+    <div class="offer-banner">
+      <div class="offer-banner-text">
+        <span class="ob-line">عرض <b>4</b> علب جبنة مثلثات</span>
+        <span class="ob-price">بـ<b>55</b> <span class="was">بدل <b>80</b></span></span>
       </div>
+      <div class="offer-banner-photo"><img src="__CHEESE__" alt="عرض 4 علب جبنة مثلثات" loading="lazy"></div>
+    </div>
+    <div class="offer-banner">
+      <div class="offer-banner-text">
+        <span class="ob-line">عرض <b>4</b> تونة</span>
+        <span class="ob-price">بـ<b>100</b> <span class="was">بدل <b>120</b></span></span>
+      </div>
+      <div class="offer-banner-photo"><img src="__TUNA__" alt="عرض 4 تونة" loading="lazy"></div>
     </div>
   </section>
 
@@ -1093,6 +1131,7 @@ function formatOfferPrice(v) {
 
 function renderDailyOffersTicker() {
   const track = document.getElementById("dailyOffersTrack");
+  if (!track) return;
   const texts = state.tickerText ? [escapeHtml(state.tickerText)] : state.dailyOffers.length > 0
     ? state.dailyOffers.map(o => o.price ? `✦ ${escapeHtml(o.title)} — <bdi>${escapeHtml(formatOfferPrice(o.price))}</bdi>` : `✦ ${escapeHtml(o.title)}`)
     : ["عروض يومية متجددة في محلات نبيل عبد العال • أسعار مميزة على السلع الأساسية والزيوت والسمنات"];
