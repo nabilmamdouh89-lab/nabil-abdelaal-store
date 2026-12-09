@@ -446,6 +446,13 @@
   .ticker-track bdi { unicode-bidi: isolate; }
   .p-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.6em; line-height:1.3; }
   .p-desc { font-size:12px; color:var(--muted); margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .kg-box { display: grid; gap: 6px; margin-top: 6px; }
+  .kg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding-top: 6px; }
+  .kg-row:first-child { border-top: 0; padding-top: 0; }
+  .kg-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kg-lab { font-weight: 800; font-size: 13px; color: var(--navy); }
+  .kg-price { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .kg-row .qty-box { width: 132px; }
   .cat-heading { grid-column:1/-1; margin:8px 0 0; font-size:15px; font-weight:800; color:var(--navy); border-bottom:2px solid var(--gold-soft); padding-bottom:4px; }
   .cart-fab {
     left:12px; right:12px; bottom:12px; width:auto; height:auto; border-radius:14px; padding:12px 16px;
@@ -951,7 +958,7 @@ function normalizeProduct(id, raw) {
   const description = String(raw.description ?? raw.desc ?? raw.notes ?? "").trim();
   const image = String(raw.image ?? raw.img ?? raw.imageUrl ?? raw.photo ?? "").trim();
   const available = !(raw.available === false || raw.active === false || raw.hidden === true);
-  return {
+  const norm = {
     id: String(id),
     name,
     price,
@@ -964,6 +971,15 @@ function normalizeProduct(id, raw) {
     available,
     maxPerCustomer: limitNum(raw.maxPerCustomer)
   };
+  if (raw.kg === true) {
+    norm.kg = true;
+    norm.kgParent = String(raw.kgParent ?? id);
+    norm.kgWeight = Number(raw.kgWeight) || 0;
+    norm.kgName = String(raw.kgName ?? "").trim();
+    norm.hidden = raw.hidden === true;
+    if (raw.imgFrom) norm.imgFrom = String(raw.imgFrom);
+  }
+  return norm;
 }
 
 // ===== تحميل صور المنتجات تدريجياً: الصورة بتنزل لما تظهر على الشاشة بس، وبتتخزن على جهاز العميل =====
@@ -972,7 +988,7 @@ const IMG_PENDING = {};
 let imgActive = 0;
 const imgQueue = [];
 const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
-function imgSrcFor(p) { return (p && (p.image || IMG_CACHE[p.id])) || ""; }
+function imgSrcFor(p) { return (p && (p.image || IMG_CACHE[p.id] || (p.imgFrom && IMG_CACHE[p.imgFrom]))) || ""; }
 async function fetchProductImage(pid, v) {
   const ck = `https://img.local/${encodeURIComponent(pid)}/${encodeURIComponent(v || "0")}`;
   let cache = null;
@@ -1332,49 +1348,76 @@ function renderCategories() {
   });
 }
 
+// منتج الكيلو بيتخزن كـ 3 سجلات (ربع/نص/كيلو) مربوطة ببعض بـ kgParent، والعميل بيشوف كارت واحد فيه 3 أزرار
+function isKgVariant(p) { return !!(p && p.kg === true && p.kgParent); }
+function kgGroupId(p) { return isKgVariant(p) ? String(p.kgParent) : String(p.id); }
+function kgWeightShort(g) { const w = Number(g); return w === 250 ? "ربع كيلو" : w === 500 ? "نص كيلو" : "كيلو"; }
+
 function renderProducts() {
-  const filtered = getFilteredProducts();
+  // سجلات الوزن المخفية أو من غير سعر مش بتظهر للعميل
+  const filtered = getFilteredProducts().filter(p => !isKgVariant(p) || (p.hidden !== true && Number(p.price) > 0));
   const countEl = document.getElementById("productsCount");
   const grid = document.getElementById("productsGrid");
 
-  countEl.textContent = `عدد المنتجات: ${filtered.length}`;
+  // كارت واحد لكل منتج كيلو: بنلم الأوزان المتاحة مع بعض
+  const units = [];
+  const seenGroups = new Set();
+  filtered.forEach(p => {
+    if (!isKgVariant(p)) { units.push({ one: p }); return; }
+    const gid = kgGroupId(p);
+    if (seenGroups.has(gid)) return;
+    seenGroups.add(gid);
+    const variants = filtered.filter(x => isKgVariant(x) && kgGroupId(x) === gid)
+      .sort((a, b) => Number(a.kgWeight) - Number(b.kgWeight));
+    const base = variants.find(v => String(v.id) === gid) || variants[0];
+    units.push({ base, variants });
+  });
 
-  if (filtered.length === 0) {
+  countEl.textContent = `عدد المنتجات: ${units.length}`;
+
+  if (units.length === 0) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--muted);">لا توجد منتجات مطابقة حالياً.</div>`;
     return;
   }
 
   const catOrder = DEFAULT_CATEGORIES.concat(state.customCategories);
   const rank = c => { const i = catOrder.indexOf(c); return i === -1 ? 999 : i; };
-  filtered.sort((a, b) => rank(a.category) - rank(b.category) || String(a.category).localeCompare(String(b.category), "ar") || famRank(a.name) - famRank(b.name) || normAr(a.name).localeCompare(normAr(b.name), "ar"));
+  const unitOf = u => u.one || u.base;
+  units.sort((a, b) => rank(unitOf(a).category) - rank(unitOf(b).category) || String(unitOf(a).category).localeCompare(String(unitOf(b).category), "ar") || famRank(unitOf(a).name) - famRank(unitOf(b).name) || normAr(unitOf(a).name).localeCompare(normAr(unitOf(b).name), "ar"));
+
   let lastCat = null;
-  grid.innerHTML = filtered.map(p => {
+  const headingFor = p => {
     let heading = "";
     if (state.selectedCategory === "الكل" && p.category !== lastCat) {
       heading = `<h3 class="cat-heading">${state.catIcons[p.category] ? escapeHtml(state.catIcons[p.category]) + " " : ""}${escapeHtml(p.category)}</h3>`;
       lastCat = p.category;
     }
-    const isAvail = p.available !== false;
-    const qty = isAvail ? Number(state.cart[p.id]?.qty || 0) : 0;
+    return heading;
+  };
+  const imgHtmlFor = p => {
     const pSrc = imgSrcFor(p);
-    const imgHtml = pSrc
+    return pSrc
       ? `<img src="${escapeHtml(pSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />`
-      : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />` : PLACEHOLDER_SVG);
-    const ribbonHtml = !isAvail ? `<span class="unavail-ribbon">غير متاح</span>` : (p.offerPrice ? `<span class="unavail-ribbon">عرض خاص</span>` : "");
-    const controlHtml = isAvail
-      ? `
+      : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.imgFrom || p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />` : PLACEHOLDER_SVG);
+  };
+  const qtyBoxFor = p => `
         <div class="qty-box">
           <button type="button" class="btn-outline qty-btn" data-action="dec" data-id="${escapeHtml(p.id)}">-</button>
-          <span class="qty-val">${qty}</span>
+          <span class="qty-val">${Number(state.cart[p.id]?.qty || 0)}</span>
           <button type="button" class="btn-primary qty-btn" data-action="inc" data-id="${escapeHtml(p.id)}">+</button>
-        </div>
-      `
-      : `<div class="unavail-notice">غير متاح حالياً</div>`;
+        </div>`;
 
-    return heading + `
+  grid.innerHTML = units.map(u => {
+    if (u.one) {
+      const p = u.one;
+      const heading = headingFor(p);
+      const isAvail = p.available !== false;
+      const ribbonHtml = !isAvail ? `<span class="unavail-ribbon">غير متاح</span>` : (p.offerPrice ? `<span class="unavail-ribbon">عرض خاص</span>` : "");
+      const controlHtml = isAvail ? qtyBoxFor(p) : `<div class="unavail-notice">غير متاح حالياً</div>`;
+      return heading + `
       <article class="p-card ${isAvail ? "" : "unavailable-card"}">
         <div>
-          <div class="p-img">${imgHtml}${ribbonHtml}</div>
+          <div class="p-img">${imgHtmlFor(p)}${ribbonHtml}</div>
           <div class="p-name">${escapeHtml(p.name)}</div>
           <div class="p-cat">${escapeHtml(p.category)}</div>
           ${p.description ? `<div class="p-desc">${escapeHtml(p.description)}</div>` : ""}
@@ -1382,6 +1425,38 @@ function renderProducts() {
           ${p.maxPerCustomer ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">الحد الأقصى ${p.maxPerCustomer} في الطلب الواحد</div>` : ""}
         </div>
         ${controlHtml}
+      </article>
+    `;
+    }
+
+    // كارت منتج الكيلو: اسم ووصف السجل الأساسي، وكل وزن بسعره وزر + و -
+    const base = u.base;
+    const heading = headingFor(base);
+    const name = base.kgName || base.name;
+    const kilo = u.variants.find(v => Number(v.kgWeight) === 1000);
+    const cheapest = u.variants.reduce((m, v) => (!m || Number(v.price) < Number(m.price) ? v : m), null);
+    const priceLine = kilo ? `الكيلو ${kilo.price} جنيه` : `يبدأ من ${cheapest ? cheapest.price : 0} جنيه`;
+    const rows = u.variants.map(v => {
+      const avail = v.available !== false;
+      const q = Number(state.cart[v.id]?.qty || 0);
+      const ctl = avail
+        ? `<div class="qty-box"><button type="button" class="btn-outline qty-btn" data-action="dec" data-id="${escapeHtml(v.id)}">-</button><span class="qty-val">${q}</span><button type="button" class="btn-primary qty-btn" data-action="inc" data-id="${escapeHtml(v.id)}">+</button></div>`
+        : `<div class="unavail-notice" style="margin:0;">غير متاح</div>`;
+      return `<div class="kg-row">
+          <div class="kg-info"><span class="kg-lab">${escapeHtml(kgWeightShort(v.kgWeight))}</span><span class="kg-price">${escapeHtml(String(v.price))} جنيه</span></div>
+          ${ctl}
+        </div>`;
+    }).join("");
+    return heading + `
+      <article class="p-card">
+        <div>
+          <div class="p-img">${imgHtmlFor(base)}</div>
+          <div class="p-name">${escapeHtml(name)}</div>
+          <div class="p-cat">${escapeHtml(base.category)}</div>
+          ${base.description ? `<div class="p-desc">${escapeHtml(base.description)}</div>` : ""}
+          <div class="p-price">${priceLine}</div>
+        </div>
+        <div class="kg-box">${rows}</div>
       </article>
     `;
   }).join("");
@@ -1531,8 +1606,9 @@ function renderCartModal() {
   const thumb = item => {
     let src = "";
     if (item.kind === "bundle") { const of = (state.offersFull || []).find(x => x.id === item.offerId); src = of && of.image || ""; }
-    else { const p = state.products.find(pr => pr.id === item.id); src = imgSrcFor(p); if (!src && p && p.imgv) requestProductImage(p.id, p.imgv); }
-    return `<div class="cl-img"${item.kind === "bundle" ? "" : ` data-pid="${escapeHtml(String(item.id))}"`}>${src ? `<img src="${escapeHtml(src)}" alt="" />` : escapeHtml(String(item.name || "?").trim().charAt(0))}</div>`;
+    else { const p = state.products.find(pr => pr.id === item.id); src = imgSrcFor(p); if (!src && p && p.imgv) requestProductImage((p.imgFrom || p.id), p.imgv); }
+    const imgPid = item.kind === "bundle" ? "" : String(((state.products.find(pr => pr.id === item.id) || {}).imgFrom) || item.id);
+    return `<div class="cl-img"${item.kind === "bundle" ? "" : ` data-pid="${escapeHtml(imgPid)}"`}>${src ? `<img src="${escapeHtml(src)}" alt="" />` : escapeHtml(String(item.name || "?").trim().charAt(0))}</div>`;
   };
   let count = 0;
   container.innerHTML = noticeHtml + items.map(item => {
