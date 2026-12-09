@@ -452,7 +452,14 @@
   .kg-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .kg-lab { font-weight: 800; font-size: 13px; color: var(--navy); }
   .kg-price { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .kg-row .qty-box { width: 132px; }
+  .kg-row { gap: 6px; }
+  .kg-row .qty-box { width: 92px; padding: 3px; gap: 4px; }
+  .kg-row .qty-btn { width: 26px; height: 26px; font-size: 16px; }
+  .kg-info { flex-direction: column; align-items: flex-start; gap: 0; flex-wrap: nowrap; }
+  .kg-lab { font-size: 12px; white-space: nowrap; }
+  .kg-price { font-size: 12px; white-space: nowrap; }
+  .kg-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .kg-line { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; }
   .cat-heading { grid-column:1/-1; margin:8px 0 0; font-size:15px; font-weight:800; color:var(--navy); border-bottom:2px solid var(--gold-soft); padding-bottom:4px; }
   .cart-fab {
     left:12px; right:12px; bottom:12px; width:auto; height:auto; border-radius:14px; padding:12px 16px;
@@ -682,7 +689,7 @@
 </footer>
 
 <button id="cartFab" type="button" class="cart-fab" aria-label="السلة">
-  <span class="cart-label"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg> <span>السلة</span> <span id="cartBadge" class="cart-badge">0</span> <span id="cartCountText">صنف</span></span>
+  <span class="cart-label"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg> <span>السلة</span> <span id="cartBadge" class="cart-badge">0</span> <span id="cartCountText">وحدة</span></span>
   <span id="cartBarTotal" class="cart-total-label">0 جنيه</span>
 </button>
 
@@ -1439,8 +1446,10 @@ function renderProducts() {
     const rows = u.variants.map(v => {
       const avail = v.available !== false;
       const q = Number(state.cart[v.id]?.qty || 0);
+      const unitLab = Number(v.kgWeight) === 1000 ? "كيلو" : kgWeightShort(v.kgWeight);
+      const lineTotal = `<div class="kg-line" style="visibility:${q > 0 ? "visible" : "hidden"}">${q} ${unitLab} = ${q * Number(v.price)} جنيه</div>`;
       const ctl = avail
-        ? `<div class="qty-box"><button type="button" class="btn-outline qty-btn" data-action="dec" data-id="${escapeHtml(v.id)}">-</button><span class="qty-val">${q}</span><button type="button" class="btn-primary qty-btn" data-action="inc" data-id="${escapeHtml(v.id)}">+</button></div>`
+        ? `<div class="kg-side"><div class="qty-box"><button type="button" class="btn-outline qty-btn" data-action="dec" data-id="${escapeHtml(v.id)}">-</button><span class="qty-val">${q}</span><button type="button" class="btn-primary qty-btn" data-action="inc" data-id="${escapeHtml(v.id)}">+</button></div>${lineTotal}</div>`
         : `<div class="unavail-notice" style="margin:0;">غير متاح</div>`;
       return `<div class="kg-row">
           <div class="kg-info"><span class="kg-lab">${escapeHtml(kgWeightShort(v.kgWeight))}</span><span class="kg-price">${escapeHtml(String(v.price))} جنيه</span></div>
@@ -1581,9 +1590,17 @@ function changeQty(productId, delta) {
   renderCartModal();
 }
 
+function unitWord(n) {
+  const v = Number(n) || 0;
+  if (v >= 3 && v <= 10) return "وحدات";
+  return "وحدة";
+}
+
 function updateCartBadge() {
   const totalQty = Object.values(state.cart).reduce((sum, item) => sum + Number(item.qty || 0), 0);
   document.getElementById("cartBadge").textContent = String(totalQty);
+  const countEl = document.getElementById("cartCountText");
+  if (countEl) countEl.textContent = unitWord(totalQty);
   const barTotal = Object.values(state.cart).reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
   document.getElementById("cartBarTotal").textContent = barTotal + " جنيه";
 }
@@ -1630,7 +1647,7 @@ function renderCartModal() {
         </div>
       </div>
     `;
-  }).join("") + `<div class="cart-summary"><span>${count} صنف في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
+  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
 
   totalEl.textContent = `الإجمالي: ${total} جنيه`;
   if (state.minOrder > 0) {

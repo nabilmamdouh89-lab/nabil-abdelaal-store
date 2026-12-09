@@ -202,7 +202,8 @@
             <input id="prodKgH" type="number" step="0.5" min="0" placeholder="سعر نص كيلو" />
             <input id="prodKgK" type="number" step="0.5" min="0" placeholder="سعر الكيلو" />
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px;">اكتب سعر كل وزن بنفسه. سيب أي وزن فاضي لو مش بتتباع. الأوزان دي بتظهر للعميل كأزرار في كارت واحد، ومش بتدخل عروض الباكدج.</div>
+          <div id="prodKgPreview" style="font-size:12px;font-weight:800;color:var(--accent);margin-top:6px;"></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">اكتب سعر الكيلو، والربع والنص بيتحسبوا منه أوتوماتيك بنفس النسبة (الربع = ربع سعره، والنص = نصه) من غير تقريب. لو كتبت سعر وزن بإيدك، سعرك هو اللي بيمشي. الأوزان دي بتظهر للعميل في كارت واحد، ومش بتدخل عروض الباكدج.</div>
         </div>
         <input id="prodMax" type="number" step="1" min="1" max="50" placeholder="أقصى كمية في الطلب الواحد (اتركه فاضي لو مفيش حد)" />
         <input id="prodImage" type="text" placeholder="رابط صورة المنتج أو اختر صورة من الجهاز" />
@@ -931,9 +932,14 @@ function renderProductsAdmin() {
       document.getElementById("prodKgK").value = "";
       if (isKgGroup) {
         const byW = w => { const v = kgRecs.find(x => Number(x.kgWeight) === w); return v ? v.price : ""; };
-        document.getElementById("prodKgQ").value = byW(250);
-        document.getElementById("prodKgH").value = byW(500);
-        document.getElementById("prodKgK").value = byW(1000);
+        const kiloP = byW(1000);
+        const autoQ = Number(kiloP) > 0 ? kgAutoPrice(kiloP, 250) : "";
+        const autoH = Number(kiloP) > 0 ? kgAutoPrice(kiloP, 500) : "";
+        const qStored = byW(250), hStored = byW(500);
+        document.getElementById("prodKgK").value = kiloP;
+        // لو السعر المخزّن هو نفسه المحسوب، بنسيبه فاضي عشان يتحدّث لو سعر الكيلو اتغيّر. لو مختلف يبقى هو اللي كتبه وبياخد الأولوية.
+        document.getElementById("prodKgQ").value = (qStored !== "" && Number(qStored) !== Number(autoQ)) ? qStored : "";
+        document.getElementById("prodKgH").value = (hStored !== "" && Number(hStored) !== Number(autoH)) ? hStored : "";
         document.getElementById("prodName").value = (kgRecs[0] && kgRecs[0].kgName) || prod.kgName || prod.name;
       }
       refreshKgUi();
@@ -1011,6 +1017,30 @@ function kgPriceLine(p) {
   if (!recs.length) return "";
   return recs.map(r => `${kgWeightShort(r.kgWeight)} ${r.price} جنيه`).join(" · ");
 }
+// قاعدة تقريب أسعار الأوزان المحسوبة من سعر الكيلو. التغيير بيحصل من السطر ده بس.
+const KG_ROUND = v => v;
+function kgAutoPrice(kiloPrice, weight) { return KG_ROUND(Number(kiloPrice) * Number(weight) / 1000); }
+
+function refreshKgPreview() {
+  const el = document.getElementById("prodKgPreview");
+  if (!el) return;
+  const k = Number(document.getElementById("prodKgK").value || 0);
+  const qEl = document.getElementById("prodKgQ");
+  const hEl = document.getElementById("prodKgH");
+  if (!(k > 0)) {
+    el.textContent = "";
+    qEl.placeholder = "سعر ربع كيلو";
+    hEl.placeholder = "سعر نص كيلو";
+    return;
+  }
+  const autoQ = kgAutoPrice(k, 250), autoH = kgAutoPrice(k, 500);
+  qEl.placeholder = "محسوب: " + autoQ;
+  hEl.placeholder = "محسوب: " + autoH;
+  const q = Number(qEl.value || 0) || autoQ;
+  const h = Number(hEl.value || 0) || autoH;
+  el.textContent = `هيظهر للعميل: ربع كيلو ${q} جنيه · نص كيلو ${h} جنيه · كيلو ${k} جنيه`;
+}
+
 function refreshKgUi() {
   const cat = document.getElementById("prodCategory").value;
   const showKg = cat === "البقوليات";
@@ -1020,9 +1050,11 @@ function refreshKgUi() {
   document.getElementById("prodKgPrices").style.display = kgOn ? "grid" : "none";
   const hide = [document.getElementById("prodPrice"), document.getElementById("prodOfferPrice"), document.querySelector('label[for="prodPrice"]'), document.querySelector('label[for="prodOfferPrice"]')];
   hide.forEach(el => { if (el) el.style.display = kgOn ? "none" : ""; });
+  refreshKgPreview();
 }
 document.getElementById("prodCategory").addEventListener("change", refreshKgUi);
 document.getElementById("prodKg").addEventListener("change", refreshKgUi);
+["prodKgK", "prodKgQ", "prodKgH"].forEach(id => document.getElementById(id).addEventListener("input", refreshKgPreview));
 
 async function saveKgSiblings(baseId, payload, prices, baseWeight) {
   const baseName = payload.kgName;
@@ -1068,6 +1100,11 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
   const availChecked = document.getElementById("prodAvailable").checked;
   const kgMode = document.getElementById("prodKg").checked && document.getElementById("prodCategory").value === "البقوليات";
   const kgP = { 250: Number(document.getElementById("prodKgQ").value || 0), 500: Number(document.getElementById("prodKgH").value || 0), 1000: Number(document.getElementById("prodKgK").value || 0) };
+  // الربع والنص بيتحسبوا من سعر الكيلو لو مفيش سعر مكتوب بإيده. السعر المكتوب بإيده دايمًا بيكسب.
+  if (kgMode && kgP[1000] > 0) {
+    if (!(kgP[250] > 0)) kgP[250] = kgAutoPrice(kgP[1000], 250);
+    if (!(kgP[500] > 0)) kgP[500] = kgAutoPrice(kgP[1000], 500);
+  }
   const kgBaseWeight = kgP[1000] > 0 ? 1000 : (kgP[500] > 0 ? 500 : (kgP[250] > 0 ? 250 : 0));
   if (kgMode && !kgBaseWeight) {
     document.getElementById("prodStatus").style.color = "var(--danger)";
