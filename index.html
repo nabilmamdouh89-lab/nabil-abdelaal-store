@@ -779,6 +779,20 @@
 
 <script>
 const DB_URL = "https://nabil-store-35485-default-rtdb.firebaseio.com";
+// رسالة حالة الطلب: تبقى واضحة وكبيرة وتتظبط في نص الشاشة عشان محدش يقول "الموقع مش بيكمل"
+function showOrderStatus(el, ok, html) {
+  if (!el) return;
+  el.style.color = ok ? "var(--ok)" : "var(--danger)";
+  el.style.fontSize = "15px";
+  el.style.fontWeight = "900";
+  el.style.lineHeight = "1.6";
+  el.style.background = ok ? "#ecfdf5" : "#fef2f2";
+  el.style.border = ok ? "2px solid #10b981" : "2px solid #ef4444";
+  el.style.padding = "12px 14px";
+  el.style.borderRadius = "12px";
+  el.innerHTML = html;
+  try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+}
 // مفتاح الويب الخاص بمشروع Firebase (Project settings > General > Web API Key).
 // ده مش سر، بس لازم تحطه هنا. من غير المفتاح الموقع يعرض المنتجات بس ومبيستقبلش طلبات (بيقفل بأمان).
 const FIREBASE_API_KEY = "AIzaSyBWKgkMCX4EvZPGXApY13thgCXiEFj9auM";
@@ -1354,6 +1368,8 @@ let catalogStale = false;
 
 function scheduleCatalogRefresh() {
   if (document.hidden) { catalogStale = true; return; }
+  const cm = document.getElementById("cartModal");
+  if (cm && cm.offsetParent) { catalogStale = true; return; }
   if (catalogRefreshTimer) return;
   catalogRefreshTimer = setTimeout(async () => {
     catalogRefreshTimer = null;
@@ -1776,8 +1792,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   const statusEl = document.getElementById("orderStatus");
   const items = Object.values(state.cart);
   if (items.length === 0) {
-    statusEl.style.color = "var(--danger)";
-    statusEl.textContent = "أضف منتجاً واحداً على الأقل قبل تأكيد الطلب.";
+    showOrderStatus(statusEl, false, "أضف منتجاً واحداً على الأقل قبل تأكيد الطلب.");
     return;
   }
 
@@ -1798,12 +1813,11 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   try {
     // 1) حدّث الأسعار من قاعدة البيانات قبل الإرسال. لو حاجة اتغيرت: وقّف واعرض التغيير للعميل ليؤكد.
     state.lastCartChanges = 0;
-    await loadProducts();
+    try { await loadProducts(); } catch (e) { state.lastCartChanges = 0; }
     if (state.lastCartChanges > 0 || state.noticeUnacked) {
       state.noticeUnacked = false;
       renderCartModal();
-      statusEl.style.color = "var(--danger)";
-      statusEl.textContent = "في تغيير في أسعار أو توفر بعض المنتجات. راجع السلة فوق ثم اضغط تأكيد الطلب تاني.";
+      showOrderStatus(statusEl, false, "في تغيير في أسعار أو توفر بعض المنتجات. راجع السلة فوق ثم اضغط تأكيد الطلب تاني.");
       return;
     }
   } finally {
@@ -1907,9 +1921,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     renderProducts();
     renderCartModal();
     document.getElementById("orderForm").reset();
-    statusEl.style.color = "var(--ok)";
     loadMyOrders();
-    statusEl.innerHTML = `تم تسجيل طلبك بنجاح! رقم الطلب: <strong>${escapeHtml(orderId)}</strong> — الحالة: قيد التجهيز. احتفظ بالرقم لمتابعة طلبك.`;
+    showOrderStatus(statusEl, true, `✅ تم تسجيل طلبك بنجاح!<br>رقم الطلب: <strong>${escapeHtml(orderId)}</strong><br>الحالة: قيد التجهيز — احتفظ بالرقم لمتابعة طلبك.`);
   } catch (err) {
     statusEl.style.color = "var(--danger)";
     if (String(err && err.message) === "SETUP_MISSING") {
