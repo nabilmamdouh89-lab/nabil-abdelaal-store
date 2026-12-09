@@ -554,6 +554,34 @@
   .search-wrap input { height:56px; border-radius:20px; border:1px solid #fff; background:#fff; padding:0 52px 0 16px; font-size:15px; box-shadow:0 8px 22px rgba(6,21,43,.16); }
   .old-orders-btn { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fde68a; border: 1px solid rgba(251,191,36,.5); font-weight: 800; font-size: 14px; }
   .old-orders-btn:hover { background: rgba(255,255,255,.14); }
+
+  /* ===== الموبايل: الصفحة تفضل جوّه الشاشة، و3 منتجات في الصف ===== */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .container { padding: 10px; }
+  .offer-banner-text .ob-line { white-space: normal; }
+  .offer-banner-text .ob-price { white-space: normal; }
+  .offer-banners, .panel, .products-grid, .p-card { min-width: 0; }
+  .cats, .features, .offer-cards { max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .cart-fab { max-width: calc(100% - 24px); overflow: hidden; }
+  .cart-fab .cart-label { min-width: 0; }
+  .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .p-card { padding: 6px; border-radius: 11px; }
+  .p-img { border-radius: 8px; }
+  .p-name { font-size: 11px; line-height: 1.25; min-height: 2.5em; }
+  .p-cat { font-size: 9px; padding: 1px 5px; }
+  .p-price { font-size: 11.5px; margin: 4px 0 5px; }
+  .p-desc { font-size: 10px; -webkit-line-clamp: 1; }
+  .qty-box { padding: 2px; gap: 3px; }
+  .qty-btn { width: 28px; height: 28px; font-size: 14px; }
+  .qty-val { font-size: 12px; }
+  .kg-box { gap: 5px; }
+  .kg-row { flex-direction: column; align-items: stretch; gap: 3px; }
+  .kg-info { flex-direction: column; align-items: flex-start; gap: 0; flex-wrap: nowrap; }
+  .kg-lab { font-size: 10px; }
+  .kg-price { font-size: 10px; }
+  .kg-row .qty-box { width: 100%; }
+  .kg-side { align-items: stretch; gap: 2px; }
+  .kg-line { font-size: 9px; white-space: normal; text-align: center; }
 </style>
 </head>
 <body>
@@ -1314,14 +1342,62 @@ async function loadProducts() {
   }
 }
 
+// ===== التحديث اللحظي: بصمة صغيرة في Firebase، والصفحة بتسمع عليها هي بس =====
+// الأدمن بيكتب رقم جديد في المسار ده مع أي تعديل على المنتجات أو الأسعار أو التوفر،
+// والصفحة المفتوحة عند العميل بتستقبل التغيير وتعيد تحميل المنتجات مرة واحدة.
+const CATALOG_STAMP_PATH = "/offers/_settings/catalogVersion.json";
+let catalogStampValue = null;
+let catalogRefreshTimer = null;
+let catalogWatcher = null;
+
+let catalogStale = false;
+
+function scheduleCatalogRefresh() {
+  if (document.hidden) { catalogStale = true; return; }
+  if (catalogRefreshTimer) return;
+  catalogRefreshTimer = setTimeout(async () => {
+    catalogRefreshTimer = null;
+    if (document.hidden) { catalogStale = true; return; }
+    try { await loadProducts(); } catch {}
+    try { await loadMinOrder(); } catch {}
+  }, 800);
+}
+
+async function startCatalogWatcher() {
+  if (typeof EventSource === "undefined" || catalogWatcher) return;
+  try {
+    const v = Number(await fetchJson(CATALOG_STAMP_PATH));
+    if (Number.isFinite(v)) catalogStampValue = v;
+  } catch {}
+  try { catalogWatcher = new EventSource(`${DB_URL}${CATALOG_STAMP_PATH}`); } catch { catalogWatcher = null; return; }
+  const onStamp = (raw) => {
+    let payload = null;
+    try { payload = JSON.parse(raw); } catch { return; }
+    const data = payload && typeof payload === "object" && "data" in payload ? payload.data : payload;
+    const n = Number(data);
+    if (!Number.isFinite(n)) return;
+    if (catalogStampValue === null) { catalogStampValue = n; return; }
+    if (n === catalogStampValue) return;
+    catalogStampValue = n;
+    scheduleCatalogRefresh();
+  };
+  catalogWatcher.addEventListener("put", (e) => onStamp(e.data));
+  catalogWatcher.addEventListener("patch", (e) => onStamp(e.data));
+  // لو الاتصال قطع، EventSource بيعيد المحاولة لوحده، وزر «تحدث الآن» بيفضل موجود
+  catalogWatcher.onerror = () => {};
+}
+
 function startRealtimePolling() {
   loadMinOrder();
   loadProducts();
   // بدل الاستعلام كل 15 ثانية: تحديث تلقائي عند رجوع التبويب للظهور، مع بقاء زر «تحديث الآن» للتحديث اليدوي
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") loadProducts();
+    if (document.visibilityState !== "visible") return;
+    if (catalogStale) { catalogStale = false; loadProducts(); }
+    loadMinOrder();
   });
-  setInterval(loadMinOrder, 60000);
+  setInterval(loadMinOrder, 600000);
+  startCatalogWatcher();
 }
 
 function getFilteredProducts() {

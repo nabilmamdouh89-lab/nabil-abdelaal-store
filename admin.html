@@ -463,6 +463,28 @@ async function fetchJson(path) {
   return JSON.parse(text);
 }
 
+// ===== بصمة صغيرة للصفحة المفتوحة عند العميل =====
+// أي تعديل على المنتجات أو العروض أو الأقسام أو إعداداتها بيكتب رقم وقت جديد في المسار ده (مرة واحدة كل شوية تغييرات)،
+// وصفحة المتجر بتسمع على المسار الصغير ده بس وبتعيد تحميل المنتجات لما الرقم يتغيّر.
+const CATALOG_STAMP_PATH = "/offers/_settings/catalogVersion";
+let catalogBumpTimer = null;
+function bumpCatalogVersion(path) {
+  const p = String(path || "");
+  if (!/^\/(products|offers|categories)(\/|\.|$)/.test(p)) return;
+  if (p.indexOf(CATALOG_STAMP_PATH) === 0) return;
+  if (catalogBumpTimer) clearTimeout(catalogBumpTimer);
+  catalogBumpTimer = setTimeout(async () => {
+    catalogBumpTimer = null;
+    try {
+      await fetch(await authUrl(`${CATALOG_STAMP_PATH}.json`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Date.now())
+      });
+    } catch {}
+  }, 1200);
+}
+
 async function putJson(path, data) {
   const res = await fetch(await authUrl(path), {
     method: "PUT",
@@ -470,6 +492,7 @@ async function putJson(path, data) {
     body: JSON.stringify(data)
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  bumpCatalogVersion(path);
   return res.json();
 }
 
@@ -480,6 +503,7 @@ async function patchJson(path, data) {
     body: JSON.stringify(data)
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  bumpCatalogVersion(path);
   return res.json();
 }
 
@@ -563,6 +587,7 @@ window.printInvoice = printInvoice;
 async function deleteJson(path) {
   const res = await fetch(await authUrl(path), { method: "DELETE" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  bumpCatalogVersion(path);
 }
 
 function showAdminApp() {
