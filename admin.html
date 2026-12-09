@@ -1584,6 +1584,8 @@ function repCairoParts(ms) {
 function orderTimeMs(o) {
   const c = Number(o.createdAt); if (c > 1e12) return c;
   const t = Number(o.timestamp); if (t > 1e12) return t;
+  // احتياط: لو طلب اتخزن بتاريخ نصّي (ISO) من غير رقم timestamp، ما يختفيش من التقارير
+  if (typeof o.createdAt === "string" && o.createdAt) { const p = Date.parse(o.createdAt); if (p > 1e12) return p; }
   return 0;
 }
 function orderIsCancelled(o) { return String(o?.status || "").includes("ملغ"); }
