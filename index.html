@@ -1435,7 +1435,7 @@ function renderProducts() {
     const name = base.kgName || base.name;
     const kilo = u.variants.find(v => Number(v.kgWeight) === 1000);
     const cheapest = u.variants.reduce((m, v) => (!m || Number(v.price) < Number(m.price) ? v : m), null);
-    const priceLine = kilo ? `الكيلو ${kilo.price} جنيه` : `يبدأ من ${cheapest ? cheapest.price : 0} جنيه`;
+    const priceLine = u.variants.length === 1 ? "" : (kilo ? `الكيلو ${kilo.price} جنيه` : `يبدأ من ${cheapest ? cheapest.price : 0} جنيه`);
     const rows = u.variants.map(v => {
       const avail = v.available !== false;
       const q = Number(state.cart[v.id]?.qty || 0);
@@ -1454,7 +1454,7 @@ function renderProducts() {
           <div class="p-name">${escapeHtml(name)}</div>
           <div class="p-cat">${escapeHtml(base.category)}</div>
           ${base.description ? `<div class="p-desc">${escapeHtml(base.description)}</div>` : ""}
-          <div class="p-price">${priceLine}</div>
+          ${priceLine ? `<div class="p-price">${priceLine}</div>` : ""}
         </div>
         <div class="kg-box">${rows}</div>
       </article>
