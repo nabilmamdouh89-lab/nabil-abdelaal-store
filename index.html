@@ -1900,7 +1900,8 @@ function bindTrackedOrderActions() {
   });
 }
 
-async function loadMyOrders() {
+async function loadMyOrders(opts) {
+  const silent = !!(opts && opts.silent);
   const out = document.getElementById("trackResult");
   const ids = getMyOrderIds();
   if (ids.length === 0) {
@@ -1909,8 +1910,14 @@ async function loadMyOrders() {
     renderOldOrders([]);
     return;
   }
-  out.innerHTML = `<div class="order-box">جاري تحميل طلباتك...</div>`;
-  const results = await Promise.allSettled(ids.map(id => fetchJson(`/orders/${encodeURIComponent(id)}.json`)));
+  if (!silent) out.innerHTML = `<div class="order-box">جاري تحميل طلباتك...</div>`;
+  let results = await Promise.allSettled(ids.map(id => fetchJson(`/orders/${encodeURIComponent(id)}.json`)));
+  // محاولة تانية واحدة بهدوء قبل ما نستسلم: غالبًا الشبكة قطعت لحظة
+  if (results.some(r => r.status === "rejected")) {
+    await new Promise(r => setTimeout(r, 1200));
+    const again = await Promise.allSettled(ids.map((id, i) => results[i].status === "rejected" ? fetchJson(`/orders/${encodeURIComponent(id)}.json`) : Promise.resolve(null)));
+    results = results.map((r, i) => (r.status === "rejected" && again[i].status === "fulfilled") ? again[i] : r);
+  }
   const list = [];
   let failed = 0;
   results.forEach((r, i) => {
@@ -1923,7 +1930,8 @@ async function loadMyOrders() {
   const doneOrders = list.filter(isDelivered);
   let html = activeOrders.map(renderTrackedOrderCard).join("");
   if (localStorage.getItem("nabil_identity_reset")) html += `<div class="order-box">ملحوظة: هوية الجهاز اتجددت، فممكن طلبات قديمة متظهرش هنا. ابعت استفسار للمحل برقم الطلب.</div>`;
-  if (failed) html += `<div class="order-box" style="color:var(--danger);">تعذر تحميل ${failed} طلب. جرّب تاني بعد شوية.</div>`;
+  // طلب متحذف أو متسجل على جهاز تاني: مش خطأ نعرضه للعميل بلون أحمر، بنقولها بهدوء
+  if (failed && !silent) html += `<div class="order-box">بعض الطلبات القديمة مش ظاهرة دلوقتي. لو طلبك مش هنا، ابعت استفسار للمحل برقم الطلب.</div>`;
   if (!html && !doneOrders.length) html = `<div class="order-box">مفيش طلبات ظاهرة. لو طلبك اتحذف أو اتعمل من جهاز تاني، ابعت استفسار للمحل.</div>`;
   out.innerHTML = html;
   bindTrackedOrderActions();
@@ -1939,7 +1947,7 @@ document.getElementById("oldOrdersBtn").addEventListener("click", async () => {
 if (!authEnabled()) document.getElementById("setupBanner").style.display = "block";
 updateCartBadge();
 startRealtimePolling();
-if (getMyOrderIds().length) loadMyOrders();
+if (getMyOrderIds().length) loadMyOrders({ silent: true });
 </script>
 </body>
 </html>

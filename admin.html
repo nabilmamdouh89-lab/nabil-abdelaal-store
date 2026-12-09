@@ -837,9 +837,12 @@ function renderProductsAdmin() {
       : `<span class="badge badge-unavail">غير متاح حالياً</span>`;
     const saving = savingAvail.has(p.id);
     const toggleLabel = saving ? "جاري الحفظ..." : (avail ? "تعيين كغير متاح" : "تعيين كمتاح");
-    const thumbHtml = adminImgFor(p)
-      ? `<img src="${escapeHtml(adminImgFor(p))}" alt="${escapeHtml(p.name)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`
-      : "";
+    // صورة الكارت بتتحمّل لما الكارت يبان على الشاشة بس، مش كل صور المنتجات مع بعض
+    const thumbSrc = adminImgFor(p);
+    const thumbStyle = "width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--border);";
+    const thumbHtml = thumbSrc
+      ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.name)}" style="${thumbStyle}" />`
+      : (p.imgv ? `<img src="${ADMIN_BLANK_IMG}" data-apid="${escapeHtml(p.id)}" alt="" style="${thumbStyle}" />` : "");
     return `
       <div class="item-card ${avail ? "" : "unavailable"}" data-pcard="${escapeHtml(p.id)}">
         <div class="row" style="justify-content:space-between;">
@@ -884,6 +887,7 @@ function renderProductsAdmin() {
       <div style="margin-top:8px;">${g.items.map(cardHtml).join("")}</div>
     </details>`;
   }).join("");
+  observeAdminImages(listEl);
 
   if (editingId) {
     const editCard = listEl.querySelector(`[data-pcard="${CSS.escape(editingId)}"]`);
@@ -891,10 +895,11 @@ function renderProductsAdmin() {
   }
 
   listEl.querySelectorAll("[data-edit-p]").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-edit-p");
       const prod = adminState.products.find(x => x.id === id);
       if (!prod) return;
+      if (!adminImgFor(prod)) { document.getElementById("prodStatus").textContent = "جاري تحميل صورة المنتج..."; await ensureAdminImage(prod.id); }
       document.getElementById("prodId").value = prod.id;
       document.getElementById("prodName").value = prod.name;
       document.getElementById("prodPrice").value = prod.price;
@@ -1007,7 +1012,7 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
   const maxV = Number(document.getElementById("prodMax").value);
   if (Number.isInteger(maxV) && maxV >= 1 && maxV <= 50) payload.maxPerCustomer = maxV;
   // الصورة بتتخزن لوحدها في product_images عشان قائمة المنتجات تبقى خفيفة على الزباين
-  if (!adminState.imagesLoaded) await loadAdminImages();
+  await ensureAdminImage(id);
   const imgVal = document.getElementById("prodImage").value.trim();
   const oldProd = adminState.products.find(x => x.id === id);
   let imageToWrite = null, imageToDelete = false;
@@ -1016,7 +1021,7 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
     else payload.imgv = String((oldProd && oldProd.imgv) || Date.now());
   } else {
     payload.image = imgVal;
-    if (adminState.imagesLoaded && adminState.images[id]) imageToDelete = true;
+    if (adminState.images[id]) imageToDelete = true;
   }
   if (imgVal.startsWith("data:image/") && imgVal.length > 100000) {
     document.getElementById("prodStatus").style.color = "var(--danger)";
@@ -1523,13 +1528,50 @@ document.getElementById("saveOfferScopeBtn").addEventListener("click", async () 
   } catch { st.style.color = "var(--danger)"; st.textContent = "تعذّر الحفظ. صلاحيات قاعدة البيانات رفضت الحفظ."; }
 });
 
+// مبنقراش كل صور المنتجات مرة واحدة (كانت ~2.7 ميجا في كل فتحة للأدمن).
+// بنقرا صورة المنتج بس لما تبقى محتاجة: لما كارتّه يبان في القايمة، أو لما تفتحه للتعديل، أو قبل الحفظ.
+const ADMIN_BLANK_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const ADM_IMG_JOBS = new Map();
+function ensureAdminImage(pid) {
+  if (!pid) return Promise.resolve("");
+  if (adminState.images[pid] !== undefined) return Promise.resolve(adminState.images[pid]);
+  if (ADM_IMG_JOBS.has(pid)) return ADM_IMG_JOBS.get(pid);
+  const job = (async () => {
+    try {
+      const d = await fetchJson(`/product_images/${encodeURIComponent(pid)}.json`);
+      adminState.images[pid] = (typeof d === "string" && d.startsWith("data:image/")) ? d : "";
+    } catch {
+      ADM_IMG_JOBS.delete(pid);
+      return "";
+    }
+    ADM_IMG_JOBS.delete(pid);
+    applyAdminImage(pid);
+    return adminState.images[pid];
+  })();
+  ADM_IMG_JOBS.set(pid, job);
+  return job;
+}
+function applyAdminImage(pid) {
+  document.querySelectorAll(`#adminProductsList img[data-apid="${CSS.escape(pid)}"]`).forEach(el => {
+    const d = adminState.images[pid];
+    if (d) { el.src = d; el.removeAttribute("data-apid"); } else { el.remove(); }
+  });
+}
+let admImgObserver = null;
+function observeAdminImages(root) {
+  const els = (root || document).querySelectorAll("img[data-apid]");
+  if (!els.length) return;
+  if (!("IntersectionObserver" in window)) { els.forEach(el => ensureAdminImage(el.getAttribute("data-apid"))); return; }
+  if (!admImgObserver) {
+    admImgObserver = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) { admImgObserver.unobserve(en.target); ensureAdminImage(en.target.getAttribute("data-apid")); } });
+    }, { rootMargin: "200px 0px" });
+  }
+  els.forEach(el => admImgObserver.observe(el));
+}
 async function loadAdminImages() {
-  try {
-    const v = await fetchJson("/product_images.json");
-    adminState.images = (v && typeof v === "object") ? v : {};
-    adminState.imagesLoaded = true;
-    renderProductsAdmin();
-  } catch {}
+  // اتسابت للتوافق بس: مفيش تحميل جماعي للصور خلاص
+  adminState.imagesLoaded = true;
 }
 function adminImgFor(p) { return (p && (adminState.images[p.id] || p.image)) || ""; }
 
