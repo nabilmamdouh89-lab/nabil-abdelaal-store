@@ -1811,15 +1811,11 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   const submitBtn = e.submitter || document.querySelector("#orderForm button[type=submit]");
   if (submitBtn) submitBtn.disabled = true;
   try {
-    // 1) حدّث الأسعار من قاعدة البيانات قبل الإرسال. لو حاجة اتغيرت: وقّف واعرض التغيير للعميل ليؤكد.
+    // مفيش انتظار للشبكة قبل الكتابة: الطلب بيتبعت فوراً بالأسعار اللي الزبون شايفها،
+    // وتحديث المنتجات بيحصل في الخلفية بعد ما التأكيد يظهر.
     state.lastCartChanges = 0;
-    try { await loadProducts(); } catch (e) { state.lastCartChanges = 0; }
-    if (state.lastCartChanges > 0 || state.noticeUnacked) {
-      state.noticeUnacked = false;
-      renderCartModal();
-      showOrderStatus(statusEl, false, "في تغيير في أسعار أو توفر بعض المنتجات. راجع السلة فوق ثم اضغط تأكيد الطلب تاني.");
-      return;
-    }
+    state.noticeUnacked = false;
+    state.cartNotices = [];
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -1830,7 +1826,6 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     return;
   }
   // حدود المحل: الحد الأدنى لقيمة الطلب وأقصى كمية في الطلب (محدّثة من قاعدة البيانات)
-  await loadMinOrder();
   for (const it of liveItems) {
     const lim = lineLimit(it);
     if (lim.custom && Number(it.qty) > lim.custom) {
@@ -1923,6 +1918,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     document.getElementById("orderForm").reset();
     loadMyOrders();
     showOrderStatus(statusEl, true, `✅ تم تسجيل طلبك بنجاح!<br>رقم الطلب: <strong>${escapeHtml(orderId)}</strong><br>الحالة: قيد التجهيز — احتفظ بالرقم لمتابعة طلبك.`);
+    setTimeout(function () { try { loadProducts(); } catch (e) {} }, 600);
   } catch (err) {
     statusEl.style.color = "var(--danger)";
     if (String(err && err.message) === "SETUP_MISSING") {
