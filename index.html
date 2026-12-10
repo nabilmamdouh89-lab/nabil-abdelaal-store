@@ -264,6 +264,9 @@
     width: auto; white-space: nowrap; padding: 8px 15px; border-radius: 999px;
     border: 1px solid #cfc6b4; background: var(--card); color: var(--navy); font-size: 13px;
   }
+  .cat-btn.cat-cool {
+    background: #dff0fb; border-color: #8ecae6; color: #0b2447;
+  }
   .cat-btn.active {
     background: var(--navy); color: #ffffff; border-color: var(--navy);
     box-shadow: 0 4px 10px rgba(11, 36, 71, 0.22);
@@ -1425,17 +1428,26 @@ function getFilteredProducts() {
   });
 }
 
+// أقسام مثبتة في أول الشريط بترتيب صريح: الكل، السلع الاساسيه، المجمدات، وبعدهم الباقي زي ما هو
+const CAT_PIN = { "الكل": 0, "السلع الاساسيه": 1, "المجمدات": 2 };
+// الأقسام اللي بتاخد اللون الأزرق الفاتح في شريط الأقسام
+const CAT_COOL = ["البقوليات", "المجمدات", "شيكولاته", "مربة وحلاوه"];
+
 function renderCategories() {
   const bar = document.getElementById("categoriesBar");
   const dynamicCats = Array.from(new Set(state.products.map(p => p.category).filter(Boolean)));
   const catsWithProducts = new Set(dynamicCats);
   const allCats = Array.from(new Set([...DEFAULT_CATEGORIES, ...state.customCategories, ...dynamicCats]))
-    .filter(cat => cat === "الكل" || catsWithProducts.has(cat));
+    .filter(cat => cat === "الكل" || catsWithProducts.has(cat))
+    .map((cat, i) => ({ cat, rank: Object.prototype.hasOwnProperty.call(CAT_PIN, cat) ? CAT_PIN[cat] : 100 + i }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(x => x.cat);
 
   bar.innerHTML = allCats.map(cat => {
     const activeClass = state.selectedCategory === cat ? "active" : "";
+    const coolClass = CAT_COOL.includes(cat) ? "cat-cool" : "";
     const ic = state.catIcons[cat] ? escapeHtml(state.catIcons[cat]) + " " : "";
-    return `<button type="button" class="cat-btn ${activeClass}" data-cat="${escapeHtml(cat)}">${ic}${escapeHtml(cat)}</button>`;
+    return `<button type="button" class="cat-btn ${coolClass} ${activeClass}" data-cat="${escapeHtml(cat)}">${ic}${escapeHtml(cat)}</button>`;
   }).join("");
 
   bar.querySelectorAll(".cat-btn").forEach(btn => {
