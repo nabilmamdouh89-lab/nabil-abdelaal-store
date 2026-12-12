@@ -1250,6 +1250,7 @@ async function loadOffersFromDb() {
     }
     state.dailyOffers = list;
     state.tickerText = (raw && typeof raw === "object" && raw._settings && typeof raw._settings.tickerText === "string") ? raw._settings.tickerText.trim().slice(0, 300) : "";
+    state.sortOrderMap = (raw && typeof raw === "object" && raw._settings && raw._settings.sortOrder && typeof raw._settings.sortOrder === "object") ? raw._settings.sortOrder : {};
     state.offersFull = (raw && typeof raw === "object" && !Array.isArray(raw))
       ? Object.entries(raw).map(([k, v]) => (v && typeof v === "object") ? { ...v, id: String(k) } : null).filter(Boolean)
       : [];
@@ -1496,7 +1497,8 @@ function renderProducts() {
   const catOrder = DEFAULT_CATEGORIES.concat(state.customCategories);
   const rank = c => { const i = catOrder.indexOf(c); return i === -1 ? 999 : i; };
   const unitOf = u => u.one || u.base;
-  units.sort((a, b) => rank(unitOf(a).category) - rank(unitOf(b).category) || String(unitOf(a).category).localeCompare(String(unitOf(b).category), "ar") || famRank(unitOf(a).name) - famRank(unitOf(b).name) || normAr(unitOf(a).name).localeCompare(normAr(unitOf(b).name), "ar"));
+  const soOf = u => Number((state.sortOrderMap || {})[unitOf(u).id]) || 99999;
+  units.sort((a, b) => rank(unitOf(a).category) - rank(unitOf(b).category) || String(unitOf(a).category).localeCompare(String(unitOf(b).category), "ar") || soOf(a) - soOf(b) || famRank(unitOf(a).name) - famRank(unitOf(b).name) || normAr(unitOf(a).name).localeCompare(normAr(unitOf(b).name), "ar"));
 
   let lastCat = null;
   const headingFor = p => {
