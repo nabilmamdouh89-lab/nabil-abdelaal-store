@@ -59,11 +59,11 @@
     body { background:#fff !important; padding:0 !important; }
     #printArea { display:block !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
     #printArea .pr-sheet { width:100%; max-width:72mm; margin:0 auto; }
-    #printArea .pr-head { display:flex; align-items:center; gap:2.5mm; }
-    #printArea .pr-logo { width:11mm; height:11mm; background:#000; color:#fff; border-radius:2mm; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:6.5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea .pr-brand { font-size:4.4mm; font-weight:900; color:#000; line-height:1.15; }
+    #printArea .pr-head { text-align:center; }
+    #printArea .pr-badge { width:13mm; height:13mm; display:block; margin:0 auto 1.6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-brand { font-size:4.8mm; font-weight:900; color:#000; line-height:1.15; }
     #printArea .pr-tag { font-size:2.7mm; font-weight:800; color:#000; margin-top:0.8mm; }
-    #printArea .pr-rule { height:0.8mm; background:#000; margin:1.4mm 0 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-rule { height:0.8mm; background:#000; margin:1.6mm 0 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .pr-meta { font-size:3mm; line-height:1.55; }
     #printArea .pr-meta b { color:#000; }
     #printArea .pr-code { direction:ltr; display:inline-block; font-weight:800; }
@@ -583,14 +583,50 @@ function invoiceImgFor(id) {
   const v = id && adminState.images ? adminState.images[id] : "";
   return (typeof v === "string" && v.startsWith("data:image/")) ? v : "";
 }
-function invoiceThumbHtml(id) {
-  const src = invoiceImgFor(id);
-  return src ? `<img class="pr-th" src="${src}" alt="" />` : `<div class="pr-ph">N</div>`;
+// أوزان المنتج (-250 / -500) مالهاش صورة لوحدها، فبنستخدم صورة المنتج الأصلي
+function invoiceParentId(id) {
+  const m = String(id || "").match(/^(.+)-\d{2,4}$/);
+  return m ? m[1] : "";
 }
-function invoiceBundleThumbHtml(b) {
+function invoiceImageFor(id) {
+  const src = invoiceImgFor(id);
+  if (src) return src;
+  const parent = invoiceParentId(id);
+  return parent ? invoiceImgFor(parent) : "";
+}
+// توحيد الاسم للمقارنة: نشيل التشكيل والتطويل والمسافات ونوحّد الألف والياء والتاء المربوطة
+function invoiceNormName(s) {
+  return String(s || "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, "")
+    .trim();
+}
+// سطر يدوي (MAN-) مالوش منتج: بندوّر على المنتج بنفس الاسم في الكتالوج، وبس لو المطابقة وحيدة
+function invoiceProductByName(name) {
+  const n = invoiceNormName(name);
+  if (!n || !Array.isArray(adminState.products)) return null;
+  const hits = adminState.products.filter(p => invoiceNormName(p.name) === n);
+  return hits.length === 1 ? hits[0] : null;
+}
+function invoiceLinePid(line) {
+  const id = line && line.id ? String(line.id) : "";
+  if (id && !id.startsWith("MAN-")) return id;
+  const p = invoiceProductByName(line && line.name);
+  return p ? p.id : "";
+}
+// خلية الصورة: صورة المنتج، أو حرف N لو المنتج مالوش صورة، أو فاضية لسطر يدوي مالوش منتج
+function invoiceThumbCell(pid) {
+  if (!pid) return `<td class="pr-thcell"></td>`;
+  const src = invoiceImageFor(pid);
+  return `<td class="pr-thcell">${src ? `<img class="pr-th" src="${src}" alt="" />` : `<div class="pr-ph">N</div>`}</td>`;
+}
+function invoiceBundleThumbCell(b) {
   const its = (b && b.items && typeof b.items === "object") ? Object.values(b.items).filter(x => x && typeof x === "object") : [];
-  for (const it of its) { const s = invoiceImgFor(it.id); if (s) return `<img class="pr-th" src="${s}" alt="" />`; }
-  return `<div class="pr-ph">N</div>`;
+  for (const it of its) { if (invoiceImgFor(it.id)) return `<td class="pr-thcell"><img class="pr-th" src="${invoiceImgFor(it.id)}" alt="" /></td>`; }
+  return `<td class="pr-thcell"></td>`;
 }
 
 async function printInvoice(oid) {
@@ -598,7 +634,13 @@ async function printInvoice(oid) {
   if (!o) return;
   // نحمّل صور المنتجات اللي في الطلب الأول (الصور بتتحمّل كسول في الأدمن)
   const ids = new Set();
-  orderItemsList(o).forEach(i => { if (i && i.id) ids.add(i.id); });
+  orderItemsList(o).forEach(i => {
+    const pid = invoiceLinePid(i);
+    if (!pid) return;
+    ids.add(pid);
+    const parent = invoiceParentId(pid);
+    if (parent) ids.add(parent);
+  });
   orderBundlesList(o).forEach(b => {
     if (b && b.items && typeof b.items === "object") Object.values(b.items).forEach(x => { if (x && x.id) ids.add(x.id); });
   });
@@ -606,22 +648,22 @@ async function printInvoice(oid) {
   const money = n => String(Number(n) || 0);
   const rowsI = orderItemsList(o).map(i => {
     const un = lineIsUnavail(o, "i", i);
-    return `<tr class="${un ? "un" : ""}"><td class="pr-thcell">${invoiceThumbHtml(i.id)}</td><td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
   });
   const rowsB = orderBundlesList(o).map(b => {
     const un = lineIsUnavail(o, "b", b);
     const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
-    return `<tr class="${un ? "un" : ""}"><td class="pr-thcell">${invoiceBundleThumbHtml(b)}</td><td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}">${invoiceBundleThumbCell(b)}<td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
   document.getElementById("printArea").innerHTML = `
   <div class="pr-sheet">
     <div class="pr-head">
-      <div class="pr-logo">N</div>
+      <svg class="pr-badge" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#0b2447"/><text x="32" y="45" font-size="42" font-weight="bold" text-anchor="middle" fill="#d4a73a" font-family="Arial">N</text></svg>
       <div class="pr-brand">محلات نبيل عبد العال</div>
+      <div class="pr-tag">مع محلات نبيل عبدالعال عمرك ما هتنام جعان</div>
     </div>
-    <div class="pr-tag">مع محلات نبيل عبدالعال عمرك ما هتنام جعان</div>
     <div class="pr-rule"></div>
     <div class="pr-meta">
       <div><b>فاتورة طلب</b> — رقم الطلب: <span class="pr-code">${escapeHtml(String(o._key || o.id || ""))}</span></div>
