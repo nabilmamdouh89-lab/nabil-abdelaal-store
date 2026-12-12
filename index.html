@@ -19,6 +19,12 @@
 <meta name="twitter:image" content="https://nabilmamdouh89-lab.github.io/nabil-abdelaal-store/og-image.png" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2447%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%23d4a73a%27 font-family=%27Arial%27%3EN%3C/text%3E%3C/svg%3E" />
 <meta name="theme-color" content="#0b2447" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-maskable-512.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="نبيل عبد العال" />
 <title>محلات نبيل عبد العال | مع محلات نبيل عبد العال عمرك ما هتنام جعان</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet">
@@ -2149,6 +2155,13 @@ if (!authEnabled()) document.getElementById("setupBanner").style.display = "bloc
 updateCartBadge();
 startRealtimePolling();
 if (getMyOrderIds().length) loadMyOrders({ silent: true });
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
 </script>
 </body>
 </html>
