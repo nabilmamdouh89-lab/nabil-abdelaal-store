@@ -178,47 +178,54 @@
     100% { transform: translateX(50%); }
   }
 
-  /* بانرات العروض المصوّرة */
-  .offer-banners { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  /* بانرات العروض المصوّرة — 3 كروت صغيرة جنب بعض */
+  .offer-banners {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 14px; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  }
   .offer-banner {
-    display: flex; align-items: stretch; width: 100%; min-height: 140px;
-    padding: 0; text-align: start; font-family: inherit; cursor: pointer;
+    position: relative; display: flex; flex-direction: column-reverse; align-items: stretch;
+    gap: 0; width: 100%; min-height: 0; padding: 0 0 8px;
+    text-align: center; font-family: inherit; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    background: #0b2447;
-    border: 1px solid rgba(212,167,58,.5);
-    border-radius: 18px; overflow: hidden;
-    box-shadow: 0 8px 20px rgba(11,36,71,.16);
+    background: linear-gradient(160deg, #0b2447 0%, #071a35 100%);
+    border: 1px solid rgba(212,167,58,.45);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 4px 12px rgba(11,36,71,.16);
     transition: transform .08s ease;
   }
-  .offer-banner:active { transform: scale(.985); }
+  .offer-banner:active { transform: scale(.98); }
   .offer-banner:focus-visible { outline: 2px solid #d4a73a; outline-offset: 2px; }
-  .offer-banner-text {
-    flex: 1 1 auto; min-width: 0;
-    display: flex; flex-direction: column; justify-content: center; gap: 4px;
-    padding: 12px 14px;
-    color: #fff; font-weight: 800;
+  .offer-banner-photo {
+    position: relative; flex: 0 0 62px; width: 100%; height: 62px;
+    border: 0; border-radius: 0; background: rgba(255,255,255,.05); overflow: hidden;
   }
-  .offer-banner-text .ob-line { font-size: 15px; line-height: 1.35; white-space: nowrap; }
-  .offer-banner-text .ob-line b { color: #f6d97a; font-weight: 900; }
-  .offer-banner-text .ob-price { font-size: 23px; line-height: 1.2; color: #f6d97a; font-weight: 900; white-space: nowrap; }
-  .offer-banner-text .ob-price .was { font-size: 14px; color: #d6dfee; font-weight: 700; margin-inline-start: 4px; }
-  .offer-banner-text .ob-price .was b { color: #d6dfee; font-weight: 800; }
-  .offer-banner-photo { position: relative; flex: 0 0 128px; background: #0b2447; }
   .offer-banner-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .offer-banner-photo .ob-add {
-    position: absolute; inset-inline-start: 6px; bottom: 6px;
-    width: 26px; height: 26px; border-radius: 50%;
-    background: #d4a73a; color: #0b2447;
+  .offer-banner-photo .ob-add { display: none; }
+  .offer-banner::after {
+    content: "+"; position: absolute; top: 5px; inset-inline-end: 5px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #d4a73a; color: #0b2447; font-size: 14px; font-weight: 900; line-height: 1;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,.28);
+    box-shadow: 0 1px 4px rgba(0,0,0,.32);
   }
-  .offer-banner-photo .ob-add svg { width: 15px; height: 15px; }
+  .offer-banner-text {
+    flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 6px 0; color: #fff; font-weight: 800; min-width: 0;
+  }
+  .offer-banner-text .ob-line {
+    font-size: 11px; line-height: 1.25; white-space: normal; min-height: 27px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .offer-banner-text .ob-line b { color: #f6d97a; font-weight: 900; }
+  .offer-banner-text .ob-price { font-size: 15px; line-height: 1.15; color: #f6d97a; font-weight: 900; white-space: nowrap; }
+  .offer-banner-text .ob-price .was { font-size: 10px; color: #a9b8cf; font-weight: 700; margin-inline-start: 3px; }
+  .offer-banner-text .ob-price .was b { color: #a9b8cf; font-weight: 800; text-decoration: line-through; }
   @media (max-width: 359px) {
-    .offer-banner { min-height: 128px; }
-    .offer-banner-photo { flex-basis: 112px; }
-    .offer-banner-text { padding: 10px 12px; }
-    .offer-banner-text .ob-line { font-size: 13.5px; }
-    .offer-banner-text .ob-price { font-size: 20px; }
+    .offer-banners { gap: 6px; }
+    .offer-banner-photo { flex-basis: 54px; height: 54px; }
+    .offer-banner-text .ob-line { font-size: 10px; }
+    .offer-banner-text .ob-price { font-size: 13.5px; }
   }
 
   .features { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
