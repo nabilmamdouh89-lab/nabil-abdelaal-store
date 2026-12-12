@@ -54,20 +54,37 @@
 
   #printArea { display:none; }
   @media print {
-    @page { margin: 8mm; }
+    @page { margin: 4mm; }
     body > *:not(#printArea) { display:none !important; }
     body { background:#fff !important; padding:0 !important; }
     #printArea { display:block !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
-    #printArea .pr-logo { text-align:center; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea h1 { font-size:20px; margin:0 0 2px; text-align:center; }
-    #printArea .pr-sub { text-align:center; margin-bottom:8px; font-size:12px; }
-    #printArea table { width:100%; border-collapse:collapse; margin:8px 0; }
-    #printArea th, #printArea td { border-bottom:1px solid #000; padding:4px 2px; text-align:right; }
-    #printArea td.n, #printArea th.n { text-align:left; white-space:nowrap; }
-    #printArea tr.un td:first-child { text-decoration:line-through; }
-    #printArea .pr-total { display:flex; justify-content:space-between; font-weight:900; font-size:16px; margin-top:6px; }
-    #printArea .pr-meta div { margin:2px 0; }
-    #printArea .pr-contact { margin-top:12px; border:2px solid #000; border-radius:6px; padding:10px 8px; text-align:center; font-size:17px; font-weight:900; line-height:1.6; }
+    #printArea .pr-sheet { width:100%; max-width:72mm; margin:0 auto; }
+    #printArea .pr-head { display:flex; align-items:center; gap:2.5mm; }
+    #printArea .pr-logo { width:11mm; height:11mm; background:#000; color:#fff; border-radius:2mm; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:6.5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-brand { font-size:4.4mm; font-weight:900; color:#000; line-height:1.15; }
+    #printArea .pr-tag { font-size:2.7mm; font-weight:800; color:#000; margin-top:0.8mm; }
+    #printArea .pr-rule { height:0.8mm; background:#000; margin:1.4mm 0 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-meta { font-size:3mm; line-height:1.55; }
+    #printArea .pr-meta b { color:#000; }
+    #printArea .pr-code { direction:ltr; display:inline-block; font-weight:800; }
+    #printArea table { width:100%; border-collapse:collapse; margin:1.5mm 0 0; }
+    #printArea th { font-size:2.7mm; font-weight:900; color:#000; border-bottom:0.4mm solid #000; padding:0.8mm 0; text-align:right; }
+    #printArea th.pr-amtcol { text-align:left; }
+    #printArea td { padding:1.1mm 0; border-bottom:0.2mm dashed #000; vertical-align:middle; text-align:right; }
+    #printArea td.pr-thcell { width:12mm; }
+    #printArea td.pr-amt { width:14mm; text-align:left; font-size:3.3mm; font-weight:900; white-space:nowrap; }
+    #printArea .pr-th { width:10mm; height:10mm; object-fit:cover; border:0.25mm solid #000; border-radius:1.5mm; display:block; }
+    #printArea .pr-ph { width:10mm; height:10mm; border-radius:1.5mm; background:#000; color:#fff; display:flex; align-items:center; justify-content:center; font-size:5mm; font-weight:900; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-nm { font-size:3.1mm; font-weight:800; line-height:1.25; }
+    #printArea .pr-qty { font-size:2.6mm; color:#000; margin-top:0.3mm; }
+    #printArea tr.un .pr-nm { text-decoration:line-through; }
+    #printArea .pr-total { display:flex; justify-content:space-between; align-items:center; border-top:0.8mm solid #000; margin-top:1.5mm; padding-top:1.6mm; }
+    #printArea .pr-total .lbl { font-size:3.4mm; font-weight:900; color:#000; }
+    #printArea .pr-total .val { font-size:5.6mm; font-weight:900; color:#000; white-space:nowrap; }
+    #printArea .pr-pay { font-size:2.9mm; font-weight:900; color:#000; margin-top:1mm; }
+    #printArea .pr-contact { margin-top:2.5mm; border:0.6mm solid #000; border-radius:2mm; padding:1.8mm 1.5mm; text-align:center; font-size:3.3mm; font-weight:900; line-height:1.5; color:#000; }
+    #printArea .pr-contact .num { font-size:4mm; }
+    #printArea .pr-foot { text-align:center; font-size:2.6mm; color:#000; margin-top:1.5mm; }
   }
   .ao-total { display:flex; justify-content:space-between; font-weight:900; font-size:16px; }
   .ao-stbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
@@ -561,29 +578,71 @@ function orderBundlesText(o) {
 }
 
 
-function printInvoice(oid) {
+// صور الفاتورة: بنستخدم ensureAdminImage (التحميل الكسول الموجود أصلاً) قبل ما نبني الفاتورة
+function invoiceImgFor(id) {
+  const v = id && adminState.images ? adminState.images[id] : "";
+  return (typeof v === "string" && v.startsWith("data:image/")) ? v : "";
+}
+function invoiceThumbHtml(id) {
+  const src = invoiceImgFor(id);
+  return src ? `<img class="pr-th" src="${src}" alt="" />` : `<div class="pr-ph">N</div>`;
+}
+function invoiceBundleThumbHtml(b) {
+  const its = (b && b.items && typeof b.items === "object") ? Object.values(b.items).filter(x => x && typeof x === "object") : [];
+  for (const it of its) { const s = invoiceImgFor(it.id); if (s) return `<img class="pr-th" src="${s}" alt="" />`; }
+  return `<div class="pr-ph">N</div>`;
+}
+
+async function printInvoice(oid) {
   const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
   if (!o) return;
+  // نحمّل صور المنتجات اللي في الطلب الأول (الصور بتتحمّل كسول في الأدمن)
+  const ids = new Set();
+  orderItemsList(o).forEach(i => { if (i && i.id) ids.add(i.id); });
+  orderBundlesList(o).forEach(b => {
+    if (b && b.items && typeof b.items === "object") Object.values(b.items).forEach(x => { if (x && x.id) ids.add(x.id); });
+  });
+  await Promise.all(Array.from(ids).map(id => ensureAdminImage(id).catch(() => "")));
   const money = n => String(Number(n) || 0);
-  const rowsI = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); return `<tr class="${un ? "un" : ""}"><td>${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</td><td class="n">${escapeHtml(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`; });
-  const rowsB = orderBundlesList(o).map(b => { const un = lineIsUnavail(o, "b", b); const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : ""; return `<tr class="${un ? "un" : ""}"><td>عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}<div style="font-size:11px;">${its}</div></td><td class="n">${escapeHtml(b.qty)}</td><td class="n">${money(b.price)}</td><td class="n">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`; });
+  const rowsI = orderItemsList(o).map(i => {
+    const un = lineIsUnavail(o, "i", i);
+    return `<tr class="${un ? "un" : ""}"><td class="pr-thcell">${invoiceThumbHtml(i.id)}</td><td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
+  });
+  const rowsB = orderBundlesList(o).map(b => {
+    const un = lineIsUnavail(o, "b", b);
+    const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
+    return `<tr class="${un ? "un" : ""}"><td class="pr-thcell">${invoiceBundleThumbHtml(b)}</td><td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
+  });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
   document.getElementById("printArea").innerHTML = `
-    <div class="pr-logo"><svg viewBox="0 0 100 100" width="64" height="64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#000"/><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M20 34 h8 l4 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 42 L38 66 H64 L70 42 Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><text x="51" y="61" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" font-family="Arial,Helvetica,sans-serif">N</text><circle cx="42" cy="74" r="4.5" fill="#fff"/><circle cx="60" cy="74" r="4.5" fill="#fff"/></svg></div>
-    <h1>محلات نبيل عبد العال</h1>
-    <div class="pr-sub">فاتورة طلب</div>
-    <div class="pr-meta">
-      <div><strong>رقم الطلب:</strong> <span dir="ltr">${escapeHtml(String(o._key || o.id || ""))}</span></div>
-      ${when ? `<div><strong>التاريخ:</strong> ${escapeHtml(when)}</div>` : ""}
-      <div><strong>العميل:</strong> ${escapeHtml(o.customerName || "")} — ${escapeHtml(o.customerPhone || o.phone || "")}</div>
-      <div><strong>العنوان:</strong> ${escapeHtml(o.address || "")}</div>
-      ${o.notes ? `<div><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ""}
+  <div class="pr-sheet">
+    <div class="pr-head">
+      <div class="pr-logo">N</div>
+      <div class="pr-brand">محلات نبيل عبد العال</div>
     </div>
-    <table><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>${rowsI.concat(rowsB).join("")}</tbody></table>
-    ${ded > 0 ? `<div class="pr-meta"><div>إجمالي الأصناف: ${money(orderGross(o))} جنيه</div><div>خصم الأصناف غير المتوفرة: ${money(ded)} جنيه</div></div>` : ""}
-    <div class="pr-total"><span>الإجمالي المطلوب</span><span>${money(orderTotal(o))} جنيه</span></div>
-    <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم: <span dir="ltr">01227155016</span><br/>الاسم: السيد سليم</div>`;
+    <div class="pr-tag">مع محلات نبيل عبدالعال عمرك ما هتنام جعان</div>
+    <div class="pr-rule"></div>
+    <div class="pr-meta">
+      <div><b>فاتورة طلب</b> — رقم الطلب: <span class="pr-code">${escapeHtml(String(o._key || o.id || ""))}</span></div>
+      ${when ? `<div>التاريخ: ${escapeHtml(when)}</div>` : ""}
+      <div>العميل: <b>${escapeHtml(o.customerName || "")}</b> — <span class="pr-code">${escapeHtml(o.customerPhone || o.phone || "")}</span></div>
+      <div>العنوان: ${escapeHtml(o.address || "")}</div>
+      ${o.notes ? `<div>ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}
+    </div>
+    <table>
+      <thead><tr><th></th><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
+      <tbody>${rowsI.concat(rowsB).join("")}</tbody>
+    </table>
+    ${ded > 0 ? `<div class="pr-qty">إجمالي الأصناف: ${money(orderGross(o))} جنيه — خصم غير المتوفر: ${money(ded)} جنيه</div>` : ""}
+    <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
+    <div class="pr-pay">الدفع عند الاستلام</div>
+    <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم<br/><span class="num">01227155016</span><br/>الاسم / السيد سليم</div>
+    <div class="pr-foot">شكراً لتعاملكم معنا</div>
+  </div>`;
+  // ننتظر تحميل الصور قبل فتح نافذة الطباعة
+  const imgs = Array.from(document.querySelectorAll("#printArea img"));
+  await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; })));
   window.print();
 }
 window.printInvoice = printInvoice;
