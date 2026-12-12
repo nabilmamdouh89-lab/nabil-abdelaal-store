@@ -98,6 +98,12 @@
   .ao-addacts { grid-column: 1 / -1; display: flex; gap: 6px; }
   .ao-addacts button { padding: 8px 10px; font-size: 12px; }
   .ao-addmsg { font-size: 12px; margin-top: 6px; }
+  .ao-editform { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 8px; padding: 8px; background: #f6faff; border: 1px solid var(--border); border-radius: 10px; }
+  .ao-editform input { padding: 7px 8px; font-size: 13px; background: #fff; }
+  .ao-editform .ao-addacts { grid-column: 1 / -1; display: flex; gap: 6px; }
+  .ao-editform .ao-addacts button { padding: 8px 10px; font-size: 12px; }
+  .ao-editform .ao-addmsg { grid-column: 1 / -1; }
+  .ao-editbtn { white-space: nowrap; }
   .ao-addwarn { font-size: 12px; color: #92400e; background: #fff7e6; border: 1px solid #f5d9a8; border-radius: 8px; padding: 6px 8px; margin-top: 8px; line-height: 1.5; }
   .ao-man-tag { display:inline-block; background:#eef3ff; color:#19376d; border:1px solid #c7d7f5; border-radius:999px; font-size:11px; font-weight:700; padding:1px 8px; }
   .ao-delman { padding: 3px 8px; font-size: 12px; margin-inline-start: 6px; }
@@ -1405,7 +1411,16 @@ function renderOrdersAdmin() {
     const isPending = stt.includes("قيد التجهيز");
     const cls = stt.includes("ملغ") ? "st-cancel" : (stt.includes("تسليم") && !stt.includes("توصيل")) ? "st-done" : stt.includes("توصيل") ? "st-del" : "";
     const unBtn = (kind, ln, un) => `<button type="button" class="${un ? "btn-outline" : "btn-warn"}" data-un="${escapeHtml(oid)}|${escapeHtml(lineKey(kind, ln))}|${un ? "0" : "1"}">${un ? "إرجاع" : "غير متوفر"}</button>`;
-    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const isMan = String(i.id || "").startsWith("MAN-"); return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b>${unBtn("i", i, un)}${isMan ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(String(i.id))}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>`; }).join("")
+    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const isMan = String(i.id || "").startsWith("MAN-"); const ek = `${oid}|${String(i.id)}`; return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b><button type="button" class="btn-outline ao-editbtn" data-edit="${escapeHtml(ek)}" title="تعديل سعر أو كمية السطر">تعديل</button>${unBtn("i", i, un)}${isMan ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(String(i.id))}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>
+        <form class="ao-editform" data-editform="${escapeHtml(ek)}" style="display:none;">
+          <input class="ao-in-price" type="number" min="0" step="1" inputmode="decimal" value="${escapeHtml(String(i.price ?? ""))}" placeholder="سعر الوحدة بالجنيه" />
+          <input class="ao-in-qty" type="number" min="1" step="1" inputmode="numeric" value="${escapeHtml(String(i.qty ?? 1))}" placeholder="الكمية" />
+          <div class="ao-addacts">
+            <button type="submit" class="btn-primary">حفظ التعديل</button>
+            <button type="button" class="btn-outline" data-editcancel="${escapeHtml(ek)}">إلغاء</button>
+          </div>
+          <div class="ao-addmsg" data-editmsg="${escapeHtml(ek)}"></div>
+        </form>`; }).join("")
       + orderBundlesList(o).map(b => { const un = lineIsUnavail(o, "b", b); return `<div class="ao-line ${un ? "un" : ""}"><span>${orderBundlesText({ bundles: { x: b } })[0]} ${un ? `<span class="un-tag">العرض كله غير متوفر</span>` : ""}</span><span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)}</b>${unBtn("b", b, un)}</span></div>`; }).join("");
     const ded = orderDeducted(o);
     const btn = (st, c) => `<button type="button" class="${c} ${stt === st ? "cur" : ""}" data-st="${escapeHtml(oid)}|${st}">${st}</button>`;
@@ -1452,6 +1467,79 @@ function renderOrdersAdmin() {
       const path = `/orders/${encodeURIComponent(oid)}/unavailable/${encodeURIComponent(key)}.json`;
       if (on === "1") await putJson(path, true); else await deleteJson(path);
       await loadAllAdminData();
+    });
+  });
+
+  // تعديل سعر/كمية سطر موجود في الطلب (بدون أي تغيير في الكتالوج أو باقي السطور)
+  const editFormFor = (card, key) => card.querySelector(`[data-editform="${key}"]`);
+  el.querySelectorAll("[data-edit]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-edit");
+      const card = btn.closest(".ao-card");
+      const form = editFormFor(card, key);
+      if (!form) return;
+      const open = form.style.display !== "none";
+      card.querySelectorAll(".ao-editform").forEach(f => {
+        f.style.display = "none";
+        delete adminManualOpen["edit:" + f.getAttribute("data-editform")];
+      });
+      if (open) return;
+      form.style.display = "grid";
+      // بنعلّم إن فيه فورم تعديل مفتوح، فالتحديث التلقائي كل 5 ثواني ما يمسحهوش والكتابة بتضيع
+      adminManualOpen["edit:" + key] = true;
+      const p = form.querySelector(".ao-in-price");
+      if (p) { p.focus(); p.select && p.select(); }
+    });
+  });
+  el.querySelectorAll("[data-editcancel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const card = btn.closest(".ao-card");
+      const form = editFormFor(card, btn.getAttribute("data-editcancel"));
+      if (form) form.style.display = "none";
+      delete adminManualOpen["edit:" + btn.getAttribute("data-editcancel")];
+      const m = form && form.querySelector(".ao-addmsg");
+      if (m) m.textContent = "";
+    });
+  });
+  el.querySelectorAll(".ao-editform").forEach(form => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = form.getAttribute("data-editform");
+      const sep = key.indexOf("|");
+      const oid = key.slice(0, sep), lid = key.slice(sep + 1);
+      const msg = form.querySelector(".ao-addmsg");
+      const priceEl = form.querySelector(".ao-in-price");
+      const qtyEl = form.querySelector(".ao-in-qty");
+      const price = Number(priceEl && priceEl.value);
+      const qty = Number(qtyEl && qtyEl.value);
+      const fail = (t) => { if (msg) { msg.style.color = "var(--danger)"; msg.textContent = t; } };
+      if (!Number.isFinite(price) || price <= 0) return fail("سعر الوحدة لازم يكون رقم أكبر من صفر.");
+      if (!Number.isInteger(qty) || qty < 1) return fail("الكمية لازم تكون رقم صحيح 1 أو أكتر.");
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      if (!target) return fail("الطلب مش موجود، حدّث الصفحة.");
+      const line = orderItemsList(target).find(i => String(i.id) === lid);
+      if (!line) return fail("السطر مش موجود، حدّث الصفحة.");
+      const oldPrice = Number(line.price) || 0, oldQty = Number(line.qty) || 0;
+      if (price === oldPrice && qty === oldQty) return fail("مفيش تغيير في السعر أو الكمية.");
+      const oldTotal = orderTotal(target);
+      const newTotal = oldTotal - oldPrice * oldQty + price * qty;
+      const parts = [];
+      if (price !== oldPrice) parts.push(`السعر من ${oldPrice} لـ ${price} جنيه`);
+      if (qty !== oldQty) parts.push(`الكمية من ${oldQty} لـ ${qty}`);
+      const ok = window.confirm(`تعديل «${line.name}»:\n${parts.join("، ")}\n\nإجمالي الطلب هيتغير من ${oldTotal} لـ ${newTotal} جنيه.\n\nأحفظ التعديل؟`);
+      if (!ok) return;
+      const sub = form.querySelector("button[type=submit]");
+      if (sub) sub.disabled = true;
+      if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "جاري حفظ التعديل..."; }
+      try {
+        delete adminManualOpen["edit:" + key];
+        await patchJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(lid)}.json`, { price, qty });
+        await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: newTotal, updatedAt: Date.now() });
+        await loadAllAdminData();
+      } catch (err) {
+        if (msg) { msg.style.color = "var(--danger)"; msg.textContent = "تعذر الحفظ: " + (err && err.message ? err.message : "خطأ غير معروف"); }
+        if (sub) sub.disabled = false;
+      }
     });
   });
 
