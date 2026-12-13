@@ -316,6 +316,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 #adminProdChips{margin:0 !important;padding:0 !important;flex-wrap:wrap;overflow:visible}
 
 </style>
+<link rel="manifest" href="./admin-manifest.json" />
+<link rel="apple-touch-icon" href="./admin-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="إدارة نبيل" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
 
@@ -2523,6 +2529,14 @@ try {
   setInterval(function () { tagToggles(); buildChips(); }, 1500);
   setTimeout(function () { tagToggles(); buildChips(); applyFilter(); }, 800);
 })();
+</script>
+<script>
+/* تسجيل Service Worker خاص بلوحة الإدارة فقط (نطاق admin.html) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./admin-sw.js', { scope: './admin.html' }).catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
