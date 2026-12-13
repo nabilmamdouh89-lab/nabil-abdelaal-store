@@ -126,6 +126,195 @@
   .img-preview-box img {
     width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border);
   }
+
+/* ===== تصميم لوحة الإدارة الجديد — كحلي وذهبي ===== */
+:root{
+  --bg:#eef3f9; --card:#ffffff; --text:#10203a; --muted:#6b7c93;
+  --primary:#0b2447; --accent:#19376d; --danger:#d64545; --ok:#0f9d58; --warn:#c47f0a;
+  --border:#e3eaf3;
+  --gold:#d4a73a; --gold-bright:#f0c75e; --gold-soft:#fdf7e7; --navy-deep:#071a35;
+  --shadow:0 10px 26px rgba(11,36,71,.10); --shadow-sm:0 4px 12px rgba(11,36,71,.07);
+}
+body{background:var(--bg);padding-bottom:96px;color:var(--text)}
+.container{max-width:1040px;padding:12px 14px}
+
+/* ---------- الهيدر ---------- */
+header{background:linear-gradient(160deg,var(--navy-deep) 0%,var(--primary) 62%,var(--accent) 100%);
+  padding:12px 14px 0;border-bottom-left-radius:24px;border-bottom-right-radius:24px;
+  box-shadow:0 8px 18px rgba(7,26,53,.18);display:block;position:relative}
+header::after{content:"";position:absolute;inset:auto 16px 0 16px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+header h1{display:none}
+.ab-top{display:flex;align-items:center;gap:10px}
+.ab-logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(212,167,58,.55);display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:var(--gold);font-size:18px;flex:0 0 auto}
+.ab-title{flex:1;min-width:0;color:#fff}
+.ab-title b{display:block;font-size:15.5px;line-height:1.25}
+.ab-title span{display:block;font-size:11px;color:#b9c9e2;margin-top:1px}
+.chip-live{display:flex;align-items:center;gap:5px;background:rgba(15,157,88,.16);
+  border:1px solid rgba(15,157,88,.5);color:#8ff0bb;font-size:11px;font-weight:800;
+  padding:5px 9px;border-radius:999px;white-space:nowrap}
+.chip-live.off{background:rgba(214,69,69,.16);border-color:rgba(214,69,69,.5);color:#ffb3b3}
+.chip-live .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+.chip-live.off .dot{background:#ff7a7a;box-shadow:0 0 0 3px rgba(255,122,122,.18)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:8px 10px 9px;min-width:0}
+.stat b{display:block;font-size:16.5px;color:var(--gold-bright);line-height:1.1}
+.stat span{display:block;font-size:10.5px;color:#b9c9e2;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-tools{display:flex;align-items:center;gap:8px;margin:12px 0 12px;flex-wrap:wrap}
+.header-tools #ringStatusBadge{flex:1;min-width:120px;font-size:11.5px;color:#cddcf1}
+.header-tools button{padding:7px 11px !important;font-size:11.5px !important;border-radius:10px !important}
+
+/* ---------- الشريط السفلي ---------- */
+.tabs{position:fixed;inset:auto 0 0 0;z-index:60;margin:0;display:grid;
+  grid-template-columns:repeat(6,1fr);gap:0;background:#fff;border-top:1px solid var(--border);
+  box-shadow:0 -8px 24px rgba(11,36,71,.10);border-top-left-radius:20px;border-top-right-radius:20px;
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.tab-btn{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:transparent !important;border:0 !important;color:#93a3b8 !important;
+  font-size:9.5px !important;font-weight:800 !important;padding:4px 2px !important;border-radius:12px !important;
+  box-shadow:none !important;line-height:1.15}
+.tab-btn svg{width:20px;height:20px}
+.tab-btn .t-ic{display:flex;align-items:center;justify-content:center;min-height:24px;border-radius:999px;padding:0 9px}
+.tab-btn.active{color:var(--primary) !important}
+.tab-btn.active .t-ic{background:var(--gold);color:var(--primary)}
+
+/* ---------- البطاقات والأزرار ---------- */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;
+  box-shadow:var(--shadow);margin-bottom:12px}
+.panel h2{font-size:14.5px}
+button{border-radius:11px;font-weight:800;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff;border:none}
+.btn-accent{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#22190a;border:1px solid #c99a2c}
+.btn-ok{background:var(--ok);color:#fff;border:none}
+.btn-warn{background:var(--gold-soft);color:#8a5a06;border:1px solid #f0dcae}
+.btn-danger{background:#fff6f6;color:#a32020;border:1px solid #f3cccc}
+.btn-outline{background:#fff;color:var(--accent);border:1px solid var(--border)}
+input,select,textarea{border-radius:11px;border:1px solid var(--border);background:#fbfdff;font-size:13px;padding:9px 11px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(25,55,109,.10)}
+.badge{background:#eef4ff;color:var(--accent);border:1px solid #d3e0f7;border-radius:999px;
+  font-size:10.5px;font-weight:900;padding:3px 9px}
+.badge-avail{background:#e6f7ee;color:#0b7a45;border-color:#b7e6cc}
+.badge-unavail{background:#fdf3dc;color:#8a5a06;border-color:#f2d79a}
+.row{gap:8px}
+
+/* ---------- كارت الطلب ---------- */
+.ao-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:11px 12px 10px;
+  box-shadow:var(--shadow-sm);margin:0 0 11px;position:relative;overflow:hidden}
+.ao-card::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:0;width:3px;background:var(--gold);opacity:.85}
+.ao-card.st-cancel::before{background:var(--danger);opacity:.6}
+.ao-card.st-done::before{background:var(--ok);opacity:.6}
+.ao-card.st-del::before{background:#1d4ed8;opacity:.6}
+.ao-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ao-code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-size:11px;font-weight:800;
+  color:var(--accent);background:#eef4ff;border:1px solid #d3e0f7;border-radius:8px;padding:3px 7px}
+.ao-head .badge{margin-inline-start:auto}
+.ao-cust{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.ao-cust strong{font-size:13.5px;color:var(--text)}
+.ao-line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;
+  padding:7px 2px;border-bottom:1px solid #eef2f8}
+.ao-line:last-of-type{border-bottom:0}
+.ao-line > span:last-child{display:flex;align-items:center;gap:6px}
+.ao-line b{font-size:12.5px;color:var(--text)}
+.ao-line button{padding:4px 8px !important;font-size:10.5px !important;border-radius:8px !important}
+.ao-editbtn{color:#8a5a06 !important;border-color:#f0dcae !important;background:var(--gold-soft) !important}
+.ao-man-tag{background:#eef4ff;color:var(--accent);border:1px solid #d3e0f7;border-radius:999px;
+  font-size:10px;font-weight:800;padding:1px 7px}
+.ao-total{display:flex;align-items:center;justify-content:space-between;margin:9px 2px 8px;
+  padding-top:8px;border-top:1px dashed #e6edf6}
+.ao-total span{font-size:11.5px;color:var(--muted);font-weight:800}
+.ao-total span:last-child{font-size:18px;color:var(--primary);font-weight:900}
+.ao-stbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;background:#f6f9fd;margin:0 0 8px}
+.ao-stbtns button{border:0 !important;border-radius:0 !important;background:transparent !important;
+  padding:9px 4px !important;font-size:11px !important;color:var(--muted) !important;box-shadow:none !important}
+.ao-stbtns button.cur{background:var(--primary) !important;color:#fff !important}
+.ao-stbtns button.cur.btn-ok{background:var(--ok) !important}
+.ao-stbtns button.cur.btn-accent{background:#1d4ed8 !important}
+.ao-card > .row{display:flex;gap:8px;margin-top:2px}
+.ao-card > .row button{flex:1;padding:9px !important;font-size:11.5px !important;border-radius:11px !important}
+.ao-card > .row [data-print]{background:var(--gold-soft) !important;color:#8a5a06 !important;border:1px solid #f0dcae !important}
+.ao-manwrap{margin:6px 0 2px}
+.ao-addbtn{width:100%;padding:8px !important;font-size:11.5px !important;border-radius:11px !important}
+.ao-addwarn{font-size:11px;color:var(--muted);margin-top:6px}
+.ao-editform{margin:4px 0 8px;padding:9px;background:#f6faff;border:1px solid var(--border);border-radius:12px}
+
+/* ---------- المنتجات ---------- */
+.item-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:10px;
+  box-shadow:var(--shadow-sm);margin-bottom:9px;display:grid;gap:6px}
+.item-card.unavailable{background:#fbfdff;border-color:#e8eef7}
+.item-card strong{font-size:12.5px}
+.item-card .badge{font-size:10px}
+#adminProductsList{gap:10px}
+.p-tools{display:grid;gap:8px;margin:0 0 10px}
+.p-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);
+  border-radius:14px;padding:9px 11px;box-shadow:var(--shadow-sm)}
+.p-search input{border:0;background:transparent;padding:0;flex:1;box-shadow:none !important;font-size:12.5px}
+.p-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px}
+.p-chip{white-space:nowrap;font-size:11px;font-weight:800;padding:7px 12px;border-radius:999px;
+  background:#fff;border:1px solid var(--border);color:var(--accent);box-shadow:var(--shadow-sm)}
+.p-chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* مفتاح الإتاحة */
+[data-toggle-avail]{position:relative;width:52px !important;height:26px;border-radius:999px !important;
+  border:1px solid #cdd8e5 !important;background:#cdd8e5 !important;color:transparent !important;
+  font-size:0 !important;padding:0 !important;flex:0 0 auto;transition:background .15s ease}
+[data-toggle-avail]::after{content:"";position:absolute;top:2.5px;inset-inline-start:2.5px;width:19px;height:19px;
+  border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:inset-inline-start .15s ease}
+[data-toggle-avail][data-avail="1"]{background:var(--ok) !important;border-color:#0b7a45 !important}
+[data-toggle-avail][data-avail="1"]::after{inset-inline-start:28px}
+[data-toggle-avail][disabled]{opacity:.6}
+
+/* ---------- شاشة الدخول ---------- */
+#loginScreen{margin-top:36px}
+#loginScreen .panel{padding:18px;border-radius:20px}
+#loginScreen h2{font-size:17px}
+
+/* --- تظبيطات بعد المعاينة --- */
+.header-tools{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin:12px 0}
+.header-tools #ringStatusBadge{order:0;grid-column:1;min-width:0;font-size:11px;color:#cddcf1;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:10px;
+  padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-tools #enableRingBtn{order:1;width:auto !important}
+.header-tools #logoutBtn{order:2;width:auto !important}
+.ao-line{flex-wrap:nowrap}
+.ao-line > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ao-line > span:last-child{flex:0 0 auto}
+.ao-line button{white-space:nowrap}
+.ao-line .un-tag{font-size:9.5px;padding:1px 6px}
+
+/* --- منع أي خروج عن العرض --- */
+.panel{overflow:hidden}
+.ao-card{width:100%;max-width:100%}
+.ao-line{width:100%}
+.ao-line > span:first-child{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ao-line > span:last-child{flex:0 0 auto;display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.ao-line button{flex:0 0 auto}
+.header-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.header-tools #ringStatusBadge{flex:1 1 100%;order:0}
+.header-tools #enableRingBtn{order:1;flex:1;width:auto !important}
+.header-tools #logoutBtn{order:2;flex:0 0 auto;width:auto !important}
+
+/* --- الكارت flex بدل grid عشان مفيش عمود يتوسّع بالعرض --- */
+.ao-card{display:flex !important;flex-direction:column;gap:8px;min-width:0}
+.ao-card > *{min-width:0;max-width:100%}
+.ao-card .ao-line{min-width:0}
+.ao-card .ao-cust{min-width:0;overflow-wrap:anywhere}
+.ao-card .ao-addform input{min-width:0}
+.ao-card .ao-addwarn{overflow-wrap:anywhere}
+
+/* --- تقسيم أوضح داخل تبويب المنتجات --- */
+#productFormWrap{background:#fbfdff;border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:14px}
+#productsTab > div[style*="dashed"]{background:#f4f8ff !important;border-color:#c7d7f5 !important;border-radius:14px !important}
+#productsTab hr{display:none}
+#productsTab h3{font-size:14px;color:var(--primary);margin-top:4px !important}
+.p-tools{min-width:0}
+.p-tools > *{min-width:0;max-width:100%}
+.p-chips{min-width:0;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.p-chips::-webkit-scrollbar{display:none}
+#adminProdChips{margin:0 !important;padding:0 !important;flex-wrap:wrap;overflow:visible}
+
 </style>
 </head>
 <body>
@@ -151,22 +340,31 @@
 </div>
 <div id="adminApp" style="display:none;">
   <header>
-    <h1>إدارة محلات نبيل عبد العال</h1>
+    <div class="ab-top">
+      <div class="ab-logo">N</div>
+      <div class="ab-title"><b>لوحة الإدارة</b><span>محلات نبيل عبد العال</span></div>
+      <span id="connChip" class="chip-live"><span class="dot"></span> متصل</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statNew">0</b><span>طلبات جديدة</span></div>
+      <div class="stat"><b id="statDeliv">0</b><span>قيد التوصيل</span></div>
+      <div class="stat"><b id="statSales">0</b><span>مبيعات النهاردة</span></div>
+    </div>
     <div class="header-tools">
-      <button id="enableRingBtn" type="button" class="btn-warn" style="padding:6px 12px;font-size:12px;">إيقاف الرنة</button>
+      <button id="enableRingBtn" type="button" class="btn-warn">إيقاف الرنة</button>
       <span id="ringStatusBadge" class="ring-indicator">الرنة: ...</span>
-      <button id="logoutBtn" type="button" class="btn-outline" style="padding:6px 12px;font-size:12px;">خروج</button>
+      <button id="logoutBtn" type="button" class="btn-outline">خروج</button>
     </div>
   </header>
 
   <main class="container">
     <div class="tabs">
-      <button type="button" class="btn-outline tab-btn active" data-tab="ordersTab">الطلبات</button>
-      <button type="button" class="btn-outline tab-btn" data-tab="productsTab">المنتجات</button>
-      <button type="button" class="btn-outline tab-btn" data-tab="categoriesTab">الأقسام</button>
-      <button type="button" class="btn-outline tab-btn" data-tab="offersTab">العروض اليومية</button>
-      <button type="button" class="btn-outline tab-btn" data-tab="reportsTab">التقارير</button>
-      <button type="button" class="btn-outline tab-btn" data-tab="supportTab">الشكاوى والاستفسارات</button>
+      <button type="button" class="btn-outline tab-btn active" data-tab="ordersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg></span><span>الطلبات</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="productsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span>المنتجات</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="categoriesTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span>الأقسام</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="offersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span><span>العروض</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
     </div>
 
     <!-- تبويب الطلبات -->
@@ -258,6 +456,13 @@
       <div style="margin-bottom:10px;">
         <button type="button" id="shrinkImgsBtn" class="btn-outline" style="width:auto;">نقل الصور للتحميل السريع (مرة واحدة)</button>
         <div id="shrinkStatus" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+      <div class="p-tools">
+        <div class="p-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9aa9bd" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="adminProdSearch" type="search" placeholder="دوّر على منتج…" autocomplete="off" />
+        </div>
+        <div class="p-chips" id="adminProdChips"></div>
       </div>
       <div id="adminProductsList" class="grid-2"></div>
     </section>
@@ -2220,6 +2425,104 @@ try {
   const saved = JSON.parse(sessionStorage.getItem("nabil_admin_session") || "null");
   if (saved && saved.refreshToken) { Object.assign(ADMIN, saved); showAdminApp(); }
 } catch {}
+</script>
+
+<script>
+/* ===== إضافات التصميم الجديد: أرقام الهيدر، حالة الاتصال، فلتر المنتجات، مفتاح الإتاحة ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function setTxt(id, v) { var el = $(id); if (el && el.textContent !== String(v)) el.textContent = String(v); }
+
+  /* --- أرقام الهيدر --- */
+  function refreshStats() {
+    var stt = null; try { stt = adminState; } catch (e) {}
+    var orders = (stt && stt.orders) || [];
+    var pending = 0, deliv = 0, sales = 0;
+    var start = new Date(); start.setHours(0, 0, 0, 0);
+    orders.forEach(function (o) {
+      var st = String(o.status || "قيد التجهيز");
+      if (st.indexOf("ملغ") !== -1) return;
+      if (st.indexOf("قيد التجهيز") !== -1) pending++;
+      if (st.indexOf("قيد التوصيل") !== -1) deliv++;
+      var t = Number(o.timestamp || 0);
+      if (t >= start.getTime()) {
+        sales += (typeof orderTotal === "function") ? Number(orderTotal(o)) || 0 : Number(o.total) || 0;
+      }
+    });
+    setTxt("statNew", pending);
+    setTxt("statDeliv", deliv);
+    setTxt("statSales", Math.round(sales));
+  }
+  refreshStats();
+  setInterval(refreshStats, 2000);
+
+  /* --- حالة الاتصال --- */
+  function setConn() {
+    var chip = $("connChip");
+    if (!chip) return;
+    var on = navigator.onLine !== false;
+    chip.classList.toggle("off", !on);
+    chip.innerHTML = '<span class="dot"></span> ' + (on ? "متصل" : "غير متصل");
+  }
+  window.addEventListener("online", setConn);
+  window.addEventListener("offline", setConn);
+  setConn();
+
+  /* --- فلتر وبحث المنتجات --- */
+  var searchEl = $("adminProdSearch"), chipsEl = $("adminProdChips");
+  var activeCat = "";
+  function applyFilter() {
+    var q = (searchEl && searchEl.value || "").trim();
+    var cards = document.querySelectorAll("#adminProductsList [data-pcard]");
+    cards.forEach(function (card) {
+      var name = (card.textContent || "");
+      var okQ = !q || name.indexOf(q) !== -1;
+      var okC = !activeCat || name.indexOf(activeCat) !== -1;
+      card.style.display = (okQ && okC) ? "" : "none";
+    });
+  }
+  function buildChips() {
+    if (!chipsEl) return;
+    var cats = [];
+    var stt2 = null; try { stt2 = adminState; } catch (e) {}
+    var prods = (stt2 && stt2.products) || [];
+    prods.forEach(function (p) { var c = p.category || "السلع الاساسيه"; if (cats.indexOf(c) === -1) cats.push(c); });
+    if (!cats.length) return;
+    var html = '<button type="button" class="p-chip on" data-chip="">الكل</button>';
+    cats.forEach(function (c) { html += '<button type="button" class="p-chip" data-chip="' + c.replace(/"/g, "&quot;") + '">' + c + '</button>'; });
+    if (chipsEl.dataset.sig !== cats.join("|")) {
+      chipsEl.dataset.sig = cats.join("|");
+      chipsEl.innerHTML = html;
+      chipsEl.querySelectorAll("[data-chip]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          activeCat = b.getAttribute("data-chip") || "";
+          chipsEl.querySelectorAll("[data-chip]").forEach(function (x) { x.classList.toggle("on", x === b); });
+          applyFilter();
+        });
+      });
+    }
+  }
+  if (searchEl) searchEl.addEventListener("input", applyFilter);
+
+  /* --- مفتاح الإتاحة: نعلّم الزرار بحالة المنتج بعد كل رسم --- */
+  function tagToggles() {
+    document.querySelectorAll("#adminProductsList [data-toggle-avail]").forEach(function (btn) {
+      var card = btn.closest("[data-pcard]");
+      var avail = card ? !card.classList.contains("unavailable") : true;
+      var want = avail ? "1" : "0";
+      if (btn.getAttribute("data-avail") !== want) btn.setAttribute("data-avail", want);
+      if (!btn.disabled && btn.textContent !== (avail ? "متاح" : "غير متاح")) {
+        btn.textContent = avail ? "متاح" : "غير متاح";
+      }
+    });
+  }
+
+  var mo = new MutationObserver(function () { tagToggles(); buildChips(); applyFilter(); });
+  var listEl = $("adminProductsList");
+  if (listEl) mo.observe(listEl, { childList: true, subtree: true });
+  setInterval(function () { tagToggles(); buildChips(); }, 1500);
+  setTimeout(function () { tagToggles(); buildChips(); applyFilter(); }, 800);
+})();
 </script>
 </body>
 </html>
