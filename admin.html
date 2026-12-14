@@ -975,8 +975,8 @@ function setPrintPageHeight(mm) {
     : `@media print { @page { size: 72mm 297mm; margin: 0; } }`;
 }
 
-// الطباعة ممنوعة تنتظر أي حاجة من الشبكة: الفاتورة بتتبني من الذاكرة على طول.
-// صور المنتجات اتشالت من الفاتورة مؤقتًا (كانت بتخلي RawBT بطيء أو يفشل).
+// الطباعة ممنوعة تنتظر أي حاجة من الشبكة: الفاتورة بتتبني من الصور المحفوظة بس.
+// الصور بتتحمّل في الخلفية (preloadOrderImages) وتتخزن، واللي لسه مش محفوظ وقت الطباعة بياخد حرف N.
 let printInvoiceBusy = false;
 function printInvoice(oid, btn) {
   if (printInvoiceBusy) return;
@@ -995,12 +995,12 @@ function printInvoice(oid, btn) {
   try {
   const rowsI = orderItemsList(o).map(i => {
     const un = lineIsUnavail(o, "i", i);
-    return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
   });
   const rowsB = orderBundlesList(o).map(b => {
     const un = lineIsUnavail(o, "b", b);
     const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
-    return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}">${invoiceBundleThumbCell(b)}<td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
@@ -1020,7 +1020,7 @@ function printInvoice(oid, btn) {
       ${o.notes ? `<div>ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}
     </div>
     <table>
-      <thead><tr><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
+      <thead><tr><th></th><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
       <tbody>${rowsI.concat(rowsB).join("")}</tbody>
     </table>
     ${ded > 0 ? `<div class="pr-qty">إجمالي الأصناف: ${money(orderGross(o))} جنيه — خصم غير المتوفر: ${money(ded)} جنيه</div>` : ""}
@@ -2407,11 +2407,44 @@ document.getElementById("saveOfferScopeBtn").addEventListener("click", async () 
 // مبنقراش كل صور المنتجات مرة واحدة (كانت ~2.7 ميجا في كل فتحة للأدمن).
 // بنقرا صورة المنتج بس لما تبقى محتاجة: لما كارتّه يبان في القايمة، أو لما تفتحه للتعديل، أو قبل الحفظ.
 const ADMIN_BLANK_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+// كاش صور محلي على الجهاز: عشان الطباعة تلاقي الصورة جاهزة على طول من غير أي انتظار شبكة
+const IMG_CACHE_PREFIX = "nabil_adm_img:";
+const IMG_CACHE_LRU = "nabil_adm_img_lru";
+const IMG_CACHE_MAX = 80;
+function readImgCache(pid) {
+  try { const v = localStorage.getItem(IMG_CACHE_PREFIX + pid); return (v && v.startsWith("data:image/")) ? v : ""; } catch (e) { return ""; }
+}
+function writeImgCache(pid, val) {
+  if (!pid || typeof val !== "string" || !val.startsWith("data:image/") || val.length < 100) return;
+  try {
+    localStorage.setItem(IMG_CACHE_PREFIX + pid, val);
+    let lru = [];
+    try { lru = JSON.parse(localStorage.getItem(IMG_CACHE_LRU) || "[]") || []; } catch (e) { lru = []; }
+    lru = lru.filter(x => x !== pid); lru.push(pid);
+    while (lru.length > IMG_CACHE_MAX) { const old = lru.shift(); try { localStorage.removeItem(IMG_CACHE_PREFIX + old); } catch (e) {} }
+    localStorage.setItem(IMG_CACHE_LRU, JSON.stringify(lru));
+  } catch (e) {
+    // المساحة اتملت: نفضّي نص الكاش القديم ونسيب الموبايل يكمل
+    try {
+      let lru = JSON.parse(localStorage.getItem(IMG_CACHE_LRU) || "[]") || [];
+      const drop = lru.slice(0, Math.ceil(lru.length / 2));
+      drop.forEach(p => { try { localStorage.removeItem(IMG_CACHE_PREFIX + p); } catch (e2) {} });
+      lru = lru.slice(drop.length);
+      localStorage.setItem(IMG_CACHE_LRU, JSON.stringify(lru));
+    } catch (e3) {}
+  }
+}
 const ADM_IMG_JOBS = new Map();
 function ensureAdminImage(pid) {
   if (!pid) return Promise.resolve("");
   if (adminState.images[pid] !== undefined) return Promise.resolve(adminState.images[pid]);
   if (ADM_IMG_JOBS.has(pid)) return ADM_IMG_JOBS.get(pid);
+  const local = readImgCache(pid);
+  if (local) {
+    adminState.images[pid] = local;
+    try { applyAdminImage(pid); } catch (e) {}
+    return Promise.resolve(local);
+  }
   const job = (async () => {
     try {
       const d = await fetchJson(`/product_images/${encodeURIComponent(pid)}.json`);
@@ -2421,6 +2454,7 @@ function ensureAdminImage(pid) {
       return "";
     }
     ADM_IMG_JOBS.delete(pid);
+    if (adminState.images[pid]) writeImgCache(pid, adminState.images[pid]);
     applyAdminImage(pid);
     return adminState.images[pid];
   })();
@@ -2448,6 +2482,36 @@ function observeAdminImages(root) {
 async function loadAdminImages() {
   // اتسابت للتوافق بس: مفيش تحميل جماعي للصور خلاص
   adminState.imagesLoaded = true;
+}
+// تحميل مسبق هادي لصور المنتجات اللي في الأوردرات: صورة كل ~350ms عشان الطباعة تبقى فورية
+let orderImgPreloadStarted = false;
+function orderImageIds() {
+  const ids = [];
+  (adminState.orders || []).slice(0, 30).forEach(o => {
+    orderItemsList(o).forEach(i => {
+      const pid = invoiceLinePid(i);
+      if (!pid) return;
+      ids.push(pid);
+      const par = invoiceParentId(pid);
+      if (par) ids.push(par);
+    });
+    orderBundlesList(o).forEach(b => {
+      if (b && b.items && typeof b.items === "object") Object.values(b.items).forEach(x => { if (x && x.id) ids.push(x.id); });
+    });
+  });
+  return Array.from(new Set(ids.filter(Boolean)));
+}
+function preloadOrderImages() {
+  if (window.__printBusy) { setTimeout(preloadOrderImages, 1500); return; }
+  const queue = orderImageIds().filter(id => adminState.images[id] === undefined);
+  let i = 0;
+  const step = () => {
+    if (i >= queue.length) return;
+    if (window.__printBusy) { setTimeout(step, 1200); return; }
+    const pid = queue[i++];
+    ensureAdminImage(pid).catch(() => {}).finally(() => setTimeout(step, 350));
+  };
+  setTimeout(step, 800);
 }
 function adminImgFor(p) { return (p && (adminState.images[p.id] || p.image)) || ""; }
 
@@ -2648,6 +2712,7 @@ async function loadAllAdminData() {
       adminState.knownOrderIds = new Set(list.map(o => String(o._key || o.id || "")));
       adminState.ordersLoadedOnce = true;
       adminState.orders = list;
+      if (!orderImgPreloadStarted) { orderImgPreloadStarted = true; setTimeout(() => { try { preloadOrderImages(); } catch (e) {} }, 1500); }
     }
 
     if (offRaw.status === "fulfilled" && offRaw.value && typeof offRaw.value === "object") {
