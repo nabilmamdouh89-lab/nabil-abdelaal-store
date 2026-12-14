@@ -541,6 +541,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         <button id="refreshVisitsBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;">تحديث الزوار</button>
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">
+        <div class="stat"><b id="visitsNow">—</b><span>دلوقتي على الموقع</span></div>
         <div class="stat"><b id="visitsToday">—</b><span>زوار النهاردة</span></div>
         <div class="stat"><b id="visits7">—</b><span>آخر 7 أيام</span></div>
         <div class="stat"><b id="visitsMonth">—</b><span>الشهر ده</span></div>
@@ -969,6 +970,18 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
   location.reload();
 });
 
+async function loadPresenceAdmin() {
+  const el = document.getElementById("visitsNow");
+  if (!el) return;
+  try {
+    const data = await fetchJson("/presence.json");
+    const now = Date.now();
+    const n = Object.values(data || {}).filter(v => v && (now - (Number(v.t) || 0) < 120000)).length;
+    el.textContent = n;
+  } catch (e) {
+    el.textContent = "—";
+  }
+}
 async function loadVisitsAdmin() {
   const msg = document.getElementById("visitsMsg");
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -999,6 +1012,7 @@ async function loadVisitsAdmin() {
     const days = document.getElementById("visitsDays");
     if (days) days.innerHTML = rows.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f7f9ff;border:1px solid #e3e9f7;font-size:13px;font-weight:800;"><span>${escapeHtml(r.k)}</span><span>${r.n} زائر</span></div>`).join("");
     if (msg) msg.textContent = "";
+    loadPresenceAdmin();
   } catch (e) {
     ["visitsToday", "visits7", "visitsMonth", "visitsTotal"].forEach(id => set(id, "—"));
     const days = document.getElementById("visitsDays"); if (days) days.innerHTML = "";

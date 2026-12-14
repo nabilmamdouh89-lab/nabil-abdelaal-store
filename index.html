@@ -853,8 +853,42 @@ async function trackVisit() {
     const d = new Date();
     const day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const ok = await bumpVisitCounter("/analytics/visits/" + day, token);
-    if (ok) await bumpVisitCounter("/analytics/total", token);
+    if (ok) {
+      await bumpVisitCounter("/analytics/total", token);
+      startPresence();
+    }
   } catch (e) {}
+}
+/* حضور مباشر: كل تاب مفتوح بيسجل سجل صغير عشوائي، وبينمسح لوحده عند القفل أو قطع الاتصال.
+   محتاج Firebase SDK عشان onDisconnect، فبيتحمّل بس لو العدّاد شغال (القواعد سامحة). */
+let presenceStarted = false;
+async function startPresence() {
+  if (presenceStarted) return;
+  presenceStarted = true;
+  try {
+    if (localStorage.getItem("nabil_presence_off")) return;
+    const rnd = crypto.getRandomValues(new Uint32Array(4));
+    const pid = Array.from(rnd).map(n => n.toString(36)).join("").slice(0, 18);
+    const base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    const appMod = await import(base + "firebase-app.js");
+    const authMod = await import(base + "firebase-auth.js");
+    const dbMod = await import(base + "firebase-database.js");
+    const app = appMod.initializeApp({
+      apiKey: FIREBASE_API_KEY,
+      authDomain: "nabil-store-35485.firebaseapp.com",
+      databaseURL: DB_URL,
+      projectId: "nabil-store-35485"
+    }, "presence-" + pid);
+    const auth = authMod.getAuth(app);
+    await authMod.signInAnonymously(auth);
+    const db = dbMod.getDatabase(app);
+    const myRef = dbMod.ref(db, "presence/" + pid);
+    dbMod.onDisconnect(myRef).remove();
+    await dbMod.set(myRef, { t: dbMod.serverTimestamp() });
+    window.addEventListener("pagehide", () => { try { dbMod.remove(myRef); } catch (e) {} });
+  } catch (e) {
+    try { localStorage.setItem("nabil_presence_off", String(Date.now())); } catch (e2) {}
+  }
 }
 
 async function ensureToken() {
