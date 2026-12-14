@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0b2447" />
+<meta name="theme-color" content="#3b82f6" />
+<link rel="manifest" href="delivery-manifest.json" />
+<link rel="apple-touch-icon" href="delivery-icon-192.png" />
+<link rel="icon" href="delivery-icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="مناديب نبيل" />
 <meta name="robots" content="noindex, nofollow" />
 <title>مناديب محلات نبيل عبد العال</title>
 <style>
@@ -15,12 +20,12 @@
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
   body{min-height:100dvh;display:flex;flex-direction:column}
-  .top{background:var(--navy);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(11,36,71,.25)}
-  .logo{width:34px;height:34px;border-radius:10px;background:var(--navy2);display:grid;place-items:center;font-weight:900;color:var(--accent);font-size:20px;flex:0 0 auto}
+  .top{background:#3b82f6;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(59,130,246,.3)}
+  .logo{width:34px;height:34px;border-radius:10px;background:#ffffff;display:grid;place-items:center;font-weight:900;color:#1d4ed8;font-size:20px;flex:0 0 auto}
   .brand{font-size:15px;font-weight:900;line-height:1.2}
-  .brand small{display:block;font-size:11px;font-weight:600;color:#c7d3e8}
+  .brand small{display:block;font-size:11px;font-weight:600;color:#e2edff}
   .top .spacer{flex:1}
-  .top button{background:transparent;border:1px solid #3b5a8a;color:#dbe6f7;border-radius:10px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800}
+  .top button{background:rgba(255,255,255,.14);border:1px solid #bfdbfe;color:#ffffff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800}
   main{flex:1;padding:14px;max-width:560px;width:100%;margin:0 auto}
 
   .gate{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 18px;box-shadow:0 4px 18px rgba(15,23,42,.07);margin-top:28px;text-align:center}
@@ -37,6 +42,18 @@
   .me b{color:var(--text);font-size:14px}
   .me .out{margin-inline-start:auto;background:#eef3ff;border:1px solid #c7d7f5;color:var(--navy2);border-radius:10px;padding:7px 12px;font:inherit;font-size:12px;font-weight:900}
 
+  .today{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .today-line{font-size:14px;font-weight:900;color:var(--text)}
+  .today-line b{color:#1d4ed8;font-size:16px}
+  .today-box{margin-top:6px}
+  .today-box > summary{cursor:pointer;list-style:none;font-size:13px;font-weight:900;color:#1d4ed8;padding:7px 0;min-height:34px;display:flex;align-items:center}
+  .today-box > summary::-webkit-details-marker{display:none}
+  .today-box > summary::before{content:"▸ ";margin-inline-end:4px}
+  .today-box[open] > summary::before{content:"▾ "}
+  .trow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--border)}
+  .trow .c{font-weight:900;direction:ltr;font-size:11.5px;color:#334155}
+  .trow .n{flex:1;color:#334155}
+  .trow .t{font-weight:900;white-space:nowrap}
   .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
   .bar h2{font-size:16px;margin:0}
   .count{background:var(--navy);color:#fff;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:900;flex:0 0 auto;min-width:30px;text-align:center;line-height:1.3}
@@ -94,6 +111,13 @@
 
     <section id="listView" class="hidden">
       <div class="me">إنت: <b id="meName">—</b><button id="logoutBtn2" type="button" class="out">خروج</button></div>
+      <div class="today">
+        <div class="today-line">سلّمت النهاردة: <b id="todayCount">0</b> أوردر</div>
+        <details class="today-box" id="todayBox">
+          <summary>أوردرات النهاردة</summary>
+          <div id="todayList"></div>
+        </details>
+      </div>
       <div class="bar">
         <h2>أوردرات التوصيل</h2>
         <span class="count" id="orderCount">0</span>
@@ -174,6 +198,43 @@ async function loadProfile() {
     throw new Error("الكود مش مفعّل. كلم المحل.");
   }
   courierName = String(data.name);
+}
+
+/* ================== أوردرات النهاردة (اللي سلّمها هو) ================== */
+let myDay = [];
+function isTodayAt(raw) {
+  if (!raw) return false;
+  const d = (typeof raw === "number") ? new Date(raw) : new Date(String(raw));
+  if (!d || isNaN(d.getTime())) return false;
+  const n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
+function renderMyDay() {
+  const c = $("todayCount");
+  if (c) c.textContent = String(myDay.length);
+  const box = $("todayList");
+  if (!box) return;
+  box.innerHTML = myDay.length
+    ? myDay.map(o => `<div class="trow"><span class="c">${esc(o.id)}</span><span class="n">${esc(o.customerName || "")}</span><span class="t">${esc(o.total)} جنيه</span></div>`).join("")
+    : `<div style="color:var(--muted);font-size:12px;padding:6px 0;">لسه ماسلّمتش حاجة النهاردة.</div>`;
+}
+async function loadMyDay() {
+  if (!AUTH_TOKEN || !courierName) return;
+  const url = DB_URL + "/orders.json?auth=" + encodeURIComponent(AUTH_TOKEN)
+    + "&orderBy=%22courierName%22&equalTo=" + encodeURIComponent(JSON.stringify(courierName));
+  const res = await fetch(url);
+  if (res.status === 401 || res.status === 403) { try { await refreshAuth(); } catch (e) { return; } return loadMyDay(); }
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || typeof data !== "object") return;
+  myDay = Object.entries(data).map(([k, v]) => ({
+    id: String((v && v.id) || k),
+    status: (v && v.status) || "",
+    customerName: (v && v.customerName) || "",
+    total: (v && v.total) || 0,
+    courierAt: (v && v.courierAt) || ""
+  })).filter(o => o.status === "تم التسليم" && isTodayAt(o.courierAt))
+    .sort((a, b) => String(b.courierAt).localeCompare(String(a.courierAt)));
+  renderMyDay();
 }
 
 /* ================== الأوردرات ================== */
@@ -284,6 +345,7 @@ $("pinForm").addEventListener("submit", async (e) => {
     await loadProfile();
     await loadOrders();
     showList();
+    loadMyDay().catch(() => {});
   } catch (err) {
     courierCode = ""; AUTH_TOKEN = ""; REFRESH_TOKEN = "";
     showGate((err && err.message) || "تعذّر الدخول.");
@@ -309,6 +371,7 @@ document.addEventListener("click", async (e) => {
     orders = orders.filter(o => o.id !== id);
     renderOrders();
     toast("تم تسليم " + id);
+    loadMyDay().catch(() => {});
   } catch (err) {
     btn.disabled = false; btn.textContent = "تم التسليم";
     toast((err && err.message) || "تعذّر تسجيل التسليم. جرب تاني.");
@@ -353,7 +416,13 @@ document.addEventListener("click", async (e) => {
 setInterval(async () => {
   if (!AUTH_TOKEN) return;
   try { await loadOrders(); } catch (e) {}
+  try { await loadMyDay(); } catch (e) {}
 }, 60000);
+
+/* تسجيل الـ service worker عشان الصفحة تتثبت كتطبيق */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("delivery-sw.js").catch(() => {}); });
+}
 
 showGate("");
 </script>
