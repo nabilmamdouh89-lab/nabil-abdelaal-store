@@ -359,6 +359,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <div class="stat"><b id="statSales">0</b><span>مبيعات النهاردة</span></div>
     </div>
     <div class="header-tools">
+      <audio id="orderVoice" src="new-order.mp3" preload="auto" playsinline style="display:none;"></audio>
       <button id="enableRingBtn" type="button" class="btn-warn">إيقاف الرنة</button>
       <span id="ringStatusBadge" class="ring-indicator">الرنة: ...</span>
       <button id="logoutBtn" type="button" class="btn-outline">خروج</button>
@@ -633,6 +634,20 @@ function updateRingBadge() {
   }
 }
 
+let orderVoicePrimed = false;
+function primeOrderVoice() {
+  if (orderVoicePrimed) return;
+  const el = document.getElementById("orderVoice");
+  if (!el) return;
+  try {
+    el.muted = true;
+    const p = el.play();
+    const done = () => { try { el.pause(); el.currentTime = 0; } catch (e) {} el.muted = false; orderVoicePrimed = true; };
+    if (p && p.then) p.then(done, () => { el.muted = false; });
+    else done();
+  } catch (e) { try { el.muted = false; } catch (e2) {} }
+}
+
 function unlockAudioContext() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -675,7 +690,16 @@ function playOrderRing() {
 }
 
 async function triggerNewOrderAlert(newOrders) {
-  playOrderRing();
+  let playedVoice = false;
+  const voiceEl = document.getElementById("orderVoice");
+  if (voiceEl && adminState.soundEnabled) {
+    try {
+      voiceEl.currentTime = 0;
+      await voiceEl.play();
+      playedVoice = true;
+    } catch (e) { playedVoice = false; }
+  }
+  if (!playedVoice) playOrderRing();
   if ("Notification" in window && Notification.permission === "granted") {
     newOrders.forEach(ord => {
       try {
@@ -689,6 +713,7 @@ async function triggerNewOrderAlert(newOrders) {
 
 document.getElementById("enableRingBtn").addEventListener("click", async () => {
   adminState.soundEnabled = !adminState.soundEnabled;
+  try { localStorage.setItem("nabil_admin_sound", adminState.soundEnabled ? "1" : "0"); } catch (e) {}
   updateRingBadge();
   if (adminState.soundEnabled) {
     if ("Notification" in window && Notification.permission === "default") {
@@ -702,6 +727,7 @@ document.getElementById("enableRingBtn").addEventListener("click", async () => {
 document.addEventListener("pointerdown", () => {
   if (adminState.soundEnabled) {
     unlockAudioContext();
+    primeOrderVoice();
   }
 }, { passive: true });
 
@@ -933,7 +959,10 @@ async function deleteJson(path) {
 }
 
 function showAdminApp() {
-  adminState.soundEnabled = true;
+  try {
+    const saved = localStorage.getItem("nabil_admin_sound");
+    adminState.soundEnabled = saved === null ? true : saved === "1";
+  } catch (e) { adminState.soundEnabled = true; }
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("adminApp").style.display = "block";
   startAdminSync();
