@@ -846,7 +846,7 @@ async function bumpVisitCounter(path, token) {
 async function trackVisit() {
   try {
     const off = Number(localStorage.getItem("nabil_visits_off") || 0);
-    if (off && Date.now() - off < 86400000) return;
+    if (off && Date.now() - off < 1800000) return;
     if (!authEnabled()) return;
     const token = await ensureToken();
     if (!token) return;
@@ -866,7 +866,8 @@ async function startPresence() {
   if (presenceStarted) return;
   presenceStarted = true;
   try {
-    if (localStorage.getItem("nabil_presence_off")) return;
+    const poff = Number(localStorage.getItem("nabil_presence_off") || 0);
+    if (poff && Date.now() - poff < 1800000) return;
     const rnd = crypto.getRandomValues(new Uint32Array(4));
     const pid = Array.from(rnd).map(n => n.toString(36)).join("").slice(0, 18);
     const base = "https://www.gstatic.com/firebasejs/10.12.2/";
