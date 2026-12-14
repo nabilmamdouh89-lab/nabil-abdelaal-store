@@ -54,11 +54,11 @@
 
   #printArea { display:none; }
   @media print {
-    @page { margin: 4mm; }
+    @page { size: 72mm auto; margin: 2mm; }
+    html, body { width:72mm !important; background:#fff !important; padding:0 !important; margin:0 !important; }
     body > *:not(#printArea) { display:none !important; }
-    body { background:#fff !important; padding:0 !important; }
-    #printArea { display:block !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
-    #printArea .pr-sheet { width:100%; max-width:72mm; margin:0 auto; }
+    #printArea { display:block !important; width:72mm !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
+    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; }
     #printArea .pr-head { text-align:center; }
     #printArea .pr-badge { width:13mm; height:13mm; display:block; margin:0 auto 1.6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .pr-brand { font-size:4.8mm; font-weight:900; color:#000; line-height:1.15; }
@@ -778,6 +778,17 @@ async function fetchJson(path) {
   return JSON.parse(text);
 }
 
+// أي طلب بيتعمل في مسار الطباعة لازم يبقى محدود بـ 2.5 ثانية (عشان مفيش انتظار مفتوح لو رجّعنا صور للفاتورة)
+async function fetchJsonTimed(path, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 2500);
+  try {
+    const res = await fetch(await authUrl(path), { cache: "no-store", signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+
 // ===== بصمة صغيرة للصفحة المفتوحة عند العميل =====
 // أي تعديل على المنتجات أو العروض أو الأقسام أو إعداداتها بيكتب رقم وقت جديد في المسار ده (مرة واحدة كل شوية تغييرات)،
 // وصفحة المتجر بتسمع على المسار الصغير ده بس وبتعيد تحميل المنتجات لما الرقم يتغيّر.
@@ -923,31 +934,32 @@ function invoiceBundleThumbCell(b) {
   return `<td class="pr-thcell"></td>`;
 }
 
-async function printInvoice(oid) {
+// الطباعة ممنوعة تنتظر أي حاجة من الشبكة: الفاتورة بتتبني من الذاكرة على طول.
+// صور المنتجات اتشالت من الفاتورة مؤقتًا (كانت بتخلي RawBT بطيء أو يفشل).
+let printInvoiceBusy = false;
+function printInvoice(oid, btn) {
+  if (printInvoiceBusy) return;
   const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
-  if (!o) return;
-  // نحمّل صور المنتجات اللي في الطلب الأول (الصور بتتحمّل كسول في الأدمن)
-  const ids = new Set();
-  orderItemsList(o).forEach(i => {
-    const pid = invoiceLinePid(i);
-    if (!pid) return;
-    ids.add(pid);
-    const parent = invoiceParentId(pid);
-    if (parent) ids.add(parent);
-  });
-  orderBundlesList(o).forEach(b => {
-    if (b && b.items && typeof b.items === "object") Object.values(b.items).forEach(x => { if (x && x.id) ids.add(x.id); });
-  });
-  await Promise.all(Array.from(ids).map(id => ensureAdminImage(id).catch(() => "")));
+  if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة. حدّث الصفحة وجرب تاني."); return; }
+  printInvoiceBusy = true;
+  window.__printBusy = true;
+  const prevLabel = btn ? btn.textContent : "";
+  const finish = () => {
+    printInvoiceBusy = false;
+    window.__printBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = prevLabel || "طباعة الفاتورة"; }
+  };
+  if (btn) { btn.disabled = true; btn.textContent = "جاري تجهيز الفاتورة…"; }
   const money = n => String(Number(n) || 0);
+  try {
   const rowsI = orderItemsList(o).map(i => {
     const un = lineIsUnavail(o, "i", i);
-    return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
   });
   const rowsB = orderBundlesList(o).map(b => {
     const un = lineIsUnavail(o, "b", b);
     const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
-    return `<tr class="${un ? "un" : ""}">${invoiceBundleThumbCell(b)}<td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
@@ -967,7 +979,7 @@ async function printInvoice(oid) {
       ${o.notes ? `<div>ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}
     </div>
     <table>
-      <thead><tr><th></th><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
+      <thead><tr><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
       <tbody>${rowsI.concat(rowsB).join("")}</tbody>
     </table>
     ${ded > 0 ? `<div class="pr-qty">إجمالي الأصناف: ${money(orderGross(o))} جنيه — خصم غير المتوفر: ${money(ded)} جنيه</div>` : ""}
@@ -976,10 +988,16 @@ async function printInvoice(oid) {
     <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم<br/><span class="num">01227155016</span><br/>الاسم / السيد سليم</div>
     <div class="pr-foot">شكراً لتعاملكم معنا</div>
   </div>`;
-  // ننتظر تحميل الصور قبل فتح نافذة الطباعة
-  const imgs = Array.from(document.querySelectorAll("#printArea img"));
-  await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; })));
-  window.print();
+  // نستنى بس الرسم في الشاشة (مفيش أي انتظار شبكة)، وبعدين نفتح الطباعة
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    try { window.print(); }
+    catch (e) { alert("تعذّرت الطباعة: " + ((e && e.message) || "خطأ غير معروف")); }
+    setTimeout(finish, 1200);
+  }));
+  } catch (e) {
+    alert("تعذّرت الطباعة: " + ((e && e.message) || "خطأ غير معروف"));
+    finish();
+  }
 }
 window.printInvoice = printInvoice;
 
@@ -2020,7 +2038,7 @@ function renderOrdersAdmin() {
     });
   });
 
-  el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"))));
+  el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"), btn)));
 
   el.querySelectorAll("[data-del-ord]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -2614,7 +2632,8 @@ async function loadAllAdminData() {
 function startAdminSync() {
   updateRingBadge();
   loadAllAdminData();
-  setInterval(loadAllAdminData, 5000);
+  // مبنعملش مزامنة وقت الطباعة: الطلبات بتاكل شبكة الموبايل وتأخر تجهيز الفاتورة
+  setInterval(() => { if (window.__printBusy) return; loadAllAdminData(); }, 5000);
 }
 
 try {
