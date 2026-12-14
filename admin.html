@@ -1610,7 +1610,7 @@ function isOrderDelivered(o) {
 // وبنوقف إعادة رسم كروت الطلبات طول ما فيه فورم مفتوح، عشان الكتابة متتقطعش.
 let adminManualOpen = {};
 // حماية من الحذف بالغلط: أول ضغطة بتسلّح الزرار وبس، والتانية (خلال 8 ثواني) هي اللي بتحذف.
-const DEL_ARM_MS = 8000;
+const DEL_ARM_MS = 20000;
 function disarmDeleteBtn(btn) {
   if (!btn) return;
   if (btn._armTimer) { clearTimeout(btn._armTimer); btn._armTimer = null; }
