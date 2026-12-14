@@ -360,6 +360,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     </div>
     <div class="header-tools">
       <audio id="orderVoice" src="new-order.mp3" preload="auto" playsinline style="display:none;"></audio>
+      <button id="testSoundBtn" type="button" class="btn-outline">تجربة الصوت</button>
+      <span id="soundBadge" class="ring-indicator">الصوت: ...</span>
       <button id="enableRingBtn" type="button" class="btn-warn">إيقاف الرنة</button>
       <span id="ringStatusBadge" class="ring-indicator">الرنة: ...</span>
       <button id="logoutBtn" type="button" class="btn-outline">خروج</button>
@@ -632,6 +634,7 @@ function updateRingBadge() {
     badge.classList.remove("active");
     if (btn) btn.textContent = "إيقاف الرنة";
   }
+  updateSoundBadge();
 }
 
 let orderVoicePrimed = false;
@@ -642,10 +645,26 @@ function primeOrderVoice() {
   try {
     el.muted = true;
     const p = el.play();
-    const done = () => { try { el.pause(); el.currentTime = 0; } catch (e) {} el.muted = false; orderVoicePrimed = true; };
+    const done = () => { try { el.pause(); el.currentTime = 0; } catch (e) {} el.muted = false; orderVoicePrimed = true; updateSoundBadge(); };
     if (p && p.then) p.then(done, () => { el.muted = false; });
     else done();
   } catch (e) { try { el.muted = false; } catch (e2) {} }
+}
+
+function updateSoundBadge() {
+  const el = document.getElementById("soundBadge");
+  if (!el) return;
+  const ctxRunning = !!(adminState.audioCtx && adminState.audioCtx.state === "running");
+  if (!adminState.soundEnabled) {
+    el.textContent = "الصوت: مقفول";
+    el.classList.remove("active");
+  } else if (orderVoicePrimed || ctxRunning) {
+    el.textContent = "الصوت: شغال";
+    el.classList.add("active");
+  } else {
+    el.textContent = "الصوت: دوس في الشاشة لتشغيل الصوت";
+    el.classList.remove("active");
+  }
 }
 
 function unlockAudioContext() {
@@ -724,12 +743,24 @@ document.getElementById("enableRingBtn").addEventListener("click", async () => {
   }
 });
 
-document.addEventListener("pointerdown", () => {
-  if (adminState.soundEnabled) {
-    unlockAudioContext();
-    primeOrderVoice();
-  }
-}, { passive: true });
+function armAudioFromGesture() {
+  if (!adminState.soundEnabled) return;
+  unlockAudioContext();
+  primeOrderVoice();
+  updateSoundBadge();
+}
+document.addEventListener("pointerdown", armAudioFromGesture, { passive: true });
+document.addEventListener("touchstart", armAudioFromGesture, { passive: true });
+document.addEventListener("click", armAudioFromGesture, { passive: true });
+document.addEventListener("keydown", armAudioFromGesture);
+
+document.getElementById("testSoundBtn").addEventListener("click", async () => {
+  const el = document.getElementById("orderVoice");
+  try { el.currentTime = 0; await el.play(); } catch (e) { playOrderRing(); }
+  updateSoundBadge();
+});
+
+setTimeout(() => { try { primeOrderVoice(); updateSoundBadge(); } catch (e) {} }, 1200);
 
 // قراءة بالـ ETag: لو ما اتغيّرش حاجة السيرفر يرد 304 بدون محتوى فنوفّر تحميل الكتالوج الكبير كل 5 ثواني.
 const ETAG_CACHE = {};

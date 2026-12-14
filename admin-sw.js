@@ -3,7 +3,7 @@
    - admin.html: network-first عشان التحديثات توصل فورًا
    - أيقونات/مانيفست الإدارة: cache-first
    - أي طلب خارج الموقع (فايربيز): شبكة فقط */
-const CACHE = "nabil-admin-v1";
+const CACHE = "nabil-admin-v2";
 const SHELL = [
   "./admin.html",
   "./admin-manifest.json",
