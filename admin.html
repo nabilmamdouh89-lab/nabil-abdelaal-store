@@ -54,11 +54,11 @@
 
   #printArea { display:none; }
   @media print {
-    @page { size: 72mm 297mm; margin: 2mm; }
+    @page { size: 72mm 297mm; margin: 0; }
     html, body { width:72mm !important; background:#fff !important; padding:0 !important; margin:0 !important; }
     body > *:not(#printArea) { display:none !important; }
     #printArea { display:block !important; width:72mm !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
-    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; }
+    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; box-sizing:border-box; padding:2mm 2mm 3mm; }
     #printArea .pr-head { text-align:center; }
     #printArea .pr-badge { width:13mm; height:13mm; display:block; margin:0 auto 1.6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .pr-brand { font-size:4.8mm; font-weight:900; color:#000; line-height:1.15; }
@@ -911,26 +911,39 @@ function invoiceLinePid(line) {
   const p = invoiceProductByName(line && line.name);
   return p ? p.id : "";
 }
-// خلية الصورة: صورة المنتج، أو حرف N لو المنتج مالوش صورة، أو فاضية لسطر يدوي مالوش منتج
+// خلية الصورة: صورة المنتج، أو حرف N لو مفيش صورة أو السطر يدوي مش مربوط بمنتج
 function invoiceThumbCell(pid) {
-  if (!pid) return `<td class="pr-thcell"></td>`;
-  const src = invoiceImageFor(pid);
-  return `<td class="pr-thcell">${src ? `<img class="pr-th" src="${src}" alt="" />` : `<div class="pr-ph">N</div>`}</td>`;
+  let src = "";
+  try { src = pid ? invoiceImageFor(pid) : ""; } catch (e) { src = ""; }
+  if (!src) return `<td class="pr-thcell"><div class="pr-ph">N</div></td>`;
+  return `<td class="pr-thcell"><img class="pr-th" src="${src}" alt="" /></td>`;
 }
 function invoiceBundleThumbCell(b) {
-  const its = (b && b.items && typeof b.items === "object") ? Object.values(b.items).filter(x => x && typeof x === "object") : [];
-  for (const it of its) { if (invoiceImgFor(it.id)) return `<td class="pr-thcell"><img class="pr-th" src="${invoiceImgFor(it.id)}" alt="" /></td>`; }
-  return `<td class="pr-thcell"></td>`;
+  try {
+    const its = (b && b.items && typeof b.items === "object") ? Object.values(b.items).filter(x => x && typeof x === "object") : [];
+    for (const it of its) { const s = invoiceImgFor(it && it.id); if (s) return `<td class="pr-thcell"><img class="pr-th" src="${s}" alt="" /></td>`; }
+  } catch (e) {}
+  return `<td class="pr-thcell"><div class="pr-ph">N</div></td>`;
 }
 
 function printInvoice(oid) {
+ try {
   const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
   if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة."); return; }
   const money = n => String(Number(n) || 0);
-  const rowsI = orderItemsList(o).map(i => {
-    const un = lineIsUnavail(o, "i", i);
-    return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${escapeHtml(i.name)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${escapeHtml(i.qty)} × ${money(i.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td></tr>`;
-  });
+  const safeRow = (i) => {
+    try {
+      const un = lineIsUnavail(o, "i", i);
+      const name = escapeHtml(i && i.name != null ? i.name : "صنف");
+      const qty = escapeHtml(i && i.qty != null ? i.qty : 1);
+      const price = money(i && i.price);
+      return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${name}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${qty} × ${price} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i && i.price) || 0) * (Number(i && i.qty) || 0))}</td></tr>`;
+    } catch (e) {
+      // سطر مش مفهوم ميوقفش الفاتورة أبدًا
+      return `<tr><td class="pr-thcell"><div class="pr-ph">N</div></td><td><div class="pr-nm">${escapeHtml((i && i.name) || "صنف")}</div><div class="pr-qty">—</div></td><td class="pr-amt">—</td></tr>`;
+    }
+  };
+  const rowsI = orderItemsList(o).map(safeRow);
   const rowsB = orderBundlesList(o).map(b => {
     const un = lineIsUnavail(o, "b", b);
     const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
@@ -965,6 +978,11 @@ function printInvoice(oid) {
   </div>`;
   // مفيش أي انتظار: نطبع على طول من الذاكرة (الصور اللي متحملتش بتاخد حرف N)
   window.print();
+ } catch (err) {
+  // أي خطأ في بناء الفاتورة يطلع برسالة واضحة بدل ما الزرار يفضل ساكت
+  try { console.error("printInvoice failed", err); } catch (e) {}
+  alert("تعذّرت الطباعة: " + ((err && err.message) || "خطأ غير معروف"));
+ }
 }
 window.printInvoice = printInvoice;
 
