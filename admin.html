@@ -54,11 +54,13 @@
 
   #printArea { display:none; }
   @media print {
-    @page { size: 72mm auto; margin: 2mm; }
+    /* عرض الورق 72mm. الطول بيحسب وقت الطباعة على قد الفاتورة (مفيش ذيل فاضي).
+       ملاحظة: Chrome بيرمي `size: 72mm auto` لأن auto مش مسموحة مع طول — فبنكتب طول رقمي. */
+    @page { size: 72mm 297mm; margin: 0; }
     html, body { width:72mm !important; background:#fff !important; padding:0 !important; margin:0 !important; }
     body > *:not(#printArea) { display:none !important; }
     #printArea { display:block !important; width:72mm !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
-    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; }
+    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; box-sizing:border-box; padding:2mm 2mm 3mm; }
     #printArea .pr-head { text-align:center; }
     #printArea .pr-badge { width:13mm; height:13mm; display:block; margin:0 auto 1.6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .pr-brand { font-size:4.8mm; font-weight:900; color:#000; line-height:1.15; }
@@ -934,6 +936,45 @@ function invoiceBundleThumbCell(b) {
   return `<td class="pr-thcell"></td>`;
 }
 
+// ===== مقاس ورقة الطباعة: عرض 72mm وطول على قد الفاتورة =====
+// بنجيب قواعد @media print ونطبقها على الشاشة بره الشاشة عشان نقيس الطول الحقيقي بالسنتيمتر
+function printMediaRulesCss() {
+  const out = [];
+  for (const ss of document.styleSheets) {
+    try {
+      for (const r of ss.cssRules) {
+        if (r.type === CSSRule.MEDIA_RULE && /print/.test(r.conditionText || r.media.mediaText)) {
+          for (const inner of r.cssRules) { if (inner.type !== CSSRule.PAGE_RULE) out.push(inner.cssText); }
+        }
+      }
+    } catch (e) {}
+  }
+  return out.join("\n");
+}
+function measurePrintSheetMm() {
+  const area = document.getElementById("printArea");
+  const sheet = area && area.querySelector(".pr-sheet");
+  if (!sheet) return 0;
+  const meas = document.createElement("style");
+  meas.textContent = printMediaRulesCss();
+  document.head.appendChild(meas);
+  const prev = area.getAttribute("style") || "";
+  area.setAttribute("style", "display:block;position:absolute;left:-10000px;top:0;width:72mm;");
+  let px = 0;
+  try { px = sheet.getBoundingClientRect().height; } catch (e) { px = 0; }
+  area.setAttribute("style", prev);
+  meas.remove();
+  const mm = px / (96 / 25.4);
+  return mm > 10 ? Math.ceil(mm) + 2 : 0;
+}
+function setPrintPageHeight(mm) {
+  let el = document.getElementById("printPageSize");
+  if (!el) { el = document.createElement("style"); el.id = "printPageSize"; document.head.appendChild(el); }
+  el.textContent = mm > 0
+    ? `@media print { @page { size: 72mm ${mm}mm; margin: 0; } }`
+    : `@media print { @page { size: 72mm 297mm; margin: 0; } }`;
+}
+
 // الطباعة ممنوعة تنتظر أي حاجة من الشبكة: الفاتورة بتتبني من الذاكرة على طول.
 // صور المنتجات اتشالت من الفاتورة مؤقتًا (كانت بتخلي RawBT بطيء أو يفشل).
 let printInvoiceBusy = false;
@@ -989,6 +1030,8 @@ function printInvoice(oid, btn) {
     <div class="pr-foot">شكراً لتعاملكم معنا</div>
   </div>`;
   // نستنى بس الرسم في الشاشة (مفيش أي انتظار شبكة)، وبعدين نفتح الطباعة
+  // نضبط طول الورقة على قد الفاتورة، وبعدها نفتح الطباعة (مفيش أي انتظار شبكة)
+  setPrintPageHeight(measurePrintSheetMm());
   requestAnimationFrame(() => requestAnimationFrame(() => {
     try { window.print(); }
     catch (e) { alert("تعذّرت الطباعة: " + ((e && e.message) || "خطأ غير معروف")); }
