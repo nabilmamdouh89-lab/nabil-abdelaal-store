@@ -190,6 +190,8 @@ button{border-radius:11px;font-weight:800;font-family:inherit}
 .btn-ok{background:var(--ok);color:#fff;border:none}
 .btn-warn{background:var(--gold-soft);color:#8a5a06;border:1px solid #f0dcae}
 .btn-danger{background:#fff6f6;color:#a32020;border:1px solid #f3cccc}
+.del-armed{background:#a32020 !important;color:#fff !important;border-color:#7f1d1d !important;font-weight:900}
+.del-confirm-note{margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff1f1;border:1px solid #f3cccc;color:#a32020;font-size:12px;font-weight:800;line-height:1.5}
 .btn-outline{background:#fff;color:var(--accent);border:1px solid var(--border)}
 input,select,textarea{border-radius:11px;border:1px solid var(--border);background:#fbfdff;font-size:13px;padding:9px 11px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(25,55,109,.10)}
@@ -1607,6 +1609,30 @@ function isOrderDelivered(o) {
 // الفورم اليدوي بيتقفل لوحده لو الكروت اتعاد رسمها (التحديث التلقائي كل 5 ثواني)، فبنسجّل اللي مفتوح وقيمه
 // وبنوقف إعادة رسم كروت الطلبات طول ما فيه فورم مفتوح، عشان الكتابة متتقطعش.
 let adminManualOpen = {};
+// حماية من الحذف بالغلط: أول ضغطة بتسلّح الزرار وبس، والتانية (خلال 8 ثواني) هي اللي بتحذف.
+const DEL_ARM_MS = 8000;
+function disarmDeleteBtn(btn) {
+  if (!btn) return;
+  if (btn._armTimer) { clearTimeout(btn._armTimer); btn._armTimer = null; }
+  if (btn.dataset.armLabel) { btn.textContent = btn.dataset.armLabel; delete btn.dataset.armLabel; }
+  delete btn.dataset.armed;
+  btn.classList.remove("del-armed");
+  const note = btn.parentElement ? btn.parentElement.querySelector(".del-confirm-note") : null;
+  if (note) note.remove();
+}
+function armDeleteBtn(btn, label, noteText) {
+  document.querySelectorAll("[data-armed='1']").forEach(b => { if (b !== btn) disarmDeleteBtn(b); });
+  disarmDeleteBtn(btn);
+  btn.dataset.armed = "1";
+  btn.dataset.armLabel = btn.textContent;
+  btn.textContent = label;
+  btn.classList.add("del-armed");
+  const note = document.createElement("div");
+  note.className = "del-confirm-note";
+  note.textContent = noteText;
+  btn.insertAdjacentElement("afterend", note);
+  btn._armTimer = setTimeout(() => disarmDeleteBtn(btn), DEL_ARM_MS);
+}
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
 function renderOrdersAdmin() {
   const el = document.getElementById("ordersList");
@@ -1850,6 +1876,14 @@ function renderOrdersAdmin() {
   el.querySelectorAll("[data-del-ord]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const oid = btn.getAttribute("data-del-ord");
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      if (btn.dataset.armed !== "1") {
+        const who = target ? `${target.customerName || "بدون اسم"} — ${orderTotal(target)} جنيه` : oid;
+        armDeleteBtn(btn, "تأكيد الحذف", `هتحذف طلب ${who} نهائي ومش بيرجع. اضغط «تأكيد الحذف» تاني عشان يتم المسح.`);
+        return;
+      }
+      disarmDeleteBtn(btn);
+      btn.disabled = true;
       await deleteJson(`/orders/${encodeURIComponent(oid)}.json`);
       adminState.knownOrderIds.delete(oid);
       await loadAllAdminData();
@@ -1872,8 +1906,16 @@ function renderOrdersAdmin() {
 }
 
 document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("deleteDeliveredOrdersBtn");
   const deliveredOrders = adminState.orders.filter(isOrderDelivered);
   if (!deliveredOrders.length) return;
+  if (btn.dataset.armed !== "1") {
+    const sum = deliveredOrders.reduce((s, o) => s + (Number(orderTotal(o)) || 0), 0);
+    armDeleteBtn(btn, "تأكيد حذف المسلمة", `هتحذف ${deliveredOrders.length} طلب مسلّم بإجمالي ${sum} جنيه نهائي ومش بيرجع. اضغط «تأكيد حذف المسلمة» تاني عشان يتم المسح.`);
+    return;
+  }
+  disarmDeleteBtn(btn);
+  btn.disabled = true;
   for (const ord of deliveredOrders) {
     const oid = String(ord._key || ord.id || ord.orderCode || "");
     if (!oid) continue;
@@ -1881,6 +1923,7 @@ document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", as
     adminState.knownOrderIds.delete(oid);
   }
   await loadAllAdminData();
+  btn.disabled = false;
 });
 
 document.getElementById("refreshOrdersBtn").addEventListener("click", () => loadAllAdminData());
