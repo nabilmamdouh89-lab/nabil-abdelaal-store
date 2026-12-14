@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b2447" />
+<meta name="robots" content="noindex, nofollow" />
+<title>مناديب محلات نبيل عبد العال</title>
+<link rel="manifest" href="admin-manifest.json" />
+<style>
+  :root{
+    --navy:#0b2447; --navy2:#19376d; --accent:#d4a73a; --bg:#eef2f8; --card:#fff;
+    --text:#0f172a; --muted:#64748b; --border:#dbe3ef; --ok:#16a34a; --danger:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{min-height:100dvh;display:flex;flex-direction:column}
+  .top{background:var(--navy);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(11,36,71,.25)}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--navy2);display:grid;place-items:center;font-weight:900;color:var(--accent);font-size:20px;flex:0 0 auto}
+  .brand{font-size:15px;font-weight:900;line-height:1.2}
+  .brand small{display:block;font-size:11px;font-weight:600;color:#c7d3e8}
+  .top .spacer{flex:1}
+  .top button{background:transparent;border:1px solid #3b5a8a;color:#dbe6f7;border-radius:10px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800}
+  main{flex:1;padding:14px;max-width:560px;width:100%;margin:0 auto}
+
+  /* شاشة الكود */
+  .gate{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 18px;box-shadow:0 4px 18px rgba(15,23,42,.07);margin-top:28px;text-align:center}
+  .gate h1{font-size:18px;margin:0 0 6px}
+  .gate p{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.6}
+  .pin{width:100%;font-size:26px;letter-spacing:10px;text-align:center;padding:14px 10px;border:2px solid var(--border);border-radius:14px;font-weight:900;background:#f8fafc;direction:ltr}
+  .pin:focus{outline:none;border-color:var(--navy2);background:#fff}
+  .gate button{margin-top:12px;width:100%;padding:15px;border-radius:14px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:16px;font-weight:900}
+  .gate button:disabled{opacity:.6}
+  .err{color:var(--danger);font-size:13px;font-weight:800;margin-top:10px;min-height:18px}
+  .hint{color:var(--muted);font-size:11px;margin-top:14px;line-height:1.6}
+
+  /* قايمة الأوردرات */
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+  .bar h2{font-size:16px;margin:0}
+  .count{background:var(--navy);color:#fff;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:900;flex:0 0 auto;min-width:30px;text-align:center;line-height:1.3}
+  .order{background:var(--card);border:1px solid var(--border);border-right:5px solid #2563eb;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+  .order.done{opacity:.55}
+  .ohead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .code{font-weight:900;font-size:14px;direction:ltr;letter-spacing:.5px}
+  .badge{background:#eef3ff;color:var(--navy2);border:1px solid #c7d7f5;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900}
+  .cust{font-size:14px;font-weight:900;margin-bottom:2px}
+  .addr{font-size:13px;color:#334155;line-height:1.5;margin-bottom:8px}
+  .call{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#e8f5ec;color:#166534;border:1px solid #b7e0c3;border-radius:12px;padding:12px;font-size:15px;font-weight:900;margin-bottom:10px}
+  .call svg{width:18px;height:18px}
+  .items{border-top:1px dashed var(--border);padding-top:8px;margin-bottom:8px}
+  .it{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}
+  .it b{font-weight:900}
+  .tot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--navy);margin-top:6px;padding-top:9px;font-weight:900}
+  .tot .v{font-size:19px}
+  .deliver{width:100%;margin-top:11px;padding:16px;border-radius:14px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:17px;font-weight:900;box-shadow:0 3px 0 #0f7a37}
+  .deliver:active{transform:translateY(2px);box-shadow:none}
+  .deliver:disabled{opacity:.7}
+  .empty{background:#fff;border:1px dashed var(--border);border-radius:14px;padding:26px 16px;text-align:center;color:var(--muted);font-size:14px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  .toast.show{opacity:1}
+  .foot{text-align:center;color:var(--muted);font-size:11px;padding:10px 0 22px}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="logo">N</div>
+    <div class="brand">مناديب محلات نبيل عبد العال<small>صفحة التوصيل</small></div>
+    <div class="spacer"></div>
+    <button id="logoutBtn" type="button" class="hidden">خروج</button>
+  </div>
+
+  <main>
+    <!-- شاشة الكود -->
+    <section id="gateView" class="gate">
+      <h1>ادخل كود المندوب</h1>
+      <p>الكود بيجي من المحل. لو مش معاك كود، اتصل بالمحل.</p>
+      <form id="pinForm" autocomplete="off">
+        <input id="pinInput" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="" aria-label="كود المندوب" autocomplete="off" />
+        <div class="hint" style="margin:8px 0 0">كود من ٦ أرقام على الأقل</div>
+        <button id="pinBtn" type="submit">دخول</button>
+      </form>
+      <div id="pinErr" class="err"></div>
+      <div class="hint">الصفحة دي للمناديب بس: بيشوفوا الأوردرات اللي عليها توصيل ويعلموها «تم التسليم».</div>
+    </section>
+
+    <!-- قايمة الأوردرات -->
+    <section id="listView" class="hidden">
+      <div class="bar">
+        <h2>أوردرات التوصيل</h2>
+        <span class="count" id="orderCount">0</span>
+      </div>
+      <div id="orders"></div>
+      <div class="foot">التحديث التلقائي كل دقيقة</div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+/* ================= إعدادات ================= */
+// DEMO = true: بيانات تجريبية جوه الصفحة، مفيش أي اتصال بقاعدة البيانات.
+// لما يتوافق على النسخة الحقيقية: DEMO=false + إيميل حساب المندوب + قراءة الأوردرات من Firebase.
+const DEMO = true;
+const COURIER_EMAIL = "courier@nabilstore.app";   // حساب المندوب في Firebase Auth (الباسورد = كود المندوب)
+const STATUS_TARGET = "تم التسليم";
+
+/* ================= بيانات تجريبية (للمعاينة بس) ================= */
+const DEMO_PIN = "123456";
+const DEMO_ORDERS = [
+  { id:"ORD-7KQ2M4PX9RTA5HB3CW", status:"قيد التوصيل", customerName:"نورا محمد", customerPhone:"01012345678",
+    address:"شيبة - معمل النخبة - الدور التالت - شقة ١٢", total:238,
+    items:{ a:{name:"سمك بلطي طازج", qty:2}, b:{name:"مكرونة المطبح فرن", qty:1} } },
+  { id:"ORD-2ZP8V1ND6YLKQ4J7XS", status:"قيد التوصيل", customerName:"ابراهيم عساف", customerPhone:"01222220879",
+    address:"النكارية - قدام رفاعي - عمارة ٧", total:409,
+    items:{ a:{name:"فلمنك", qty:2}, b:{name:"شيدر", qty:2}, c:{name:"سردين مودرن", qty:6} } },
+  { id:"ORD-5RB3TC9WE2MHN8QKZD", status:"قيد التوصيل", customerName:"شيبة / معمل النخبة", customerPhone:"01555667788",
+    address:"شيبة - شارع المحطة - بجوار الصيدلية", total:335,
+    items:{ a:{name:"سمك بلطي", qty:4} } }
+];
+
+/* ================= أدوات صغيرة ================= */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ================= حالة الصفحة ================= */
+let orders = [];
+let busy = false;
+
+function renderOrders() {
+  const box = $("orders");
+  $("orderCount").textContent = String(orders.length);
+  if (!orders.length) {
+    box.innerHTML = `<div class="empty">مفيش أوردرات توصيل دلوقتي.<br/>الصفحة بتتحدث لوحدها.</div>`;
+    return;
+  }
+  box.innerHTML = orders.map(o => {
+    const items = Object.values(o.items || {}).map(it =>
+      `<div class="it"><span>${esc(it.name)}</span><b>× ${esc(it.qty)}</b></div>`).join("");
+    return `
+    <article class="order" data-id="${esc(o.id)}">
+      <div class="ohead"><span class="code">${esc(o.id)}</span><span class="badge">${esc(o.status || "")}</span></div>
+      <div class="cust">${esc(o.customerName || "")}</div>
+      <div class="addr">${esc(o.address || "")}</div>
+      <a class="call" href="tel:${esc(o.customerPhone || "")}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+        <span>اتصل بالعميل — ${esc(o.customerPhone || "")}</span>
+      </a>
+      <div class="items">${items}</div>
+      <div class="tot"><span>الإجمالي</span><span class="v">${esc(o.total)} جنيه</span></div>
+      <button class="deliver" type="button" data-deliver="${esc(o.id)}">تم التسليم</button>
+    </article>`;
+  }).join("");
+}
+
+function showList() {
+  $("gateView").classList.add("hidden");
+  $("listView").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  renderOrders();
+}
+
+function showGate(msg) {
+  $("listView").classList.add("hidden");
+  $("gateView").classList.remove("hidden");
+  $("logoutBtn").classList.add("hidden");
+  $("pinInput").value = "";
+  $("pinErr").textContent = msg || "";
+  setTimeout(() => { try { $("pinInput").focus(); } catch (e) {} }, 120);
+}
+
+/* ================= الدخول بالكود ================= */
+async function signIn(pin) {
+  if (DEMO) {
+    await new Promise(r => setTimeout(r, 250));
+    if (pin !== DEMO_PIN) throw new Error("الكود غلط. اتأكد منه وجرب تاني.");
+    orders = DEMO_ORDERS.map(o => ({ ...o }));
+    return;
+  }
+  // النسخة الحقيقية: الكود = باسورد حساب المندوب في Firebase Auth (التحقق عند فايربيز، مش في الصفحة)
+  const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(API_KEY), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: COURIER_EMAIL, password: pin, returnSecureToken: true })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.idToken) throw new Error("الكود غلط. اتأكد منه وجرب تاني.");
+  AUTH_TOKEN = data.idToken;
+  AUTH_EXPIRES = Date.now() + (Number(data.expiresIn || 3600) * 1000) - 60000;
+  await loadOrders();
+}
+
+$("pinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const pin = ($("pinInput").value || "").trim();
+  $("pinErr").textContent = "";
+  if (pin.length < 4) { $("pinErr").textContent = "اكتب الكود كامل."; return; }
+  busy = true; $("pinBtn").disabled = true; $("pinBtn").textContent = "جاري التحقق…";
+  try {
+    await signIn(pin);
+    showList();
+  } catch (err) {
+    showGate((err && err.message) || "تعذّر الدخول.");
+  } finally {
+    busy = false; $("pinBtn").disabled = false; $("pinBtn").textContent = "دخول";
+  }
+});
+
+$("logoutBtn").addEventListener("click", () => {
+  orders = []; AUTH_TOKEN = ""; AUTH_EXPIRES = 0;
+  showGate("");
+});
+
+/* ================= تعليم «تم التسليم» ================= */
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-deliver]");
+  if (!btn || btn.disabled) return;
+  const id = btn.getAttribute("data-deliver");
+  btn.disabled = true; btn.textContent = "جاري التسجيل…";
+  try {
+    await markDelivered(id);
+    orders = orders.filter(o => o.id !== id);
+    renderOrders();
+    toast("تم تسليم " + id);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = "تم التسليم";
+    toast((err && err.message) || "تعذّر تسجيل التسليم. جرب تاني.");
+  }
+});
+
+async function markDelivered(id) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 300)); return; }
+  const res = await fetch(DB_URL + "/orders/" + encodeURIComponent(id) + "/status.json?auth=" + encodeURIComponent(AUTH_TOKEN), {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(STATUS_TARGET)
+  });
+  if (!res.ok) throw new Error("تعذّر تسجيل التسليم. جرب تاني.");
+}
+
+/* ================= النسخة الحقيقية: قراءة الأوردرات ================= */
+const DB_URL = "https://nabil-store-35485-default-rtdb.firebaseio.com";
+let AUTH_TOKEN = "";
+let AUTH_EXPIRES = 0;
+const API_KEY = "__API_KEY__"; // يتحدد من مفتاح الموقع وقت النشر الحقيقي
+
+async function loadOrders() {
+  // بنجيب بس الأوردرات اللي عليها «قيد التوصيل» — الاستعلام ده هو اللي مسموح للمندوب في القواعد
+  const q = encodeURIComponent('"قيد التوصيل"');
+  const res = await fetch(DB_URL + "/orders.json?auth=" + encodeURIComponent(AUTH_TOKEN) + "&orderBy=%22status%22&equalTo=" + q);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error("تعذّر تحميل الأوردرات.");
+  orders = Object.entries(data).map(([k, v]) => ({
+    id: String((v && v.id) || k),
+    status: (v && v.status) || "",
+    customerName: (v && v.customerName) || "",
+    customerPhone: (v && (v.customerPhone || v.phone)) || "",
+    address: (v && v.address) || "",
+    total: (v && v.total) || 0,
+    items: (v && v.items) || {}
+  }));
+  renderOrders();
+}
+
+/* تحديث تلقائي كل دقيقة في النسخة الحقيقية */
+setInterval(async () => {
+  if (DEMO) return;
+  if (!AUTH_TOKEN || Date.now() > AUTH_EXPIRES) return;
+  try { await loadOrders(); } catch (e) {}
+}, 60000);
+
+showGate("");
+</script>
+</body>
+</html>
