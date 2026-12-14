@@ -854,7 +854,15 @@ async function startLiveStats() {
     const pid = Array.from(rnd).map(n => n.toString(36)).join("").slice(0, 18);
     const myRef = dbMod.ref(db, "presence/" + pid);
     dbMod.onDisconnect(myRef).remove();
-    dbMod.set(myRef, { t: dbMod.serverTimestamp() }).catch(() => {});
+    // نبضة كل 50 ثانية: الزائر اللي قاعد على الصفحة يفضل محسوب في «دلوقتي على الموقع»
+    const beat = () => {
+      if (document.visibilityState === "hidden") return;
+      dbMod.set(myRef, { t: dbMod.serverTimestamp() }).catch(() => {});
+    };
+    beat();
+    setInterval(beat, 50000);
+    document.addEventListener("visibilitychange", beat);
+    window.addEventListener("pageshow", beat);
   } catch (e) {}
 }
 
