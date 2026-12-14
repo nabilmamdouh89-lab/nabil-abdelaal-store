@@ -3,9 +3,10 @@
    - admin.html: network-first عشان التحديثات توصل فورًا
    - أيقونات/مانيفست الإدارة: cache-first
    - أي طلب خارج الموقع (فايربيز): شبكة فقط */
-const CACHE = "nabil-admin-v2";
+const CACHE = "nabil-admin-v3";
 const SHELL = [
   "./admin.html",
+  "./new-order.mp3",
   "./admin-manifest.json",
   "./admin-192.png",
   "./admin-512.png",
