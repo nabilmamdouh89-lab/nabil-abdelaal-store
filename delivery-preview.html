@@ -43,7 +43,11 @@
   .order.done{opacity:.55}
   .ohead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .code{font-weight:900;font-size:14px;direction:ltr;letter-spacing:.5px}
-  .badge{background:#eef3ff;color:var(--navy2);border:1px solid #c7d7f5;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900}
+  .badge{background:#eef3ff;color:var(--navy2);border:1px solid #c7d7f5;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900;white-space:nowrap}
+  .badge.st-ready{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+  .badge.st-way{background:#e0ecff;color:#1e40af;border-color:#bfdbfe}
+  .order.ready{border-right-color:#f59e0b}
+  .order.way{border-right-color:#2563eb}
   .cust{font-size:14px;font-weight:900;margin-bottom:2px}
   .addr{font-size:13px;color:#334155;line-height:1.5;margin-bottom:8px}
   .call{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#e8f5ec;color:#166534;border:1px solid #b7e0c3;border-radius:12px;padding:12px;font-size:15px;font-weight:900;margin-bottom:10px}
@@ -115,6 +119,12 @@ const STATUS_CANCEL = "ملغي";
 /* ================= بيانات تجريبية (للمعاينة بس) ================= */
 const DEMO_PIN = "123456";
 const DEMO_ORDERS = [
+  { id:"ORD-9WT4KH2LQ8NM3PVB7S", status:"قيد التجهيز", customerName:"كريم فؤاد", customerPhone:"01122334455",
+    address:"فيصل - شارع الملك - عمارة ٢١", total:512,
+    items:{ a:{name:"جمبري كبير", qty:1}, b:{name:"سردين", qty:2} } },
+  { id:"ORD-3MD7XC5QK1VBN8TZRW", status:"قيد التجهيز", customerName:"هدى مصطفى", customerPhone:"01099887766",
+    address:"الهرم - فيصل - بجوار مسجد الرحمة", total:190,
+    items:{ a:{name:"سمك ماكريل", qty:2} } },
   { id:"ORD-7KQ2M4PX9RTA5HB3CW", status:"قيد التوصيل", customerName:"نورا محمد", customerPhone:"01012345678",
     address:"شيبة - معمل النخبة - الدور التالت - شقة ١٢", total:238,
     items:{ a:{name:"سمك بلطي طازج", qty:2}, b:{name:"مكرونة المطبح فرن", qty:1} } },
@@ -137,6 +147,13 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
+/* ================= خرائط الحالة ================= */
+const STATUS_LABEL = { "قيد التجهيز": "جاهز للاستلام", "قيد التوصيل": "في الطريق" };
+const STATUS_CLASS = { "قيد التجهيز": "ready", "قيد التوصيل": "way" };
+const STATUS_BADGE = { "قيد التجهيز": "st-ready", "قيد التوصيل": "st-way" };
+const STATUS_RANK = { "قيد التجهيز": 0, "قيد التوصيل": 1 };
+function statusRank(o) { const k = STATUS_RANK[String((o && o.status) || "")]; return k == null ? 9 : k; }
+
 /* ================= حالة الصفحة ================= */
 let orders = [];
 let busy = false;
@@ -148,12 +165,13 @@ function renderOrders() {
     box.innerHTML = `<div class="empty">مفيش أوردرات توصيل دلوقتي.<br/>الصفحة بتتحدث لوحدها.</div>`;
     return;
   }
-  box.innerHTML = orders.map(o => {
+  const list = orders.slice().sort((a, b) => statusRank(a) - statusRank(b));
+  box.innerHTML = list.map(o => {
     const items = Object.values(o.items || {}).map(it =>
       `<div class="it"><span>${esc(it.name)}</span><b>× ${esc(it.qty)}</b></div>`).join("");
     return `
-    <article class="order" data-id="${esc(o.id)}">
-      <div class="ohead"><span class="code">${esc(o.id)}</span><span class="badge">${esc(o.status || "")}</span></div>
+    <article class="order ${STATUS_CLASS[o.status] || ""}" data-id="${esc(o.id)}">
+      <div class="ohead"><span class="code">${esc(o.id)}</span><span class="badge ${STATUS_BADGE[o.status] || ""}">${esc(STATUS_LABEL[o.status] || o.status || "")}</span></div>
       <div class="cust">${esc(o.customerName || "")}</div>
       <div class="addr">${esc(o.address || "")}</div>
       <a class="call" href="tel:${esc(o.customerPhone || "")}">
@@ -310,12 +328,17 @@ let AUTH_TOKEN = "";
 let AUTH_EXPIRES = 0;
 const API_KEY = "__API_KEY__"; // يتحدد من مفتاح الموقع وقت النشر الحقيقي
 
-async function loadOrders() {
-  // بنجيب بس الأوردرات اللي عليها «قيد التوصيل» — الاستعلام ده هو اللي مسموح للمندوب في القواعد
-  const q = encodeURIComponent('"قيد التوصيل"');
-  const res = await fetch(DB_URL + "/orders.json?auth=" + encodeURIComponent(AUTH_TOKEN) + "&orderBy=%22status%22&equalTo=" + q);
+async function fetchByStatus(status) {
+  const res = await fetch(DB_URL + "/orders.json?auth=" + encodeURIComponent(AUTH_TOKEN)
+    + "&orderBy=%22status%22&equalTo=" + encodeURIComponent(JSON.stringify(status)));
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new Error("تعذّر تحميل الأوردرات.");
+  if (!res.ok || !data || typeof data !== "object") throw new Error("تعذّر تحميل الأوردرات.");
+  return data;
+}
+async function loadOrders() {
+  // فايربيز بتسمح باستعلام واحد لكل حالة، فبنجيب الحالتين ونضمهم — ودي الحالتين المسموحين للمندوب في القواعد
+  const [prep, way] = await Promise.all([fetchByStatus("قيد التجهيز"), fetchByStatus("قيد التوصيل")]);
+  const data = Object.assign({}, prep, way);
   orders = Object.entries(data).map(([k, v]) => ({
     id: String((v && v.id) || k),
     status: (v && v.status) || "",
