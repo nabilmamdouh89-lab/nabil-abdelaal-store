@@ -67,6 +67,11 @@
   .day-group[open] > summary .day-title::before { content:"▾ "; }
   .day-nums { font-weight:800; font-size:12px; color:var(--muted); white-space:nowrap; }
   .day-group .grid-2 { margin-top:0; }
+  .rdy{font-size:11px;font-weight:900;border-radius:999px;padding:4px 10px;border:1px solid transparent;white-space:nowrap}
+  .rdy-on{background:#dcfce7;color:#166534;border-color:#86efac}
+  .rdy-off{background:#eef1f5;color:#64748b;border-color:#d7dee8}
+  .ready-btn{width:100%;padding:12px;border-radius:12px;border:0;background:#16a34a;color:#fff;font:inherit;font-size:15px;font-weight:900;margin:8px 0 0;box-shadow:0 2px 0 #0f7a37}
+  .ready-btn.on{background:#fff;border:2px solid #cbd5e1;color:#475569;box-shadow:none}
   .ao-card.st-del { border-right-color:#f59e0b; } .ao-card.st-done { border-right-color:#16a34a; } .ao-card.st-cancel { border-right-color:#dc2626; opacity:.85; }
   .ao-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .ao-code { font-weight:900; font-size:14px; direction:ltr; }
@@ -1971,8 +1976,8 @@ const delArmedOrders = new Map();
 function delNoteForOrder(oid) {
   const t = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
   return t
-    ? `هتحذف طلب ${t.customerName || "بدون اسم"} — ${orderTotal(t)} جنيه نهائي ومش بيرجع. اضغط «تأكيد الحذف» تاني عشان يتم المسح.`
-    : `هتحذف الطلب ${oid} نهائي ومش بيرجع. اضغط «تأكيد الحذف» تاني عشان يتم المسح.`;
+    ? `هيتعلّم طلب ${t.customerName || "بدون اسم"} — ${orderTotal(t)} جنيه إنه محذوف، وبيفضل في القاعدة وينفع ترجّعه من تاب «الطلبات المحذوفة». اضغط «تأكيد الحذف» تاني.`
+    : `هيتعلّم الطلب ${oid} إنه محذوف (مش بيتمسح)، وينفع ترجّعه من تاب «الطلبات المحذوفة». اضغط «تأكيد الحذف» تاني.`;
 }
 function armOrderDelete(oid) {
   delArmedOrders.forEach((v, k) => clearTimeout(v));
@@ -1986,6 +1991,39 @@ function disarmOrderDelete(oid) {
 }
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
 function isCancelledOrder(o) { return String((o && o.status) || "").includes("ملغ"); }
+// ===== حذف ناعم: الطلب بيفضل في قاعدة البيانات، بيتعلّم محذوف بس، وينفع يترجع =====
+const DEL_BY_ADMIN = "الإدارة";
+// ===== جاهزية الطلب للمندوب (حقل ready على الأوردر) =====
+function orderReady(o) { return !!(o && o.ready === true); }
+function readyChipHtml(o, stt) {
+  const s = String(stt || (o && o.status) || "");
+  if (s.includes("ملغ") || isOrderDelivered(o)) return "";
+  return orderReady(o) ? `<span class="rdy rdy-on">جاهز للمندوب</span>` : `<span class="rdy rdy-off">مش جاهز</span>`;
+}
+async function softDeleteOrder(oid, by) {
+  await patchJson(`/orders/${encodeURIComponent(oid)}.json`, {
+    deleted: true,
+    deletedBy: by || DEL_BY_ADMIN,
+    deletedAt: new Date().toISOString()
+  });
+}
+async function restoreOrder(oid) {
+  await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { deleted: false, deletedBy: null, deletedAt: null });
+}
+function deletedWhenText(o) {
+  const raw = o && o.deletedAt;
+  if (!raw) return "";
+  let d = null;
+  try { d = (typeof raw === "number") ? new Date(raw) : new Date(String(raw)); } catch (e) { d = null; }
+  if (!d || isNaN(d.getTime())) return String(raw);
+  try { return d.toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+  catch (e) { return d.toISOString(); }
+}
+function deletedLineHtml(o) {
+  if (!o || !o.deletedBy) return "";
+  const when = deletedWhenText(o);
+  return `<div style="color:var(--muted);">حذفه: <b style="color:var(--text);">${escapeHtml(o.deletedBy)}</b>${when ? ` — ${escapeHtml(when)}` : ""}</div>`;
+}
 // ===== اسم المندوب ووقت التنفيذ (بيتسجلوا من صفحة المناديب) =====
 function courierWhenText(o) {
   const raw = o && o.courierAt;
@@ -2058,8 +2096,10 @@ function deletedOrderCardHtml(o) {
       <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">محذوف</span></div>
       <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
       <div>${lines}</div>
+      ${deletedLineHtml(o)}
       <div class="ao-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(o))} جنيه</span></div>
-      <div style="font-size:12px;color:var(--muted);">الطلب محذوف من قاعدة البيانات — للعرض بس</div>
+      <div class="row"><button type="button" class="btn-ok" data-restore="${escapeHtml(oid)}" style="padding:8px 14px;font-size:13px;">استرجاع الطلب</button></div>
+      <div style="font-size:12px;color:var(--muted);">الطلب معلَّم محذوف في قاعدة البيانات ومحفوظ — مش بيتمسح.</div>
     </div>`;
 }
 // أرقام التابات (عدد الطلبات وإجماليها) + تمييز التاب المفتوح
@@ -2108,7 +2148,7 @@ function renderOrdersAdmin() {
     const btn = (st, c) => `<button type="button" class="${c} ${stt === st ? "cur" : ""}" data-st="${escapeHtml(oid)}|${st}">${st}</button>`;
     return `
       <div class="ao-card ${cls}">
-        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">${escapeHtml(stt)}</span></div>
+        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${readyChipHtml(o, stt)}<span class="badge">${escapeHtml(stt)}</span></span></div>
         <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         <div>${lines}</div>
         <div class="ao-manwrap">
@@ -2126,6 +2166,7 @@ function renderOrdersAdmin() {
           ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
+        ${(!isOrderDelivered(o) && !isCancelledOrder(o)) ? `<button type="button" class="${orderReady(o) ? "ready-btn on" : "ready-btn"}" data-ready="${escapeHtml(oid)}|${orderReady(o) ? "0" : "1"}">${orderReady(o) ? "إلغاء الجاهزية — مش جاهز" : "الطلب جاهز ✅"}</button>` : ""}
         <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
         <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-accent" data-printimg="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">اطبع بالصورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
         ${delArmedOrders.has(oid) ? `<div class="del-confirm-note">${escapeHtml(delNoteForOrder(oid))}</div>` : ""}
@@ -2157,7 +2198,9 @@ function renderOrdersAdmin() {
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return;
       // تعديل الحالة فقط (مش إعادة كتابة الطلب كله): يحفظ أسعار الطلب وقت إنشائه ولا يمسح تعديلات أخرى
-      await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { status: st, updatedAt: Date.now() });
+      const stPatch = { status: st, updatedAt: Date.now() };
+      if (st === "قيد التجهيز" || st === "قيد التوصيل") stPatch.ready = true;
+      await patchJson(`/orders/${encodeURIComponent(oid)}.json`, stPatch);
       await loadAllAdminData();
     });
   });
@@ -2338,6 +2381,36 @@ function renderOrdersAdmin() {
   el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"))));
   el.querySelectorAll("[data-printimg]").forEach(btn => btn.addEventListener("click", () => printInvoiceImage(btn.getAttribute("data-printimg"), btn)));
 
+  el.querySelectorAll("[data-ready]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const parts = btn.getAttribute("data-ready").split("|");
+      const oid = parts[0], on = parts[1] === "1";
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ…";
+      try {
+        await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { ready: on, updatedAt: Date.now() });
+        await loadAllAdminData();
+      } catch (e) {
+        btn.disabled = false;
+        alert("تعذّر تحديث الجاهزية: " + ((e && e.message) || "خطأ"));
+      }
+    });
+  });
+
+  el.querySelectorAll("[data-restore]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const oid = btn.getAttribute("data-restore");
+      btn.disabled = true; btn.textContent = "جاري الاسترجاع…";
+      try {
+        await restoreOrder(oid);
+        await loadAllAdminData();
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "استرجاع الطلب";
+        alert("تعذّر استرجاع الطلب: " + ((e && e.message) || "خطأ"));
+      }
+    });
+  });
+
   el.querySelectorAll("[data-del-ord]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const oid = btn.getAttribute("data-del-ord");
@@ -2347,8 +2420,7 @@ function renderOrdersAdmin() {
       }
       disarmOrderDelete(oid);
       btn.disabled = true;
-      await deleteJson(`/orders/${encodeURIComponent(oid)}.json`);
-      adminState.knownOrderIds.delete(oid);
+      await softDeleteOrder(oid, DEL_BY_ADMIN);
       await loadAllAdminData();
     });
   });
@@ -2374,7 +2446,7 @@ document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", as
   if (!deliveredOrders.length) return;
   if (btn.dataset.armed !== "1") {
     const sum = deliveredOrders.reduce((s, o) => s + (Number(orderTotal(o)) || 0), 0);
-    armDeleteBtn(btn, "تأكيد حذف المسلمة", `هتحذف ${deliveredOrders.length} طلب مسلّم بإجمالي ${sum} جنيه نهائي ومش بيرجع. اضغط «تأكيد حذف المسلمة» تاني عشان يتم المسح.`);
+    armDeleteBtn(btn, "تأكيد حذف المسلمة", `هيتعلّم ${deliveredOrders.length} طلب مسلّم بإجمالي ${sum} جنيه إنهم محذوفين، وبيفضلوا في القاعدة وينفع ترجّعهم من تاب «الطلبات المحذوفة». اضغط «تأكيد حذف المسلمة» تاني.`);
     return;
   }
   disarmDeleteBtn(btn);
@@ -2382,8 +2454,7 @@ document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", as
   for (const ord of deliveredOrders) {
     const oid = String(ord._key || ord.id || ord.orderCode || "");
     if (!oid) continue;
-    await deleteJson(`/orders/${encodeURIComponent(oid)}.json`);
-    adminState.knownOrderIds.delete(oid);
+    await softDeleteOrder(oid, DEL_BY_ADMIN);
   }
   await loadAllAdminData();
   btn.disabled = false;

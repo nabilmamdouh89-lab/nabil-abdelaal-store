@@ -199,12 +199,13 @@ async function loadOrders() {
   orders = Object.entries(all).map(([k, v]) => ({
     id: String((v && v.id) || k),
     status: (v && v.status) || "",
+    ready: !!(v && v.ready === true),
     customerName: (v && v.customerName) || "",
     customerPhone: (v && (v.customerPhone || v.phone)) || "",
     address: (v && v.address) || "",
     total: (v && v.total) || 0,
     items: (v && v.items) || {}
-  }));
+  })).filter(o => o.status === "قيد التوصيل" || (o.status === "قيد التجهيز" && o.ready));
   renderOrders();
 }
 
