@@ -44,6 +44,14 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
   .ao-card { background:#fff; border:1px solid var(--border); border-right:5px solid #2563eb; border-radius:14px; padding:12px; margin-top:10px; display:grid; gap:8px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+  /* قسم الطلبات المسلّمة: مطوي تحت الطلبات الشغالة */
+  .deliv-box { margin-top:16px; border:1px solid var(--border); border-radius:14px; background:#fff; padding:0 12px 12px; box-shadow:0 2px 8px rgba(15,23,42,.05); }
+  .deliv-box > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 2px; font-weight:900; font-size:14px; color:var(--navy); }
+  .deliv-box > summary::-webkit-details-marker { display:none; }
+  .deliv-box > summary .deliv-title::before { content:"▸ "; color:var(--muted); }
+  .deliv-box[open] > summary .deliv-title::before { content:"▾ "; }
+  .deliv-nums { font-weight:800; font-size:13px; color:var(--muted); }
+  .deliv-box .grid-2 { margin-top:0; }
   .ao-card.st-del { border-right-color:#f59e0b; } .ao-card.st-done { border-right-color:#16a34a; } .ao-card.st-cancel { border-right-color:#dc2626; opacity:.85; }
   .ao-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .ao-code { font-weight:900; font-size:14px; direction:ltr; }
@@ -388,7 +396,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
           <button id="refreshOrdersBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;">تحديث الطلبات</button>
         </div>
       </div>
-      <div id="ordersList" class="grid-2"></div>
+      <div id="ordersList"></div>
     </section>
 
     <!-- تبويب المنتجات -->
@@ -926,10 +934,8 @@ function invoiceBundleThumbCell(b) {
   return `<td class="pr-thcell"><div class="pr-ph">N</div></td>`;
 }
 
-function printInvoice(oid) {
- try {
-  const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
-  if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة."); return; }
+// ===== بناء فاتورة الطلب كـ HTML (مصدر واحد للطباعة وللصورة) =====
+function invoiceHtmlFor(o) {
   const money = n => String(Number(n) || 0);
   const safeRow = (i) => {
     try {
@@ -939,7 +945,6 @@ function printInvoice(oid) {
       const price = money(i && i.price);
       return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${name}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${qty} × ${price} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i && i.price) || 0) * (Number(i && i.qty) || 0))}</td></tr>`;
     } catch (e) {
-      // سطر مش مفهوم ميوقفش الفاتورة أبدًا
       return `<tr><td class="pr-thcell"><div class="pr-ph">N</div></td><td><div class="pr-nm">${escapeHtml((i && i.name) || "صنف")}</div><div class="pr-qty">—</div></td><td class="pr-amt">—</td></tr>`;
     }
   };
@@ -951,7 +956,7 @@ function printInvoice(oid) {
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
-  document.getElementById("printArea").innerHTML = `
+  return `
   <div class="pr-sheet">
     <div class="pr-head">
       <svg class="pr-badge" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#0b2447"/><text x="32" y="45" font-size="42" font-weight="bold" text-anchor="middle" fill="#d4a73a" font-family="Arial">N</text></svg>
@@ -976,15 +981,189 @@ function printInvoice(oid) {
     <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم<br/><span class="num">01227155016</span><br/>الاسم / السيد سليم</div>
     <div class="pr-foot">شكراً لتعاملكم معنا</div>
   </div>`;
+}
+
+// ===== المسار القديم: نافذة طباعة المتصفح =====
+function printInvoice(oid) {
+ try {
+  const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+  if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة."); return; }
+  document.getElementById("printArea").innerHTML = invoiceHtmlFor(o);
   // مفيش أي انتظار: نطبع على طول من الذاكرة (الصور اللي متحملتش بتاخد حرف N)
   window.print();
  } catch (err) {
-  // أي خطأ في بناء الفاتورة يطلع برسالة واضحة بدل ما الزرار يفضل ساكت
   try { console.error("printInvoice failed", err); } catch (e) {}
   alert("تعذّرت الطباعة: " + ((err && err.message) || "خطأ غير معروف"));
  }
 }
+
+// ===== المسار الجديد: الفاتورة تتولّد صورة PNG على الجهاز وتتبعت لـ RawBT بالشير =====
+function invoicePrintCss() {
+  const out = [];
+  try {
+    for (const ss of document.styleSheets) {
+      let rules = null;
+      try { rules = ss.cssRules; } catch (e) { rules = null; }
+      if (!rules) continue;
+      for (const r of rules) {
+        const isPrint = (r.type === CSSRule.MEDIA_RULE) && /print/.test(r.conditionText || (r.media && r.media.mediaText) || "");
+        if (!isPrint) continue;
+        for (const inner of r.cssRules) {
+          if (inner.type === CSSRule.PAGE_RULE) continue;
+          if (/^body\s*>\s*\*/.test(inner.selectorText || "")) continue; // قاعدة إخفاء الشاشة، مالهاش لازمة جوه الصورة
+          out.push(inner.cssText);
+        }
+      }
+    }
+  } catch (e) {}
+  return out.join("\n");
+}
+
+// ستايل احتياطي لو استخراج ستايل الطباعة فشل لأي سبب
+const INVOICE_FALLBACK_CSS = [
+  "#printArea{display:block !important;width:72mm !important;direction:rtl;color:#000;font-size:13px;font-family:system-ui,Tahoma,Arial,sans-serif;}",
+  "#printArea .pr-sheet{width:72mm;max-width:72mm;margin:0 auto;box-sizing:border-box;padding:2mm 2mm 3mm;}",
+  "#printArea .pr-head{text-align:center;}",
+  "#printArea .pr-badge{width:13mm;height:13mm;display:block;margin:0 auto 1.6mm;}",
+  "#printArea .pr-brand{font-size:4.8mm;font-weight:900;line-height:1.15;}",
+  "#printArea .pr-tag{font-size:2.7mm;font-weight:800;margin-top:0.8mm;}",
+  "#printArea .pr-rule{height:0.8mm;background:#000;margin:1.6mm 0 1.8mm;}",
+  "#printArea .pr-meta{font-size:3mm;line-height:1.55;}",
+  "#printArea .pr-code{direction:ltr;display:inline-block;font-weight:800;}",
+  "#printArea table{width:100%;border-collapse:collapse;margin:1.5mm 0 0;}",
+  "#printArea th{font-size:2.7mm;font-weight:900;border-bottom:0.4mm solid #000;padding:0.8mm 0;text-align:right;}",
+  "#printArea th.pr-amtcol{text-align:left;}",
+  "#printArea td{padding:1.1mm 0;border-bottom:0.2mm dashed #000;vertical-align:middle;text-align:right;}",
+  "#printArea td.pr-thcell{width:12mm;}",
+  "#printArea td.pr-amt{width:14mm;text-align:left;font-size:3.3mm;font-weight:900;white-space:nowrap;}",
+  "#printArea .pr-th{width:10mm;height:10mm;object-fit:cover;border:0.25mm solid #000;border-radius:1.5mm;display:block;}",
+  "#printArea .pr-ph{width:10mm;height:10mm;border-radius:1.5mm;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:5mm;font-weight:900;}",
+  "#printArea .pr-nm{font-size:3.1mm;font-weight:800;line-height:1.25;}",
+  "#printArea .pr-qty{font-size:2.6mm;margin-top:0.3mm;}",
+  "#printArea .pr-total{display:flex;justify-content:space-between;align-items:center;border-top:0.8mm solid #000;margin-top:1.5mm;padding-top:1.6mm;}",
+  "#printArea .pr-total .lbl{font-size:3.4mm;font-weight:900;}",
+  "#printArea .pr-total .val{font-size:5mm;font-weight:900;}",
+  "#printArea .pr-foot{text-align:center;font-size:2.9mm;font-weight:800;margin-top:2mm;}"
+].join("\n");
+
+// قياس ارتفاع الفاتورة في iframe معزول (عشان ستايل الطباعة ميأثرش على شاشة اللوحة)
+function invoiceMeasureHeight(css, inner, widthPx) {
+  return new Promise((resolve) => {
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:fixed;left:-10000px;top:0;width:" + widthPx + "px;height:400px;border:0;visibility:hidden;";
+    document.body.appendChild(f);
+    let h = 800;
+    try {
+      const d = f.contentDocument;
+      d.open();
+      d.write("<!doctype html><html><head><meta charset='utf-8'><style>" + css + "</style></head><body style='margin:0;background:#fff'><div id='printArea'>" + inner + "</div></body></html>");
+      d.close();
+      const box = d.getElementById("printArea");
+      h = Math.ceil(box.getBoundingClientRect().height) || 800;
+    } catch (e) { h = 800; }
+    try { f.remove(); } catch (e) {}
+    resolve(Math.max(200, Math.min(h, 8000)));
+  });
+}
+
+// يرسم الفاتورة كصورة PNG ويرجّع { blob, width, height }
+async function invoicePngBlob(o) {
+  let css = invoicePrintCss();
+  if (!css || css.length < 200) css = INVOICE_FALLBACK_CSS;
+  const inner = invoiceHtmlFor(o);
+  const w = 272;                                  // 72mm عند 96dpi
+  const measured = await invoiceMeasureHeight(css, inner, w);
+  const h = measured + 8;
+  const scale = 3;                                // صورة واضحة للطباعة الحرارية
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+    '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' +
+    '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + w + 'px;background:#ffffff;">' +
+    "<style><![CDATA[" + css + "]]></style>" +
+    '<div id="printArea">' + inner + "</div>" +
+    "</div></foreignObject></svg>";
+  const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = () => res();
+    img.onerror = () => rej(new Error("تعذّر تجهيز صورة الفاتورة"));
+    img.src = url;
+  });
+  const full = document.createElement("canvas");
+  full.width = Math.round(w * scale);
+  full.height = Math.round(h * scale);
+  const fx = full.getContext("2d");
+  fx.fillStyle = "#ffffff";
+  fx.fillRect(0, 0, full.width, full.height);
+  fx.scale(scale, scale);
+  fx.drawImage(img, 0, 0, w, h);
+
+  // نقص أي فراغ أبيض زيادة تحت آخر سطر
+  let lastRow = full.height - 1;
+  try {
+    const data = fx.getImageData(0, 0, full.width, full.height).data;
+    for (let y = full.height - 1; y >= 0; y--) {
+      let hit = false;
+      for (let x = 0; x < full.width; x++) {
+        const p = (y * full.width + x) * 4;
+        if (data[p] < 245 || data[p + 1] < 245 || data[p + 2] < 245) { hit = true; break; }
+      }
+      if (hit) { lastRow = y; break; }
+    }
+  } catch (e) { lastRow = full.height - 1; }
+  const cut = Math.min(full.height, Math.max(120, lastRow + Math.round(4 * scale)));
+  let canvas = full;
+  if (cut < full.height) {
+    canvas = document.createElement("canvas");
+    canvas.width = full.width;
+    canvas.height = cut;
+    const cx = canvas.getContext("2d");
+    cx.fillStyle = "#ffffff";
+    cx.fillRect(0, 0, canvas.width, canvas.height);
+    cx.drawImage(full, 0, 0, full.width, cut, 0, 0, full.width, cut);
+  }
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+  if (!blob) throw new Error("تعذّر تحويل الفاتورة لصورة");
+  return { blob, width: canvas.width, height: canvas.height };
+}
+
+async function printInvoiceImage(oid, btn) {
+  const prevLabel = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "جاري تجهيز الصورة…"; }
+  try {
+    const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+    if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة."); return; }
+    const { blob } = await invoicePngBlob(o);
+    const fname = "invoice-" + String(oid) + ".png";
+    const file = new File([blob], fname, { type: "image/png" });
+    // لو المتصفح بيدعم مشاركة الملفات: نفتح اختيار التطبيقات (RawBT)
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "فاتورة " + String(oid) });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;   // المستخدم قفل اختيار التطبيقات
+        // أي فشل تاني: نكمّل بالتنزيل
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 4000);
+    alert("الفاتورة اتحفظت في التنزيلات، افتحها واطبعها من RawBT.");
+  } catch (err) {
+    try { console.error("printInvoiceImage failed", err); } catch (e) {}
+    alert("تعذّرت الطباعة بالصورة: " + ((err && err.message) || "خطأ غير معروف"));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = prevLabel || "اطبع بالصورة"; }
+  }
+}
+
 window.printInvoice = printInvoice;
+window.printInvoiceImage = printInvoiceImage;
 
 async function deleteJson(path) {
   const res = await fetch(await authUrl(path), { method: "DELETE" });
@@ -1785,13 +1964,15 @@ function disarmOrderDelete(oid) {
   if (t) { clearTimeout(t); delArmedOrders.delete(oid); }
 }
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
+let deliveredBoxOpen = false;
 function renderOrdersAdmin() {
   const el = document.getElementById("ordersList");
   if (!adminState.orders.length) {
     el.innerHTML = `<div style="color:var(--muted);">لا توجد طلبات حالياً.</div>`;
     return;
   }
-  el.innerHTML = adminState.orders.map(o => {
+  const isDeliveredOrder = (o) => { const s = String((o && o.status) || ""); return s.includes("تم التسليم") || s === "تم"; };
+  const cards = adminState.orders.map(o => ({ o, html: (() => {
     const oid = String(o._key || o.id || o.orderCode || "");
     const itemsText = orderItemsList(o)
       .map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)} × ${escapeHtml(i.price ?? "?")})`).concat(orderBundlesText(o)).join("، ");
@@ -1833,11 +2014,20 @@ function renderOrdersAdmin() {
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
         <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
-        <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
+        <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-accent" data-printimg="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">اطبع بالصورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
         ${delArmedOrders.has(oid) ? `<div class="del-confirm-note">${escapeHtml(delNoteForOrder(oid))}</div>` : ""}
       </div>
     `;
-  }).join("");
+  })() }));
+  const activeCards = cards.filter(c => !isDeliveredOrder(c.o)).map(c => c.html).join("");
+  const doneCards = cards.filter(c => isDeliveredOrder(c.o));
+  const doneTotal = doneCards.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
+  el.innerHTML = `<div class="grid-2">${activeCards || `<div style="color:var(--muted);">مفيش طلبات شغالة دلوقتي.</div>`}</div>`
+    + (doneCards.length
+      ? `<details class="deliv-box"${deliveredBoxOpen ? " open" : ""}><summary><span class="deliv-title">تم التسليم</span><span class="deliv-nums">${doneCards.length} طلب — إجمالي ${doneTotal} جنيه</span></summary><div class="grid-2">${doneCards.map(c => c.html).join("")}</div></details>`
+      : "");
+  const dbox = el.querySelector(".deliv-box");
+  if (dbox) dbox.addEventListener("toggle", () => { deliveredBoxOpen = dbox.open; });
 
   el.querySelectorAll("[data-st]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -2024,6 +2214,7 @@ function renderOrdersAdmin() {
   });
 
   el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"))));
+  el.querySelectorAll("[data-printimg]").forEach(btn => btn.addEventListener("click", () => printInvoiceImage(btn.getAttribute("data-printimg"), btn)));
 
   el.querySelectorAll("[data-del-ord]").forEach(btn => {
     btn.addEventListener("click", async () => {
