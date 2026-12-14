@@ -58,6 +58,15 @@
   .ord-tab .ord-tab-nums { font-size:11px; font-weight:800; color:var(--muted); }
   .ord-tab.cur { background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 2px 10px rgba(11,36,71,.18); }
   .ord-tab.cur .ord-tab-nums { color:#e8eefb; }
+  /* مجموعات الأيام جوه تاب «تم التسليم» و«الطلبات المحذوفة» */
+  .day-groups { display:grid; gap:10px; }
+  .day-group { border:1px solid var(--border); border-radius:14px; background:#fff; padding:0 10px 10px; box-shadow:0 2px 8px rgba(15,23,42,.05); }
+  .day-group > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 2px; min-height:48px; box-sizing:border-box; font-weight:900; font-size:14px; color:var(--navy); }
+  .day-group > summary::-webkit-details-marker { display:none; }
+  .day-group > summary .day-title::before { content:"▸ "; color:var(--muted); }
+  .day-group[open] > summary .day-title::before { content:"▾ "; }
+  .day-nums { font-weight:800; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .day-group .grid-2 { margin-top:0; }
   .ao-card.st-del { border-right-color:#f59e0b; } .ao-card.st-done { border-right-color:#16a34a; } .ao-card.st-cancel { border-right-color:#dc2626; opacity:.85; }
   .ao-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .ao-code { font-weight:900; font-size:14px; direction:ltr; }
@@ -1976,6 +1985,52 @@ function disarmOrderDelete(oid) {
 }
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
 function isCancelledOrder(o) { return String((o && o.status) || "").includes("ملغ"); }
+// ===== تجميع الطلبات بالتاريخ (اليوم بالساعة المحلية للجهاز) =====
+const dayGroupOpen = {}; // مفتوح/مقفول لكل يوم زي ما المستخدم سابه
+function orderDayKey(o) {
+  let d = null;
+  try {
+    if (o && o.createdAt) d = new Date(o.createdAt);
+    if (!d || isNaN(d.getTime())) { const ts = Number(o && o.timestamp); d = ts > 1e12 ? new Date(ts) : null; }
+  } catch (e) { d = null; }
+  if (!d || isNaN(d.getTime())) return "";
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function todayDayKey() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+function dayLabel(key) {
+  if (!key) return "بدون تاريخ";
+  const parts = key.split("-").map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((t0.getTime() - d.getTime()) / 86400000);
+  const md = String(parts[2]).padStart(2, "0") + "/" + String(parts[1]).padStart(2, "0");
+  if (diff === 0) return "النهاردة (" + md + ")";
+  if (diff === 1) return "أمس (" + md + ")";
+  let wd = "";
+  try { wd = d.toLocaleDateString("ar-EG", { weekday: "long" }); } catch (e) { wd = ""; }
+  return (wd ? wd + " " : "") + md;
+}
+function dayGroupsHtml(cards) {
+  const map = new Map();
+  cards.forEach(c => { const k = orderDayKey(c.o); if (!map.has(k)) map.set(k, []); map.get(k).push(c); });
+  const keys = Array.from(map.keys()).filter(k => k).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  if (map.has("")) keys.push("");
+  const today = todayDayKey();
+  return keys.map(k => {
+    const list = map.get(k);
+    const total = list.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
+    const open = Object.prototype.hasOwnProperty.call(dayGroupOpen, k) ? dayGroupOpen[k] : (k === today);
+    return `<details class="day-group" data-day="${escapeHtml(k)}"${open ? " open" : ""}>`
+      + `<summary><span class="day-title">${escapeHtml(dayLabel(k))}</span><span class="day-nums">${list.length} طلب — ${total} جنيه</span></summary>`
+      + `<div class="grid-2">${list.map(c => c.html).join("")}</div></details>`;
+  }).join("");
+}
+function bindDayGroups(el) {
+  el.querySelectorAll(".day-group").forEach(box => {
+    box.addEventListener("toggle", () => { dayGroupOpen[box.getAttribute("data-day") || ""] = box.open; });
+  });
+}
 // كارت الطلب المعلَّم محذوف في القاعدة: عرض فقط — من غير أي أزرار تعديل أو حالة
 function deletedOrderCardHtml(o) {
   const oid = String(o._key || o.id || o.orderCode || "");
@@ -2069,7 +2124,15 @@ function renderOrdersAdmin() {
   updateOrdersTabs(activeCards.length, sumOf(activeCards), doneCards.length, sumOf(doneCards), removedCards.length, sumOf(removedCards));
   const shown = ordersTabSel === "done" ? doneCards : ordersTabSel === "deleted" ? removedCards : activeCards;
   const emptyMsg = ordersTabSel === "done" ? "مفيش طلبات مسلّمة لسه." : ordersTabSel === "deleted" ? "مفيش طلبات محذوفة أو ملغية." : "مفيش طلبات شغالة دلوقتي.";
-  el.innerHTML = `<div class="grid-2">${shown.map(c => c.html).join("") || `<div style="color:var(--muted);">${emptyMsg}</div>`}</div>`;
+  if (!shown.length) {
+    el.innerHTML = `<div style="color:var(--muted);">${emptyMsg}</div>`;
+  } else if (ordersTabSel === "active") {
+    el.innerHTML = `<div class="grid-2">${shown.map(c => c.html).join("")}</div>`;
+  } else {
+    // «تم التسليم» و«المحذوفة»: مجموعات بالتاريخ — النهاردة مفتوحة والباقي مطوي
+    el.innerHTML = `<div class="day-groups">${dayGroupsHtml(shown)}</div>`;
+    bindDayGroups(el);
+  }
 
   el.querySelectorAll("[data-st]").forEach(btn => {
     btn.addEventListener("click", async () => {
