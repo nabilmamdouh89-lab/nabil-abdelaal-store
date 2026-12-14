@@ -2166,7 +2166,7 @@ function renderOrdersAdmin() {
           ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
-        ${(!isOrderDelivered(o) && !isCancelledOrder(o)) ? `<button type="button" class="${orderReady(o) ? "ready-btn on" : "ready-btn"}" data-ready="${escapeHtml(oid)}|${orderReady(o) ? "0" : "1"}">${orderReady(o) ? "إلغاء الجاهزية — مش جاهز" : "الطلب جاهز ✅"}</button>` : ""}
+        ${(!isOrderDelivered(o) && !isCancelledOrder(o)) ? `<button type="button" class="${orderReady(o) ? "ready-btn on" : "ready-btn"}" data-ready="${escapeHtml(oid)}|${orderReady(o) ? "0" : "1"}">${orderReady(o) ? "إلغاء الجاهزية — مش جاهز" : "الطلب جاهز"}</button>` : ""}
         <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
         <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-accent" data-printimg="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">اطبع بالصورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
         ${delArmedOrders.has(oid) ? `<div class="del-confirm-note">${escapeHtml(delNoteForOrder(oid))}</div>` : ""}
