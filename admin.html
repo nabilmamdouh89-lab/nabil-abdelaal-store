@@ -990,6 +990,7 @@ function invoiceHtmlFor(o) {
       <div>العميل: <b>${escapeHtml(o.customerName || "")}</b> — <span class="pr-code">${escapeHtml(o.customerPhone || o.phone || "")}</span></div>
       <div>العنوان: ${escapeHtml(o.address || "")}</div>
       ${o.notes ? `<div>ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}
+      ${o.courierName ? `<div>المندوب: ${escapeHtml(o.courierName)}${courierWhenText(o) ? ` — ${escapeHtml(courierWhenText(o))}` : ""}</div>` : ""}
     </div>
     <table>
       <thead><tr><th></th><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
@@ -1985,6 +1986,22 @@ function disarmOrderDelete(oid) {
 }
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
 function isCancelledOrder(o) { return String((o && o.status) || "").includes("ملغ"); }
+// ===== اسم المندوب ووقت التنفيذ (بيتسجلوا من صفحة المناديب) =====
+function courierWhenText(o) {
+  const raw = o && o.courierAt;
+  if (!raw) return "";
+  let d = null;
+  try { d = (typeof raw === "number") ? new Date(raw) : new Date(String(raw)); } catch (e) { d = null; }
+  if (!d || isNaN(d.getTime())) return String(raw);
+  try {
+    return d.toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  } catch (e) { return d.toISOString(); }
+}
+function courierLineHtml(o) {
+  if (!o || !o.courierName) return "";
+  const when = courierWhenText(o);
+  return `<div style="color:var(--muted);">المندوب: <b style="color:var(--text);">${escapeHtml(o.courierName)}</b>${when ? ` — ${escapeHtml(when)}` : ""}</div>`;
+}
 // ===== تجميع الطلبات بالتاريخ (اليوم بالساعة المحلية للجهاز) =====
 const dayGroupOpen = {}; // مفتوح/مقفول لكل يوم زي ما المستخدم سابه
 function orderDayKey(o) {
@@ -2039,7 +2056,7 @@ function deletedOrderCardHtml(o) {
   return `
     <div class="ao-card st-cancel">
       <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">محذوف</span></div>
-      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}</div>
+      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
       <div>${lines}</div>
       <div class="ao-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(o))} جنيه</span></div>
       <div style="font-size:12px;color:var(--muted);">الطلب محذوف من قاعدة البيانات — للعرض بس</div>
@@ -2092,7 +2109,7 @@ function renderOrdersAdmin() {
     return `
       <div class="ao-card ${cls}">
         <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">${escapeHtml(stt)}</span></div>
-        <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}</div>
+        <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         <div>${lines}</div>
         <div class="ao-manwrap">
           <button type="button" class="btn-outline ao-addbtn" data-add="${escapeHtml(oid)}">+ إضافة صنف</button>
