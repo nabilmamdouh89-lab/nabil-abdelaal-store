@@ -53,9 +53,9 @@
   .deliv-nums { font-weight:800; font-size:13px; color:var(--muted); }
   .deliv-box .grid-2 { margin-top:0; }
   /* تابات قسم الطلبات: الشغالة / تم التسليم */
-  .ord-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 12px; }
-  .ord-tab { display:grid; gap:3px; justify-items:center; align-content:center; min-height:54px; padding:8px 10px; border:1.5px solid var(--border); border-radius:12px; background:#fff; color:var(--navy); font-family:inherit; font-size:14px; font-weight:900; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  .ord-tab .ord-tab-nums { font-size:11.5px; font-weight:800; color:var(--muted); }
+  .ord-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:0 0 12px; }
+  .ord-tab { display:grid; gap:3px; justify-items:center; align-content:center; min-height:56px; padding:7px 6px; border:1.5px solid var(--border); border-radius:12px; background:#fff; color:var(--navy); font-family:inherit; font-size:12.5px; font-weight:900; line-height:1.2; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .ord-tab .ord-tab-nums { font-size:11px; font-weight:800; color:var(--muted); }
   .ord-tab.cur { background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 2px 10px rgba(11,36,71,.18); }
   .ord-tab.cur .ord-tab-nums { color:#e8eefb; }
   .ao-card.st-del { border-right-color:#f59e0b; } .ao-card.st-done { border-right-color:#16a34a; } .ao-card.st-cancel { border-right-color:#dc2626; opacity:.85; }
@@ -405,6 +405,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <div class="ord-tabs" role="tablist" aria-label="أقسام الطلبات">
         <button type="button" class="ord-tab cur" data-ordtab="active" role="tab" aria-selected="true">الطلبات الشغالة<span class="ord-tab-nums" id="ordTabActiveNums"></span></button>
         <button type="button" class="ord-tab" data-ordtab="done" role="tab" aria-selected="false">تم التسليم<span class="ord-tab-nums" id="ordTabDoneNums"></span></button>
+        <button type="button" class="ord-tab" data-ordtab="deleted" role="tab" aria-selected="false">الطلبات المحذوفة<span class="ord-tab-nums" id="ordTabDeletedNums"></span></button>
       </div>
       <div id="ordersList"></div>
     </section>
@@ -1974,12 +1975,29 @@ function disarmOrderDelete(oid) {
   if (t) { clearTimeout(t); delArmedOrders.delete(oid); }
 }
 function renderOrdersAdminIfIdle() { if (Object.keys(adminManualOpen).length) return; renderOrdersAdmin(); }
+function isCancelledOrder(o) { return String((o && o.status) || "").includes("ملغ"); }
+// كارت الطلب المعلَّم محذوف في القاعدة: عرض فقط — من غير أي أزرار تعديل أو حالة
+function deletedOrderCardHtml(o) {
+  const oid = String(o._key || o.id || o.orderCode || "");
+  const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : "";
+  const lines = orderItemsList(o).map(i => `<div class="ao-line"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small></span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b></span></div>`).join("");
+  return `
+    <div class="ao-card st-cancel">
+      <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">محذوف</span></div>
+      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}</div>
+      <div>${lines}</div>
+      <div class="ao-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(o))} جنيه</span></div>
+      <div style="font-size:12px;color:var(--muted);">الطلب محذوف من قاعدة البيانات — للعرض بس</div>
+    </div>`;
+}
 // أرقام التابات (عدد الطلبات وإجماليها) + تمييز التاب المفتوح
-function updateOrdersTabs(activeN, activeTotal, doneN, doneTotal) {
+function updateOrdersTabs(activeN, activeTotal, doneN, doneTotal, delN, delTotal) {
   const na = document.getElementById("ordTabActiveNums");
   const nd = document.getElementById("ordTabDoneNums");
+  const nl = document.getElementById("ordTabDeletedNums");
   if (na) na.textContent = activeN + " طلب — " + activeTotal + " جنيه";
   if (nd) nd.textContent = doneN + " طلب — " + doneTotal + " جنيه";
+  if (nl) nl.textContent = delN + " طلب — " + delTotal + " جنيه";
   document.querySelectorAll("#ordersTab .ord-tab").forEach(b => {
     const on = b.getAttribute("data-ordtab") === ordersTabSel;
     b.classList.toggle("cur", on);
@@ -2042,12 +2060,16 @@ function renderOrdersAdmin() {
       </div>
     `;
   })() }));
-  const activeCards = cards.filter(c => !isDeliveredOrder(c.o));
+  const activeCards = cards.filter(c => !isDeliveredOrder(c.o) && !isCancelledOrder(c.o));
   const doneCards = cards.filter(c => isDeliveredOrder(c.o));
+  const cancelledCards = cards.filter(c => isCancelledOrder(c.o));
+  const deletedCards = (Array.isArray(adminState.deletedOrders) ? adminState.deletedOrders : []).map(o => ({ o, html: deletedOrderCardHtml(o) }));
   const sumOf = arr => arr.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
-  updateOrdersTabs(activeCards.length, sumOf(activeCards), doneCards.length, sumOf(doneCards));
-  const shown = ordersTabSel === "done" ? doneCards : activeCards;
-  el.innerHTML = `<div class="grid-2">${shown.map(c => c.html).join("") || `<div style="color:var(--muted);">${ordersTabSel === "done" ? "مفيش طلبات مسلّمة لسه." : "مفيش طلبات شغالة دلوقتي."}</div>`}</div>`;
+  const removedCards = cancelledCards.concat(deletedCards);
+  updateOrdersTabs(activeCards.length, sumOf(activeCards), doneCards.length, sumOf(doneCards), removedCards.length, sumOf(removedCards));
+  const shown = ordersTabSel === "done" ? doneCards : ordersTabSel === "deleted" ? removedCards : activeCards;
+  const emptyMsg = ordersTabSel === "done" ? "مفيش طلبات مسلّمة لسه." : ordersTabSel === "deleted" ? "مفيش طلبات محذوفة أو ملغية." : "مفيش طلبات شغالة دلوقتي.";
+  el.innerHTML = `<div class="grid-2">${shown.map(c => c.html).join("") || `<div style="color:var(--muted);">${emptyMsg}</div>`}</div>`;
 
   el.querySelectorAll("[data-st]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -2290,7 +2312,8 @@ document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", as
 document.getElementById("refreshOrdersBtn").addEventListener("click", () => loadAllAdminData());
 document.querySelectorAll("#ordersTab .ord-tab").forEach(btn => {
   btn.addEventListener("click", () => {
-    ordersTabSel = btn.getAttribute("data-ordtab") === "done" ? "done" : "active";
+    const tab = btn.getAttribute("data-ordtab");
+    ordersTabSel = (tab === "done" || tab === "deleted") ? tab : "active";
     renderOrdersAdmin();
   });
 });
@@ -2793,10 +2816,12 @@ async function loadAllAdminData() {
     }
 
     if (ordRaw.status === "fulfilled" && ordRaw.value && typeof ordRaw.value === "object") {
-      const list = Object.entries(ordRaw.value)
+      const listAll = Object.entries(ordRaw.value)
         .map(([k, v]) => ({ ...(v || {}), _key: String(v?.id || k) }))
-        .filter(o => !o.deleted)
         .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+      // الطلبات المعلَّمة محذوفة في القاعدة بتتشال من الشغل العادي وبتتعرض في تاب «الطلبات المحذوفة» للعرض بس
+      adminState.deletedOrders = listAll.filter(o => o && o.deleted);
+      const list = listAll.filter(o => !o.deleted);
 
       if (adminState.ordersLoadedOnce) {
         const newlyArrived = list.filter(o => !adminState.knownOrderIds.has(String(o._key || o.id || "")));
