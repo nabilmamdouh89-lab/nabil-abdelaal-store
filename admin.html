@@ -541,7 +541,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         <button id="refreshVisitsBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;">تحديث الزوار</button>
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;">
-        <div class="stat"><b id="visitsNow">—</b><span>دلوقتي على الموقع</span></div>
         <div class="stat"><b id="visitsToday">—</b><span>زوار النهاردة</span></div>
         <div class="stat"><b id="visits7">—</b><span>آخر 7 أيام</span></div>
         <div class="stat"><b id="visitsMonth">—</b><span>الشهر ده</span></div>
@@ -970,53 +969,43 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
   location.reload();
 });
 
-async function loadPresenceAdmin() {
-  const el = document.getElementById("visitsNow");
-  if (!el) return;
-  try {
-    const data = await fetchJson("/presence.json");
-    const now = Date.now();
-    const n = Object.values(data || {}).filter(v => v && (now - (Number(v.t) || 0) < 120000)).length;
-    el.textContent = n;
-  } catch (e) {
-    el.textContent = "—";
-  }
+const ABACUS_BASE = "https://abacus.jasoncameron.dev";
+async function abacusGet(key) {
+  const r = await fetch(ABACUS_BASE + "/get/nabil-store/" + encodeURIComponent(key), { cache: "no-store" });
+  if (r.status === 404) return 0;
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  return Number(j && j.value) || 0;
 }
 async function loadVisitsAdmin() {
   const msg = document.getElementById("visitsMsg");
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "بيتم التحميل..."; }
   try {
-    const data = await fetchJson("/analytics.json");
-    const visits = (data && data.visits) || {};
-    const total = Number(data && data.total) || 0;
     const now = new Date();
     const pad = n => String(n).padStart(2, "0");
     const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     const today = dayKey(now);
-    const monthPrefix = today.slice(0, 7);
-    let last7 = 0; const rows = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      const k = dayKey(d);
-      const n = Number(visits[k]) || 0;
-      last7 += n;
-      rows.push({ k, n });
-    }
-    let month = 0;
-    Object.keys(visits).forEach(k => { if (String(k).startsWith(monthPrefix)) month += Number(visits[k]) || 0; });
-    set("visitsToday", Number(visits[today]) || 0);
+    const monthKey = "visits-" + today.slice(0, 7);
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)));
+    const [dayVals, month, total] = await Promise.all([
+      Promise.all(days.map(k => abacusGet("visits-" + k))),
+      abacusGet(monthKey),
+      abacusGet("visits-total")
+    ]);
+    const last7 = dayVals.reduce((a, b) => a + b, 0);
+    set("visitsToday", dayVals[0]);
     set("visits7", last7);
     set("visitsMonth", month);
     set("visitsTotal", total);
-    const days = document.getElementById("visitsDays");
-    if (days) days.innerHTML = rows.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f7f9ff;border:1px solid #e3e9f7;font-size:13px;font-weight:800;"><span>${escapeHtml(r.k)}</span><span>${r.n} زائر</span></div>`).join("");
+    const box = document.getElementById("visitsDays");
+    if (box) box.innerHTML = days.map((k, i) => `<div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f7f9ff;border:1px solid #e3e9f7;font-size:13px;font-weight:800;"><span>${escapeHtml(k)}</span><span>${dayVals[i]} زائر</span></div>`).join("");
     if (msg) msg.textContent = "";
-    loadPresenceAdmin();
   } catch (e) {
     ["visitsToday", "visits7", "visitsMonth", "visitsTotal"].forEach(id => set(id, "—"));
-    const days = document.getElementById("visitsDays"); if (days) days.innerHTML = "";
-    if (msg) { msg.style.color = "var(--danger)"; msg.textContent = "مش قادر أقرأ عدّاد الزوار. محتاج صلاحية قراءة على /analytics في قواعد Firebase."; }
+    const box = document.getElementById("visitsDays"); if (box) box.innerHTML = "";
+    if (msg) { msg.style.color = "var(--danger)"; msg.textContent = "خدمة عدّاد الزوار مش بترد دلوقتي. جرّب «تحديث الزوار» بعد شوية."; }
   }
 }
 document.getElementById("refreshVisitsBtn").addEventListener("click", loadVisitsAdmin);
