@@ -56,6 +56,11 @@
   .deliver{width:100%;margin-top:11px;padding:16px;border-radius:14px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:17px;font-weight:900;box-shadow:0 3px 0 #0f7a37}
   .deliver:active{transform:translateY(2px);box-shadow:none}
   .deliver:disabled{opacity:.7}
+  .acts{display:grid;gap:8px;margin-top:11px}
+  .cancelbtn{width:100%;padding:14px;border-radius:14px;border:2px solid var(--danger);background:#fff;color:var(--danger);font:inherit;font-size:15px;font-weight:900}
+  .cancelbtn.armed{background:var(--danger);color:#fff}
+  .cancelbtn:disabled{opacity:.7}
+  .cancelnote{font-size:11.5px;color:var(--danger);font-weight:800;margin-top:6px;line-height:1.5;text-align:center}
   .empty{background:#fff;border:1px dashed var(--border);border-radius:14px;padding:26px 16px;text-align:center;color:var(--muted);font-size:14px}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
   .toast.show{opacity:1}
@@ -105,6 +110,7 @@
 const DEMO = true;
 const COURIER_EMAIL = "courier@nabilstore.app";   // حساب المندوب في Firebase Auth (الباسورد = كود المندوب)
 const STATUS_TARGET = "تم التسليم";
+const STATUS_CANCEL = "ملغي";
 
 /* ================= بيانات تجريبية (للمعاينة بس) ================= */
 const DEMO_PIN = "123456";
@@ -156,7 +162,11 @@ function renderOrders() {
       </a>
       <div class="items">${items}</div>
       <div class="tot"><span>الإجمالي</span><span class="v">${esc(o.total)} جنيه</span></div>
-      <button class="deliver" type="button" data-deliver="${esc(o.id)}">تم التسليم</button>
+      <div class="acts">
+        <button class="deliver" type="button" data-deliver="${esc(o.id)}">تم التسليم</button>
+        <button class="cancelbtn" type="button" data-cancel="${esc(o.id)}">إلغاء الطلب</button>
+      </div>
+      <div class="cancelnote hidden">اضغط «تأكيد الإلغاء» تاني عشان يتم. الحالة هتبقى «ملغي» والطلب مش بيتمسح.</div>
     </article>`;
   }).join("");
 }
@@ -235,6 +245,56 @@ document.addEventListener("click", async (e) => {
     toast((err && err.message) || "تعذّر تسجيل التسليم. جرب تاني.");
   }
 });
+
+/* ================= إلغاء الطلب (بتأكيد) ================= */
+const cancelTimers = new Map();
+function resetCancel(btn) {
+  if (!btn) return;
+  btn.dataset.armed = "0";
+  btn.textContent = "إلغاء الطلب";
+  btn.classList.remove("armed");
+  btn.disabled = false;
+  const card = btn.closest(".order");
+  const note = card ? card.querySelector(".cancelnote") : null;
+  if (note) note.classList.add("hidden");
+}
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-cancel]");
+  if (!btn || btn.disabled) return;
+  const id = btn.getAttribute("data-cancel");
+  // دوسة أولى: تسليح + طلب تأكيد. دوسة تانية في خلال ٦ ثواني: تنفيذ.
+  if (btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1";
+    btn.textContent = "تأكيد الإلغاء";
+    btn.classList.add("armed");
+    const card = btn.closest(".order");
+    const note = card ? card.querySelector(".cancelnote") : null;
+    if (note) note.classList.remove("hidden");
+    clearTimeout(cancelTimers.get(id));
+    cancelTimers.set(id, setTimeout(() => resetCancel(btn), 6000));
+    return;
+  }
+  clearTimeout(cancelTimers.get(id));
+  btn.disabled = true; btn.textContent = "جاري الإلغاء…";
+  try {
+    await markCancelled(id);
+    orders = orders.filter(o => o.id !== id);
+    renderOrders();
+    toast("تم إلغاء " + id);
+  } catch (err) {
+    resetCancel(btn);
+    toast((err && err.message) || "تعذّر إلغاء الطلب. جرب تاني.");
+  }
+});
+
+async function markCancelled(id) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 300)); return; }
+  const res = await fetch(DB_URL + "/orders/" + encodeURIComponent(id) + "/status.json?auth=" + encodeURIComponent(AUTH_TOKEN), {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(STATUS_CANCEL)
+  });
+  if (!res.ok) throw new Error("تعذّر إلغاء الطلب. جرب تاني.");
+}
 
 async function markDelivered(id) {
   if (DEMO) { await new Promise(r => setTimeout(r, 300)); return; }
