@@ -125,6 +125,11 @@
   .ao-addform { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
   .ao-addform input { padding: 7px 8px; font-size: 13px; }
   .ao-addform .ao-in-name { grid-column: 1 / -1; }
+  .ao-kgtoggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #19376d; background: #eef3ff; border: 1px solid #c7d7f5; border-radius: 9px; padding: 6px 8px; }
+  .ao-kgtoggle input { width: 16px; height: 16px; }
+  .ao-kgbox { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ao-kgbox select { grid-column: 1 / -1; padding: 7px 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 9px; background: #fff; font-family: inherit; min-width: 0; }
+  .ao-kghint { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.5; }
   .ao-addacts { grid-column: 1 / -1; display: flex; gap: 6px; }
   .ao-addacts button { padding: 8px 10px; font-size: 12px; }
   .ao-addmsg { font-size: 12px; margin-top: 6px; }
@@ -897,6 +902,52 @@ async function removeManualOrderLine(oid, order, id) {
   await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: Math.max(0, orderTotal(order) - lineSum), updatedAt: Date.now() });
   await loadAllAdminData();
 }
+// ===== أسطر الوزن بالكيلو: المحل بيكتب الوزن الفعلي اللي في الميزان (1.3 / 4.5) والسعر بيتحسب من سعر الكيلو =====
+// السطر بيتخزن سطر واحد نضيف: name = "سمك بوري - 1.3 كيلو"، price = إجمالي الوزن، qty = 1.
+// ومعاه weightKg (الوزن العشري) و pid (المنتج الأصلي) و kgKiloPrice، عشان الفاتورة تجيب صورة المنتج والتقارير تحسب الوزن.
+function kgRound2(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; }
+function kgWeightText(w) { return String(kgRound2(w)); }
+function kgBaseNameOf(p) {
+  const nm = String((p && (p.kgName || p.name)) || "").trim();
+  return nm.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim() || nm;
+}
+function kgKiloPriceOf(p) { return Number(p && p.price) || 0; }
+// منتجات الكيلو اللي ليها سعر كيلو معروف: سجل الكيلو (kgWeight 1000) هو اللي شايل سعر الكيلو
+function kgKiloProducts() {
+  return (adminState.products || []).filter(p => p && p.kg === true && Number(p.kgWeight) === 1000 && Number(p.price) > 0 && p.deleted !== true);
+}
+function isKgOrderLine(line) { return !!(line && Number(line.weightKg) > 0); }
+function kgLineName(base, w) { return `${base} - ${kgWeightText(w)} كيلو`; }
+function kgLineKiloPrice(line) {
+  const k = Number(line && line.kgKiloPrice);
+  if (k > 0) return k;
+  const p = line && line.pid ? (adminState.products || []).find(x => String(x.id) === String(line.pid)) : null;
+  return kgKiloPriceOf(p);
+}
+function kgProductsOptionsHtml(selectedId) {
+  const list = kgKiloProducts();
+  if (!list.length) return `<option value="">مفيش منتجات مسعّرة بالكيلو</option>`;
+  const groups = new Map();
+  list.forEach(p => {
+    const key = String(p.category || "بدون قسم");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  });
+  return Array.from(groups.entries()).map(([cat, items]) => `<optgroup label="${escapeHtml(cat)}">` + items.map(p =>
+    `<option value="${escapeHtml(String(p.id))}"${String(p.id) === String(selectedId) ? " selected" : ""}>${escapeHtml(kgBaseNameOf(p))} — ${escapeHtml(String(kgKiloPriceOf(p)))} جنيه/كيلو</option>`
+  ).join("") + `</optgroup>`).join("");
+}
+async function addKgOrderLine(oid, order, product, weightKg, total) {
+  const w = kgRound2(weightKg);
+  const base = kgBaseNameOf(product);
+  const kilo = kgKiloPriceOf(product);
+  const price = kgRound2(total);
+  const id = "KG-" + Date.now();
+  const line = { id, name: kgLineName(base, w), price, qty: 1, weightKg: w, pid: String(product.id), kgKiloPrice: kilo, kgBase: base };
+  await patchJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(id)}.json`, line);
+  await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: kgRound2(orderTotal(order) + price), updatedAt: Date.now() });
+  await loadAllAdminData();
+}
 function orderBundlesText(o) {
   // أسماء المكونات من كتالوج المنتجات بالكود؛ الكميات والسعر متطابقة مع العرض وقت الطلب (القواعد بتفرض ده)
   const nm = id => { const p = adminState.products.find(x => x.id === id); return p ? p.name : `منتج محذوف (${id})`; };
@@ -942,7 +993,8 @@ function invoiceProductByName(name) {
 }
 function invoiceLinePid(line) {
   const id = line && line.id ? String(line.id) : "";
-  if (id && !id.startsWith("MAN-")) return id;
+  if (line && line.pid) return String(line.pid);
+  if (id && !/^(MAN-|KG-)/.test(id)) return id;
   const p = invoiceProductByName(line && line.name);
   return p ? p.id : "";
 }
@@ -2170,9 +2222,10 @@ function renderOrdersAdmin() {
     const isPending = stt.includes("قيد التجهيز");
     const cls = stt.includes("ملغ") ? "st-cancel" : (stt.includes("تسليم") && !stt.includes("توصيل")) ? "st-done" : stt.includes("توصيل") ? "st-del" : "";
     const unBtn = (kind, ln, un) => `<button type="button" class="${un ? "btn-outline" : "btn-warn"}" data-un="${escapeHtml(oid)}|${escapeHtml(lineKey(kind, ln))}|${un ? "0" : "1"}">${un ? "إرجاع" : "غير متوفر"}</button>`;
-    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const isMan = String(i.id || "").startsWith("MAN-"); const ek = `${oid}|${String(i.id)}`; return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b><button type="button" class="btn-outline ao-editbtn" data-edit="${escapeHtml(ek)}" title="تعديل سعر أو كمية السطر">تعديل</button>${unBtn("i", i, un)}${isMan ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(String(i.id))}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>
+    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const lineId = String(i.id || ""); const isMan = lineId.startsWith("MAN-"); const isKg = isKgOrderLine(i); const isManualLine = isMan || isKg; const ek = `${oid}|${lineId}`; return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isKg ? `<span class="ao-man-tag">بالكيلو</span>` : isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b><button type="button" class="btn-outline ao-editbtn" data-edit="${escapeHtml(ek)}" title="تعديل سعر أو كمية السطر">تعديل</button>${unBtn("i", i, un)}${isManualLine ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(lineId)}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>
         <form class="ao-editform" data-editform="${escapeHtml(ek)}" style="display:none;">
-          <input class="ao-in-price" type="number" min="0" step="1" inputmode="decimal" value="${escapeHtml(String(i.price ?? ""))}" placeholder="سعر الوحدة بالجنيه" />
+          ${isKgOrderLine(i) ? `<input class="ao-in-kgweight" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(String(i.weightKg ?? ""))}" placeholder="الوزن بالكيلو" />` : ""}
+          <input class="ao-in-price" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(String(i.price ?? ""))}" placeholder="سعر الوحدة بالجنيه" />
           <input class="ao-in-qty" type="number" min="1" step="1" inputmode="numeric" value="${escapeHtml(String(i.qty ?? 1))}" placeholder="الكمية" />
           <div class="ao-addacts">
             <button type="submit" class="btn-primary">حفظ التعديل</button>
@@ -2191,8 +2244,14 @@ function renderOrdersAdmin() {
         <div class="ao-manwrap">
           <button type="button" class="btn-outline ao-addbtn" data-add="${escapeHtml(oid)}">+ إضافة صنف</button>
           <form class="ao-addform" data-addform="${escapeHtml(oid)}" style="display:none;">
+            <label class="ao-kgtoggle"><input type="checkbox" class="ao-in-kgmode" /> وزن بالكيلو (اكتب الوزن اللي في الميزان)</label>
+            <div class="ao-kgbox" style="display:none;">
+              <select class="ao-in-kgprod">${kgProductsOptionsHtml("")}</select>
+              <input class="ao-in-kgweight" type="number" min="0" step="0.01" inputmode="decimal" placeholder="الوزن بالكيلو (مثال 1.3)" />
+              <div class="ao-kghint"></div>
+            </div>
             <input class="ao-in-name" type="text" maxlength="120" placeholder="اسم الصنف (زي ما تحب يظهر في الفاتورة)" />
-            <input class="ao-in-price" type="number" min="0" step="1" inputmode="decimal" placeholder="سعر الوحدة بالجنيه" />
+            <input class="ao-in-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="سعر الوحدة بالجنيه" />
             <input class="ao-in-qty" type="number" min="1" step="1" inputmode="numeric" value="1" placeholder="الكمية" />
             <div class="ao-addacts">
               <button type="submit" class="btn-primary">إضافة للطلب</button>
@@ -2284,6 +2343,23 @@ function renderOrdersAdmin() {
     });
   });
   el.querySelectorAll(".ao-editform").forEach(form => {
+    // الوزن بيحسب السعر لوحده من سعر الكيلو، وبعد كده تقدر تعدّل السعر بإيدك
+    const wInput = form.querySelector(".ao-in-kgweight");
+    const priceInp = form.querySelector(".ao-in-price");
+    let editPriceTouched = false;
+    if (priceInp) priceInp.addEventListener("input", () => { editPriceTouched = true; });
+    if (wInput) wInput.addEventListener("input", () => {
+      // الوزن بيقترح سعر من سعر الكيلو، بس لو هو كتب سعر بإيده السعر بتاعه هو اللي بيفضل
+      if (editPriceTouched) return;
+      const key = form.getAttribute("data-editform") || "";
+      const sep = key.indexOf("|");
+      const oid = key.slice(0, sep), lid = key.slice(sep + 1);
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      const line = target ? orderItemsList(target).find(i => String(i.id) === lid) : null;
+      const kilo = kgLineKiloPrice(line);
+      const w = Number(wInput.value);
+      if (kilo > 0 && w > 0 && priceInp) priceInp.value = String(kgRound2(kilo * w));
+    });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const key = form.getAttribute("data-editform");
@@ -2301,13 +2377,21 @@ function renderOrdersAdmin() {
       if (!target) return fail("الطلب مش موجود، حدّث الصفحة.");
       const line = orderItemsList(target).find(i => String(i.id) === lid);
       if (!line) return fail("السطر مش موجود، حدّث الصفحة.");
-      const oldPrice = Number(line.price) || 0, oldQty = Number(line.qty) || 0;
-      if (price === oldPrice && qty === oldQty) return fail("مفيش تغيير في السعر أو الكمية.");
+      const isKg = isKgOrderLine(line);
+      let weight = 0;
+      if (isKg) {
+        weight = Number(wInput && wInput.value);
+        if (!Number.isFinite(weight) || weight <= 0) return fail("اكتب الوزن بالكيلو (مثال 1.3).");
+        if (weight > 200) return fail("الوزن كبير أوي. راجع رقم الوزن.");
+      }
+      const oldPrice = Number(line.price) || 0, oldQty = Number(line.qty) || 0, oldW = Number(line.weightKg) || 0;
+      if (price === oldPrice && qty === oldQty && (!isKg || kgRound2(weight) === oldW)) return fail("مفيش تغيير في السعر أو الكمية.");
       const oldTotal = orderTotal(target);
-      const newTotal = oldTotal - oldPrice * oldQty + price * qty;
+      const newTotal = kgRound2(oldTotal - oldPrice * oldQty + price * qty);
       const parts = [];
       if (price !== oldPrice) parts.push(`السعر من ${oldPrice} لـ ${price} جنيه`);
       if (qty !== oldQty) parts.push(`الكمية من ${oldQty} لـ ${qty}`);
+      if (isKg && kgRound2(weight) !== oldW) parts.push(`الوزن من ${oldW} لـ ${kgRound2(weight)} كيلو`);
       const ok = window.confirm(`تعديل «${line.name}»:\n${parts.join("، ")}\n\nإجمالي الطلب هيتغير من ${oldTotal} لـ ${newTotal} جنيه.\n\nأحفظ التعديل؟`);
       if (!ok) return;
       const sub = form.querySelector("button[type=submit]");
@@ -2315,7 +2399,12 @@ function renderOrdersAdmin() {
       if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "جاري حفظ التعديل..."; }
       try {
         delete adminManualOpen["edit:" + key];
-        await patchJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(lid)}.json`, { price, qty });
+        const patch = { price, qty };
+        if (isKg) {
+          patch.weightKg = kgRound2(weight);
+          patch.name = kgLineName(line.kgBase || kgBaseNameOf({ name: line.name }), weight);
+        }
+        await patchJson(`/orders/${encodeURIComponent(oid)}/items/${encodeURIComponent(lid)}.json`, patch);
         await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: newTotal, updatedAt: Date.now() });
         await loadAllAdminData();
       } catch (err) {
@@ -2353,10 +2442,53 @@ function renderOrdersAdmin() {
   });
 
   el.querySelectorAll(".ao-addform").forEach(form => {
+    const card = form.closest(".ao-card");
+    const kgModeEl = form.querySelector(".ao-in-kgmode");
+    const kgBox = form.querySelector(".ao-kgbox");
+    const kgProdEl = form.querySelector(".ao-in-kgprod");
+    const kgWeightEl = form.querySelector(".ao-in-kgweight");
+    const kgHint = form.querySelector(".ao-kghint");
+    const nameEl = form.querySelector(".ao-in-name");
+    const priceEl = form.querySelector(".ao-in-price");
+    const qtyEl = form.querySelector(".ao-in-qty");
+    const selectedKg = () => (adminState.products || []).find(p => String(p.id) === String(kgProdEl && kgProdEl.value)) || null;
+    // السعر بتاعه هو: بنحسب سعر الكيلو × الوزن كاقتراح بس، وأول ما يكتب في خانة السعر بنبطّل الاقتراح ومش بنلمس اللي كتبه
+    let priceTouched = false;
+    if (priceEl) priceEl.addEventListener("input", () => { priceTouched = true; });
+    const fillKgPrice = () => {
+      const p = selectedKg();
+      const w = Number(kgWeightEl && kgWeightEl.value);
+      if (!p) { if (kgHint) kgHint.textContent = "اختار الصنف الأول."; return; }
+      if (!(w > 0)) { if (kgHint) kgHint.textContent = `${kgKiloPriceOf(p)} جنيه/كيلو — اكتب الوزن اللي في الميزان.`; return; }
+      const suggested = kgRound2(kgKiloPriceOf(p) * w);
+      if (priceEl && !priceTouched) priceEl.value = String(suggested);
+      if (kgHint) kgHint.textContent = `${kgKiloPriceOf(p)} جنيه/كيلو × ${kgWeightText(w)} كيلو = ${suggested} جنيه (اقتراح بس). السعر اللي في الخانة هو اللي هيطلع في الفاتورة، اكتبه زي ما تحب.`;
+    };
+    const applyKgUi = () => {
+      const on = !!(kgModeEl && kgModeEl.checked);
+      if (kgBox) kgBox.style.display = on ? "grid" : "none";
+      if (nameEl) nameEl.style.display = on ? "none" : "";
+      if (qtyEl) qtyEl.style.display = on ? "none" : "";
+      if (priceEl) priceEl.placeholder = on ? "الإجمالي بالجنيه (اكتبه زي ما تحب)" : "سعر الوحدة بالجنيه";
+      if (on) fillKgPrice(); else if (kgHint) kgHint.textContent = "";
+    };
+    if (kgModeEl) kgModeEl.addEventListener("change", () => {
+      const oidNow = form.getAttribute("data-addform");
+      if (adminManualOpen[oidNow]) adminManualOpen[oidNow].kgMode = !!kgModeEl.checked;
+      priceTouched = false;
+      if (kgModeEl.checked && priceEl) priceEl.value = "";
+      applyKgUi();
+    });
+    [kgProdEl, kgWeightEl].forEach(x => {
+      if (!x) return;
+      x.addEventListener("input", fillKgPrice);
+      x.addEventListener("change", fillKgPrice);
+    });
+    applyKgUi();
     // أي كتابة جديدة بتشيل رسالة الخطأ القديمة
-    form.querySelectorAll("input").forEach(inp => {
+    form.querySelectorAll("input,select").forEach(inp => {
       inp.addEventListener("input", () => {
-        const m = form.closest(".ao-card").querySelector(".ao-addmsg");
+        const m = card.querySelector(".ao-addmsg");
         if (m && m.textContent) { m.textContent = ""; }
         const oidNow = form.getAttribute("data-addform");
         if (adminManualOpen[oidNow]) { adminManualOpen[oidNow].msg = ""; adminManualOpen[oidNow].color = ""; }
@@ -2364,19 +2496,33 @@ function renderOrdersAdmin() {
     });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const card = form.closest(".ao-card");
       const oid = form.getAttribute("data-addform");
       const msg = card.querySelector(".ao-addmsg");
-      const draft = adminManualOpen[oid] || (adminManualOpen[oid] = { name: "", price: "", qty: "1", msg: "", color: "" });
-      draft.name = form.querySelector(".ao-in-name").value;
-      draft.price = form.querySelector(".ao-in-price").value;
-      draft.qty = form.querySelector(".ao-in-qty").value;
-      const name = String(form.querySelector(".ao-in-name").value || "").trim();
-      const price = Number(form.querySelector(".ao-in-price").value);
-      const qty = Number(form.querySelector(".ao-in-qty").value);
-      if (!name) { msg.style.color = "var(--danger)"; msg.textContent = "اكتب اسم الصنف."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
-      if (!Number.isFinite(price) || price <= 0) { msg.style.color = "var(--danger)"; msg.textContent = "سعر الوحدة لازم يكون رقم أكبر من صفر."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
-      if (!Number.isInteger(qty) || qty < 1) { msg.style.color = "var(--danger)"; msg.textContent = "الكمية لازم تكون رقم صحيح 1 أو أكتر."; draft.msg = msg.textContent; draft.color = "var(--danger)"; return; }
+      const draft = adminManualOpen[oid] || (adminManualOpen[oid] = { name: "", price: "", qty: "1", kgMode: false, kgPid: "", kgWeight: "", msg: "", color: "" });
+      const on = !!(kgModeEl && kgModeEl.checked);
+      draft.kgMode = on;
+      draft.kgPid = kgProdEl ? kgProdEl.value : "";
+      draft.kgWeight = kgWeightEl ? kgWeightEl.value : "";
+      draft.name = nameEl ? nameEl.value : "";
+      draft.price = priceEl ? priceEl.value : "";
+      draft.qty = qtyEl ? qtyEl.value : "1";
+      const price = Number(priceEl && priceEl.value);
+      const fail = (t) => { msg.style.color = "var(--danger)"; msg.textContent = t; draft.msg = t; draft.color = "var(--danger)"; };
+      let kgProduct = null, weight = 0;
+      if (on) {
+        kgProduct = selectedKg();
+        weight = Number(kgWeightEl && kgWeightEl.value);
+        if (!kgProduct) return fail("اختار الصنف اللي بيتباع بالكيلو.");
+        if (!Number.isFinite(weight) || weight <= 0) return fail("اكتب الوزن بالكيلو (مثال 1.3).");
+        if (weight > 200) return fail("الوزن كبير أوي. راجع رقم الوزن.");
+        if (!Number.isFinite(price) || price <= 0) return fail("الإجمالي لازم يكون رقم أكبر من صفر.");
+      } else {
+        const nm = String((nameEl && nameEl.value) || "").trim();
+        const qty = Number(qtyEl && qtyEl.value);
+        if (!nm) return fail("اكتب اسم الصنف.");
+        if (!Number.isFinite(price) || price <= 0) return fail("سعر الوحدة لازم يكون رقم أكبر من صفر.");
+        if (!Number.isInteger(qty) || qty < 1) return fail("الكمية لازم تكون رقم صحيح 1 أو أكتر.");
+      }
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return;
       const sub = form.querySelector("button[type=submit]");
@@ -2386,7 +2532,8 @@ function renderOrdersAdmin() {
       draft.msg = ""; draft.color = "";
       try {
         delete adminManualOpen[oid];
-        await addManualOrderLine(oid, target, name, price, qty);
+        if (on) await addKgOrderLine(oid, target, kgProduct, weight, price);
+        else await addManualOrderLine(oid, target, String((nameEl && nameEl.value) || "").trim(), price, Number(qtyEl && qtyEl.value));
       } catch (err) {
         adminManualOpen[oid] = draft;
         msg.style.color = "var(--danger)";
@@ -2470,9 +2617,14 @@ function renderOrdersAdmin() {
     const st = adminManualOpen[oid];
     form.style.display = "grid";
     const nEl = form.querySelector(".ao-in-name"), pEl = form.querySelector(".ao-in-price"), qEl = form.querySelector(".ao-in-qty");
+    const kgModeEl = form.querySelector(".ao-in-kgmode"), kgProdEl = form.querySelector(".ao-in-kgprod"), kgWeightEl = form.querySelector(".ao-in-kgweight");
+    if (kgModeEl) kgModeEl.checked = !!st.kgMode;
+    if (kgProdEl && st.kgPid) kgProdEl.value = st.kgPid;
+    if (kgWeightEl) kgWeightEl.value = st.kgWeight || "";
     if (nEl) nEl.value = st.name || "";
     if (pEl) pEl.value = st.price || "";
     if (qEl) qEl.value = st.qty || "1";
+    if (kgModeEl) kgModeEl.dispatchEvent(new Event("change"));
     const msg = form.closest(".ao-card").querySelector(".ao-addmsg");
     if (msg && st.msg) { msg.textContent = st.msg; msg.style.color = st.color || "var(--danger)"; }
   });
@@ -2853,25 +3005,33 @@ function renderReports() {
     sales += tot;
     if (isOrderDelivered(o)) { delivered++; deliveredSales += tot; } else active++;
     orderItemsList(o).filter(i => !lineIsUnavail(o, "i", i)).forEach(i => {
-      const k = String(i.id || i.name); const q = Number(i.qty) || 0;
-      if (!prod[k]) prod[k] = { name: i.name || k, qty: 0, sum: 0 };
-      prod[k].qty += q; prod[k].sum += q * (Number(i.price) || 0);
+      const q = Number(i.qty) || 0;
+      const isKg = isKgOrderLine(i);
+      // سطر الوزن بيتجمع على المنتج الأصلي (pid) وبالكيلو مش بالعدد
+      const k = String((isKg && i.pid) ? i.pid : (i.id || i.name));
+      if (!prod[k]) {
+        const p = (isKg && i.pid) ? (adminState.products || []).find(x => String(x.id) === String(i.pid)) : null;
+        prod[k] = { name: isKg ? (p ? kgBaseNameOf(p) : (i.kgBase || i.name || k)) : (i.name || k), qty: 0, kg: 0, sum: 0 };
+      }
+      if (isKg) prod[k].kg += (Number(i.weightKg) || 0) * q; else prod[k].qty += q;
+      prod[k].sum += q * (Number(i.price) || 0);
     });
     orderBundlesList(o).filter(b => !lineIsUnavail(o, "b", b)).forEach(b => {
       const k = "b_" + String(b.id || b.title); const q = Number(b.qty) || 0;
-      if (!prod[k]) prod[k] = { name: "عرض: " + (b.title || ""), qty: 0, sum: 0 };
+      if (!prod[k]) prod[k] = { name: "عرض: " + (b.title || ""), qty: 0, kg: 0, sum: 0 };
       prod[k].qty += q; prod[k].sum += q * (Number(b.price) || 0);
     });
   });
-  const top = Object.values(prod).sort((x, y) => y.qty - x.qty || y.sum - x.sum).slice(0, 10);
+  const top = Object.values(prod).sort((x, y) => ((y.qty + y.kg) - (x.qty + x.kg)) || (y.sum - x.sum)).slice(0, 10);
   const fmt = n => (Math.round(n * 100) / 100).toLocaleString("ar-EG");
+  const qtyText = p => [p.qty > 0 ? `${fmt(p.qty)} قطعة` : "", p.kg > 0 ? `${fmt(p.kg)} كجم` : ""].filter(Boolean).join(" · ");
   const card = (label, val, color) => `<div style="flex:1;min-width:130px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center;"><div style="font-size:12px;color:var(--muted);">${label}</div><div style="font-size:20px;font-weight:800;color:${color || "var(--text)"};">${val}</div></div>`;
   body.innerHTML = `
     <div class="row">${card("عدد الطلبات", fmt(inRange.length))}${card("إجمالي المبيعات (جنيه)", fmt(sales), "var(--ok)")}</div>
     <div class="row">${card("تم التسليم", fmt(delivered), "var(--ok)")}${card("جاري (تجهيز/توصيل)", fmt(active), "var(--warn)")}${card("ملغي", fmt(cancelled), "var(--danger)")}</div>
     <div style="font-size:13px;color:var(--muted);">مبيعات الطلبات المسلّمة: ${fmt(deliveredSales)} جنيه</div>
     <div style="font-weight:800;">أكتر المنتجات مبيعاً</div>
-    ${top.length ? top.map((p, i) => `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0;"><span>${i + 1}. ${escapeHtml(p.name)}</span><span style="white-space:nowrap;">${fmt(p.qty)} قطعة · ${fmt(p.sum)} جنيه</span></div>`).join("") : `<div style="color:var(--muted);">مفيش طلبات في الفترة دي.</div>`}`;
+    ${top.length ? top.map((p, i) => { const q = qtyText(p); return `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0;"><span>${i + 1}. ${escapeHtml(p.name)}</span><span style="white-space:nowrap;">${q ? q + " · " : ""}${fmt(p.sum)} جنيه</span></div>`; }).join("") : `<div style="color:var(--muted);">مفيش طلبات في الفترة دي.</div>`}`;
 }
 function setRepMode(m) {
   repMode = m;
