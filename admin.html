@@ -90,7 +90,7 @@
     #printArea { display:block !important; width:72mm !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
     #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; box-sizing:border-box; padding:3mm 2.5mm 3.5mm; }
     #printArea .pr-head { text-align:center; }
-    #printArea .pr-badge { width:12mm; height:12mm; display:block; margin:0 auto 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-badge { width:15mm; height:15mm; display:block; margin:0 auto 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .pr-brand { font-size:5.4mm; font-weight:900; color:#000; line-height:1.1; }
     #printArea .pr-tag { font-size:2.6mm; font-weight:700; color:#000; margin-top:1mm; }
     #printArea .pr-rule { height:0.7mm; background:#000; margin:2mm 0 2.2mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -186,9 +186,9 @@ header::after{content:"";position:absolute;inset:auto 16px 0 16px;height:2px;
   background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
 header h1{display:none}
 .ab-top{display:flex;align-items:center;gap:10px}
-.ab-logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);
-  border:1px solid rgba(212,167,58,.55);display:flex;align-items:center;justify-content:center;
-  font-weight:900;color:var(--gold);font-size:18px;flex:0 0 auto}
+.ab-logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.07);padding:4px;box-sizing:border-box;
+  border:1px solid rgba(212,167,58,.55);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ab-logo svg{width:100%;height:100%;display:block}
 .ab-title{flex:1;min-width:0;color:#fff}
 .ab-title b{display:block;font-size:15.5px;line-height:1.25}
 .ab-title span{display:block;font-size:11px;color:#b9c9e2;margin-top:1px}
@@ -396,7 +396,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 <div id="adminApp" style="display:none;">
   <header>
     <div class="ab-top">
-      <div class="ab-logo">N</div>
+      <div class="ab-logo"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M22,70 H54 L68,106" fill="none" stroke="#d4a73a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#d4a73a" stroke="#d4a73a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#d4a73a"/><circle cx="172" cy="200" r="12.5" fill="#d4a73a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#0b2447"/></svg></div>
       <div class="ab-title"><b>لوحة الإدارة</b><span>محلات نبيل عبد العال</span></div>
       <span id="connChip" class="chip-live"><span class="dot"></span> متصل</span>
     </div>
@@ -1021,7 +1021,7 @@ function invoiceHtmlFor(o) {
   return `
   <div class="pr-sheet">
     <div class="pr-head">
-      <svg class="pr-badge" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#0b2447"/><text x="32" y="45" font-size="42" font-weight="bold" text-anchor="middle" fill="#d4a73a" font-family="Arial">N</text></svg>
+      <svg class="pr-badge" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#000" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round"><path d="M22,70 H54 L68,106"/><polygon points="70,108 202,108 178,172 94,172"/><circle cx="106" cy="200" r="8"/><circle cx="172" cy="200" r="8"/></g><path d="M120,122 H127.36 V162 H120 Z M144.64,122 H152 V162 H144.64 Z M127.36,122 H134.87 L144.64,162 H137.13 Z" fill="#000"/></svg>
       <div class="pr-brand">محلات نبيل عبد العال</div>
       <div class="pr-tag">مع محلات نبيل عبدالعال عمرك ما هتنام جعان</div>
     </div>
@@ -1090,7 +1090,7 @@ const INVOICE_FALLBACK_CSS = [
   "#printArea{display:block !important;width:72mm !important;direction:rtl;color:#000;font-size:13px;font-family:system-ui,Tahoma,Arial,sans-serif;}",
   "#printArea .pr-sheet{width:72mm;max-width:72mm;margin:0 auto;box-sizing:border-box;padding:3mm 2.5mm 3.5mm;}",
   "#printArea .pr-head{text-align:center;}",
-  "#printArea .pr-badge{width:12mm;height:12mm;display:block;margin:0 auto 1.8mm;}",
+  "#printArea .pr-badge{width:15mm;height:15mm;display:block;margin:0 auto 1.8mm;}",
   "#printArea .pr-brand{font-size:5.4mm;font-weight:900;line-height:1.1;}",
   "#printArea .pr-tag{font-size:2.6mm;font-weight:700;margin-top:1mm;}",
   "#printArea .pr-rule{height:0.7mm;background:#000;margin:2mm 0 2.2mm;}",
