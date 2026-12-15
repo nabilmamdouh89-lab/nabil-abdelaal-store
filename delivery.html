@@ -376,7 +376,8 @@ $("pinForm").addEventListener("submit", async (e) => {
     courierCode = code;
     const reg = await courierRegistryEntry(code);
     if (reg && reg.active !== true) throw new Error("الكود موقوف. كلّم المحل.");
-    await authSignIn(code, reg && reg.email ? String(reg.email) : "");
+    courierEmail = (reg && reg.email) ? String(reg.email) : "";
+    await authSignIn(code, courierEmail);
     await loadProfile();
     await loadOrders();
     showList();
@@ -390,7 +391,7 @@ $("pinForm").addEventListener("submit", async (e) => {
 });
 
 function logout() {
-  orders = []; courierCode = ""; courierName = ""; courierUid = ""; AUTH_TOKEN = ""; REFRESH_TOKEN = ""; AUTH_EXPIRES = 0;
+  orders = []; courierCode = ""; courierName = ""; courierUid = ""; AUTH_TOKEN = ""; REFRESH_TOKEN = ""; AUTH_EXPIRES = 0; courierEmail = "";
   showGate("");
 }
 $("logoutBtn").addEventListener("click", logout);
