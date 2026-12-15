@@ -112,6 +112,9 @@
     #printArea .pr-total .lbl { font-size:3.4mm; font-weight:900; color:#000; }
     #printArea .pr-total .val { font-size:5.6mm; font-weight:900; color:#000; white-space:nowrap; }
     #printArea .pr-pay { font-size:2.9mm; font-weight:900; color:#000; margin-top:1mm; }
+    #printArea .pr-paid { display:flex; justify-content:space-between; align-items:center; font-size:3.2mm; font-weight:900; color:#000; margin-top:1.2mm; }
+    #printArea .pr-due { display:flex; justify-content:space-between; align-items:center; border-top:0.5mm dashed #000; margin-top:1mm; padding-top:1.1mm; font-size:3.6mm; font-weight:900; color:#000; }
+    #printArea .pr-due .val { font-size:4.6mm; }
     #printArea .pr-contact { margin-top:2.5mm; border:0.6mm solid #000; border-radius:2mm; padding:1.8mm 1.5mm; text-align:center; font-size:3.3mm; font-weight:900; line-height:1.5; color:#000; }
     #printArea .pr-contact .num { font-size:4mm; }
     #printArea .pr-foot { text-align:center; font-size:2.6mm; color:#000; margin-top:1.5mm; }
@@ -262,6 +265,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   padding-top:8px;border-top:1px dashed #e6edf6}
 .ao-total span{font-size:11.5px;color:var(--muted);font-weight:800}
 .ao-total span:last-child{font-size:18px;color:var(--primary);font-weight:900}
+.ao-pay{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 9px}
+.ao-pay label{font-size:11.5px;font-weight:800;color:var(--muted)}
+.ao-pay input{width:100px;padding:6px 8px;font-size:12.5px;text-align:center}
+.ao-pay button{padding:6px 10px !important;font-size:11px !important;border-radius:9px !important;flex:0 0 auto}
+.ao-paymsg{font-size:11px;font-weight:800;color:var(--muted)}
+.badge-due{background:#fdecec;color:#b3261e;border-color:#f4c4c1}
+.badge-paid{background:#e6f7ee;color:#0b7a45;border-color:#b7e6cc}
 .ao-stbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);
   border-radius:12px;overflow:hidden;background:#f6f9fd;margin:0 0 8px}
 .ao-stbtns button{border:0 !important;border-radius:0 !important;background:transparent !important;
@@ -886,6 +896,9 @@ function orderDeducted(o) {
     + orderBundlesList(o).filter(b => lineIsUnavail(o, "b", b)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
 }
 function orderTotal(o) { return orderGross(o) - orderDeducted(o); }
+// المدفوع كاش: رقم محفوظ على الطلب نفسه، مش خصم — الإجمالي بيفضل زي ما هو والمتبقي هو الفرق
+function orderPaid(o) { const v = Number(o && o.paid); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
+function orderDue(o) { const p = orderPaid(o); return p > 0 ? Math.round((orderTotal(o) - p) * 100) / 100 : 0; }
 // ===== إضافة صنف يدوي لطلب موجود: اسم وسعر وكمية بيكتبهم المحل، مش لازم يكون في الكتالوج =====
 // الطلب بيخزّن كل صنف كـ items[<id>] = {id, name, price, qty}. الإجمالي المعروض والفاتورة والتقارير كلهم بيتحسبوا من الأصناف
 // (orderTotal)، فالسطر الجديد بيدخل في الحساب لوحده، وبنكتب total المخزّن كمان عشان الطلب يفضل متسق مع نفسه.
@@ -1035,6 +1048,8 @@ function invoiceHtmlFor(o) {
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
+  const paidNow = orderPaid(o);
+  const dueNow = orderDue(o);
   return `
   <div class="pr-sheet">
     <div class="pr-head">
@@ -1057,7 +1072,7 @@ function invoiceHtmlFor(o) {
     </table>
     ${ded > 0 ? `<div class="pr-qty">إجمالي الأصناف: ${money(orderGross(o))} جنيه — خصم غير المتوفر: ${money(ded)} جنيه</div>` : ""}
     <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
-    <div class="pr-pay">الدفع عند الاستلام</div>
+    ${paidNow > 0 ? `<div class="pr-paid"><span>المدفوع كاش</span><span>${money(paidNow)} جنيه</span></div><div class="pr-due"><span>المتبقي</span><span class="val">${money(dueNow)} جنيه</span></div>` : `<div class="pr-pay">الدفع عند الاستلام</div>`}
     <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم<br/><span class="num">01227155016</span><br/>الاسم / السيد سليم</div>
     <div class="pr-foot">شكراً لتعاملكم معنا</div>
   </div>`;
@@ -1123,6 +1138,9 @@ const INVOICE_FALLBACK_CSS = [
   "#printArea .pr-total{display:flex;justify-content:space-between;align-items:center;border-top:0.8mm solid #000;margin-top:1.5mm;padding-top:1.6mm;}",
   "#printArea .pr-total .lbl{font-size:3.4mm;font-weight:900;}",
   "#printArea .pr-total .val{font-size:5mm;font-weight:900;}",
+  "#printArea .pr-paid{display:flex;justify-content:space-between;align-items:center;font-size:3.2mm;font-weight:900;margin-top:1.2mm;}",
+  "#printArea .pr-due{display:flex;justify-content:space-between;align-items:center;border-top:0.5mm dashed #000;margin-top:1mm;padding-top:1.1mm;font-size:3.6mm;font-weight:900;}",
+  "#printArea .pr-due .val{font-size:4.6mm;}",
   "#printArea .pr-foot{text-align:center;font-size:2.9mm;font-weight:800;margin-top:2mm;}"
 ].join("\n");
 
@@ -2001,6 +2019,7 @@ function isOrderDelivered(o) {
 // الفورم اليدوي بيتقفل لوحده لو الكروت اتعاد رسمها (التحديث التلقائي كل 5 ثواني)، فبنسجّل اللي مفتوح وقيمه
 // وبنوقف إعادة رسم كروت الطلبات طول ما فيه فورم مفتوح، عشان الكتابة متتقطعش.
 let adminManualOpen = {};
+let paidDraft = {};   // المبلغ اللي بيكتبه في خانة المدفوع قبل ما يحفظ (عشان الريفريش ميمسحهوش)
 // حماية من الحذف بالغلط: أول ضغطة بتسلّح الزرار وبس، والتانية (خلال 8 ثواني) هي اللي بتحذف.
 const DEL_ARM_MS = 20000;
 function disarmDeleteBtn(btn) {
@@ -2235,10 +2254,13 @@ function renderOrdersAdmin() {
         </form>`; }).join("")
       + orderBundlesList(o).map(b => { const un = lineIsUnavail(o, "b", b); return `<div class="ao-line ${un ? "un" : ""}"><span>${orderBundlesText({ bundles: { x: b } })[0]} ${un ? `<span class="un-tag">العرض كله غير متوفر</span>` : ""}</span><span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)}</b>${unBtn("b", b, un)}</span></div>`; }).join("");
     const ded = orderDeducted(o);
+    const paidNow = orderPaid(o);
+    const dueNow = orderDue(o);
+    const paidShown = (paidDraft[oid] !== undefined) ? paidDraft[oid] : (paidNow > 0 ? String(paidNow) : "");
     const btn = (st, c) => `<button type="button" class="${c} ${stt === st ? "cur" : ""}" data-st="${escapeHtml(oid)}|${st}">${st}</button>`;
     return `
       <div class="ao-card ${cls}">
-        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${readyChipHtml(o, stt)}<span class="badge">${escapeHtml(stt)}</span></span></div>
+        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}${readyChipHtml(o, stt)}<span class="badge">${escapeHtml(stt)}</span></span></div>
         <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         <div>${lines}</div>
         <div class="ao-manwrap">
@@ -2262,6 +2284,12 @@ function renderOrdersAdmin() {
           ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
+        <div class="ao-pay">
+          <label>المدفوع كاش</label>
+          <input class="ao-in-paid" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(paidShown)}" placeholder="0" data-paidin="${escapeHtml(oid)}" />
+          <button type="button" class="btn-outline ao-paidbtn" data-paid="${escapeHtml(oid)}">حفظ</button>
+          <span class="ao-paymsg" data-paymsg="${escapeHtml(oid)}">${paidNow > 0 ? (dueNow > 0 ? `متبقي ${escapeHtml(String(dueNow))} جنيه` : "مدفوع بالكامل") : ""}</span>
+        </div>
         ${(!isOrderDelivered(o) && !isCancelledOrder(o)) ? `<button type="button" class="${orderReady(o) ? "ready-btn on" : "ready-btn"}" data-ready="${escapeHtml(oid)}|${orderReady(o) ? "0" : "1"}">${orderReady(o) ? "إلغاء الجاهزية — مش جاهز" : "الطلب جاهز"}</button>` : ""}
         <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
         <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-accent" data-printimg="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">اطبع بالصورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
@@ -2563,6 +2591,37 @@ function renderOrdersAdmin() {
     });
   });
 
+  // خانة «المدفوع كاش»: بتتحفظ على الطلب كرقم، والإجمالي مش بيتغير
+  el.querySelectorAll("[data-paidin]").forEach(inp => {
+    const oid = inp.getAttribute("data-paidin");
+    inp.addEventListener("focus", () => { adminManualOpen["pay:" + oid] = true; });
+    inp.addEventListener("input", () => { paidDraft[oid] = String(inp.value || ""); });
+    inp.addEventListener("blur", () => { setTimeout(() => { delete adminManualOpen["pay:" + oid]; }, 400); });
+  });
+  el.querySelectorAll("[data-paid]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const oid = btn.getAttribute("data-paid");
+      const card = btn.closest(".ao-card");
+      const inp = card ? card.querySelector("[data-paidin]") : null;
+      const msg = card ? card.querySelector("[data-paymsg]") : null;
+      if (!inp) return;
+      const raw = String(inp.value || "").trim();
+      const val = raw === "" ? 0 : Math.round(Number(raw) * 100) / 100;
+      if (!Number.isFinite(val) || val < 0) { if (msg) msg.textContent = "اكتب مبلغ صح"; return; }
+      btn.disabled = true;
+      if (msg) msg.textContent = "جاري الحفظ…";
+      try {
+        if (val > 0) await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { paid: val, updatedAt: Date.now() });
+        else await deleteJson(`/orders/${encodeURIComponent(oid)}/paid.json`);
+        delete paidDraft[oid];
+        delete adminManualOpen["pay:" + oid];
+        await loadAllAdminData();
+      } catch (err) {
+        btn.disabled = false;
+        if (msg) msg.textContent = "تعذّر الحفظ: " + ((err && err.message) || "خطأ");
+      }
+    });
+  });
   el.querySelectorAll("[data-print]").forEach(btn => btn.addEventListener("click", () => printInvoice(btn.getAttribute("data-print"))));
   el.querySelectorAll("[data-printimg]").forEach(btn => btn.addEventListener("click", () => printInvoiceImage(btn.getAttribute("data-printimg"), btn)));
 
