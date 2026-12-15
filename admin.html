@@ -387,13 +387,34 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .hs-bar .b-frozen{background:var(--gold)}
 .hs-bar .b-other{background:var(--accent)}
 .hs-leg{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:900;color:var(--muted);margin-top:5px}
-.hs-sub{font-size:12.5px;font-weight:900;color:var(--primary);margin:4px 0 0}
+.hs-sub{font-size:12.5px;font-weight:900;color:var(--primary);margin:6px 0 0}
+.hs-days{border:1px solid var(--border);border-radius:14px;background:#fff;overflow:hidden}
+.hs-day{padding:9px 11px;border-bottom:1px solid var(--border)}
+.hs-day:last-child{border-bottom:0}
+.hs-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.hs-day-h b{font-size:12.5px;font-weight:900;color:var(--primary)}
+.hs-day-h span{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.hs-day-b{display:flex;gap:6px;flex-wrap:wrap}
+.hs-pill{display:flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:999px;
+  padding:4px 9px;font-size:11px;font-weight:800;color:var(--muted);background:#fff;white-space:nowrap}
+.hs-pill b{font-size:12px;color:var(--primary);font-weight:900}
+.hs-pill.gold{border-color:#e3cf95;background:var(--gold-soft);color:#8a5a06}
+.hs-pill.gold b{color:#8a5a06}
+.hs-pill.tot{border-color:#c7d7f5;background:#f5f9ff}
+.hs-pill i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:0 0 auto}
+.hs-pill.gold i{background:var(--gold)}
+.hs-pill.tot i{background:var(--primary)}
 .hs-list{border:1px solid var(--border);border-radius:14px;background:#fff;padding:2px 12px}
 .hs-li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;font-weight:700}
 .hs-li:last-child{border-bottom:0}
 .hs-li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs-li b{white-space:nowrap;color:var(--primary)}
-.hs-empty{font-size:12.5px;color:var(--muted);padding:8px 0}
+.hs-empty{font-size:12.5px;color:var(--muted);padding:10px 0}
+.hs-more{border:1px solid var(--border);border-radius:14px;background:#fff;padding:0 12px}
+.hs-more > summary{list-style:none;cursor:pointer;padding:11px 0;font-size:12.5px;font-weight:900;color:var(--primary);display:flex;justify-content:space-between;align-items:center}
+.hs-more > summary::-webkit-details-marker{display:none}
+.hs-more > summary::after{content:"+";font-size:16px;font-weight:900;color:var(--muted)}
+.hs-more[open] > summary::after{content:"–"}
 </style>
 <link rel="manifest" href="./admin-manifest.json" />
 <link rel="apple-touch-icon" href="./admin-192.png" />
@@ -593,20 +614,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <div style="font-size:12px;color:var(--muted);margin-top:10px;">التقرير بيتحسب من الطلبات الموجودة حالياً في الأدمن، فأي طلب تمسحه (أو "حذف الطلبات المسلمة") بيختفي من الأرقام. المبيعات من غير الطلبات الملغية، والغير متوفر مخصوم.</div>
     </section>
 
-    <!-- تبويب الحسابات: المجمدات لوحدها وباقي الأصناف لوحدها -->
+    <!-- تبويب الحسابات: كل يوم لوحده، والمجمدات (والسمك) لوحدها والباقي لوحده -->
     <section id="hisabTab" class="panel" style="display:none;">
       <h2 style="margin-top:0;font-size:17px;">حسابات المبيعات</h2>
-      <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.7;">المجمدات (والسمك جواها) في ناحية، وباقي أصناف المحل في ناحية. القسمة للحساب بس، ومفيش أي تغيير في عرض المتجر.</div>
+      <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.7;">كل يوم لوحده: المجمدات (والسمك جواها) في ناحية، وباقي أصناف المحل في ناحية. القسمة للحساب بس، ومفيش أي تغيير في عرض المتجر.</div>
       <div class="hs-chips" id="hisabChips">
-        <button type="button" class="hs-chip on" data-range="today">النهاردة</button>
+        <button type="button" class="hs-chip" data-range="today">النهاردة</button>
         <button type="button" class="hs-chip" data-range="yesterday">أمس</button>
         <button type="button" class="hs-chip" data-range="week">آخر ٧ أيام</button>
-        <button type="button" class="hs-chip" data-range="month">الشهر</button>
+        <button type="button" class="hs-chip on" data-range="month">الشهر</button>
         <button type="button" class="hs-chip" data-range="all">الكل</button>
       </div>
       <div id="hisabRangeLabel" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></div>
       <div id="hisabBody" style="display:grid;gap:10px;"></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8;">الحساب بيتحدد من قسم المنتج نفسه في المتجر: أي منتج قسمه «المجمدات» بيتحسب في ناحية المجمدات، وأي قسم تاني في الناحية التانية، فأي صنف جديد تحطه في المجمدات يظهر هنا لوحده. الطلبات الملغية والمحذوفة مش محسوبة، والأسطر اللي معلّمة «غير متوفر» مخصومة.</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8;">الحساب بيتحدد من قسم المنتج نفسه في المتجر: أي منتج قسمه «المجمدات» بيتحسب في ناحية المجمدات، وأي قسم تاني في الناحية التانية، فأي صنف جديد تحطه في المجمدات يظهر هنا لوحده. الطلبات الملغية والمحذوفة مش محسوبة، والأسطر اللي معلّمة «غير متوفر» مخصومة. التاريخ بتوقيت القاهرة.</div>
     </section>
 
     <!-- تبويب العروض اليومية -->
@@ -3580,9 +3601,9 @@ try {
   if (saved && saved.refreshToken) { Object.assign(ADMIN, saved); showAdminApp(); }
 } catch {}
 
-// ===== حسابات المبيعات: المجمدات (والسمك جواها) لوحدها، وباقي أصناف المحل لوحدها =====
+// ===== حسابات المبيعات: كل يوم لوحده، المجمدات (والسمك جواها) لوحدها وباقي أصناف المحل لوحدها =====
 // قراءة فقط من الطلبات والمنتجات المحمّلة في الأدمن، مفيش أي كتابة ولا أي تغيير في المتجر.
-let hisabRange = "today";
+let hisabRange = "month";
 function hisabShift(dayStr, days) {
   const p = String(dayStr).split("-").map(Number);
   const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + days * 86400000);
@@ -3590,11 +3611,11 @@ function hisabShift(dayStr, days) {
 }
 function hisabBounds() {
   const today = repCairoParts(Date.now());
+  if (hisabRange === "today") return { from: today, to: today, label: "النهاردة " + today };
   if (hisabRange === "yesterday") { const y = hisabShift(today, -1); return { from: y, to: y, label: "أمس " + y }; }
   if (hisabRange === "week") { const f = hisabShift(today, -6); return { from: f, to: today, label: "آخر ٧ أيام: من " + f + " لـ " + today }; }
-  if (hisabRange === "month") return { from: today.slice(0, 7) + "-01", to: today, label: "شهر " + today.slice(0, 7) };
   if (hisabRange === "all") return { from: "0000-01-01", to: "9999-12-31", label: "كل الطلبات المحمّلة في الأدمن" };
-  return { from: today, to: today, label: "النهاردة " + today };
+  return { from: today.slice(0, 7) + "-01", to: today, label: "شهر " + today.slice(0, 7) };
 }
 function hisabIsFrozenCat(cat) { return /مجمد/.test(String(cat || "")); }
 function hisabProductById(id) {
@@ -3631,77 +3652,111 @@ function hisabBundleSide(b) {
   });
   return (known && frozen === known) ? "frozen" : "other";
 }
+function hisabDayLabel(dayStr) {
+  const p = String(dayStr).split("-").map(Number);
+  let txt = dayStr;
+  try {
+    txt = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+      .format(new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)));
+  } catch (e) {}
+  const today = repCairoParts(Date.now());
+  if (dayStr === today) return "النهاردة · " + txt;
+  if (dayStr === hisabShift(today, -1)) return "أمس · " + txt;
+  return txt;
+}
 function renderHisab() {
   const body = document.getElementById("hisabBody");
   if (!body) return;
   const bnd = hisabBounds();
   const lbl = document.getElementById("hisabRangeLabel");
   if (lbl) lbl.textContent = bnd.label;
-  const inRange = (adminState.orders || []).filter(o => {
-    const t = orderTimeMs(o);
-    if (!t) return false;
-    const d = repCairoParts(t);
-    return d >= bnd.from && d <= bnd.to;
-  });
   const frozenNames = hisabFrozenNames();
-  const mk = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: new Set(), items: {} });
-  const S = { frozen: mk(), other: mk() };
-  let cancelled = 0;
-  const add = (side, name, qty, kg, sum, oid) => {
-    const s = S[side];
-    s.sum += sum; s.lines += 1; s.orders.add(String(oid));
-    s.qty += qty; s.kg += kg;
-    const k = name;
-    if (!s.items[k]) s.items[k] = { name, sum: 0, qty: 0, kg: 0 };
-    s.items[k].sum += sum; s.items[k].qty += qty; s.items[k].kg += kg;
+  const blank = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: 0, items: {} });
+  const days = {};        // يوم => {frozen, other, orders}
+  const range = { frozen: blank(), other: blank() };
+  let cancelled = 0, dayCount = 0;
+  const add = (bucket, side, name, qty, kg, sum) => {
+    const s = bucket[side];
+    s.sum += sum; s.lines += 1; s.qty += qty; s.kg += kg;
+    if (!s.items[name]) s.items[name] = { name, sum: 0, qty: 0, kg: 0 };
+    s.items[name].sum += sum; s.items[name].qty += qty; s.items[name].kg += kg;
   };
-  inRange.forEach(o => {
+  (adminState.orders || []).forEach(o => {
+    const t = orderTimeMs(o);
+    if (!t) return;
+    const day = repCairoParts(t);
+    if (day < bnd.from || day > bnd.to) return;
     if (orderIsCancelled(o)) { cancelled++; return; }
+    if (!days[day]) { days[day] = { frozen: blank(), other: blank(), orders: 0 }; dayCount++; }
+    const D = days[day];
+    D.orders += 1;
+    range.frozen.orders += 1; range.other.orders += 1;
     orderItemsList(o).forEach(i => {
       if (lineIsUnavail(o, "i", i)) return;
       const q = Number(i.qty) || 0;
       const kg = isKgOrderLine(i) ? (Number(i.weightKg) || 0) * q : 0;
-      add(hisabLineSide(i, frozenNames), String(i.name || i.id || "صنف"), kg ? 0 : q, kg, q * (Number(i.price) || 0), o.id);
+      const side = hisabLineSide(i, frozenNames);
+      const nm = String(i.name || i.id || "صنف");
+      const sum = q * (Number(i.price) || 0);
+      add(D, side, nm, kg ? 0 : q, kg, sum);
+      add(range, side, nm, kg ? 0 : q, kg, sum);
     });
     orderBundlesList(o).forEach(bd => {
       if (lineIsUnavail(o, "b", bd)) return;
       const q = Number(bd.qty) || 0;
-      add(hisabBundleSide(bd), "عرض: " + String(bd.title || bd.id || ""), q, 0, q * (Number(bd.price) || 0), o.id);
+      const side = hisabBundleSide(bd);
+      const nm = "عرض: " + String(bd.title || bd.id || "");
+      const sum = q * (Number(bd.price) || 0);
+      add(D, side, nm, q, 0, sum);
+      add(range, side, nm, q, 0, sum);
     });
   });
-  const total = S.frozen.sum + S.other.sum;
+  const total = range.frozen.sum + range.other.sum;
   const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("ar-EG");
   const pct = n => total > 0 ? Math.round((n / total) * 1000) / 10 : 0;
   const qtyText = s => [s.qty > 0 ? fmt(s.qty) + " قطعة" : "", s.kg > 0 ? fmt(s.kg) + " كجم" : ""].filter(Boolean).join(" · ");
   const cardHtml = (side, title, gold) => {
-    const s = S[side];
+    const s = range[side];
     return '<div class="hs-card' + (gold ? ' frozen' : '') + '">'
       + '<div class="hs-ttl"><span class="hs-dot' + (gold ? ' gold' : '') + '"></span>' + title + '</div>'
       + '<div class="hs-amt">' + fmt(s.sum) + ' <small>جنيه</small></div>'
-      + '<div class="hs-meta">' + fmt(s.orders.size) + ' طلب · ' + fmt(s.lines) + ' سطر' + (qtyText(s) ? ' · ' + qtyText(s) : '') + '</div>'
+      + '<div class="hs-meta">' + fmt(s.orders) + ' طلب · ' + fmt(s.lines) + ' سطر' + (qtyText(s) ? ' · ' + qtyText(s) : '') + '</div>'
       + '</div>';
   };
   const listHtml = side => {
-    const items = Object.values(S[side].items).sort((x, y) => y.sum - x.sum).slice(0, 8);
+    const items = Object.values(range[side].items).sort((x, y) => y.sum - x.sum).slice(0, 8);
     if (!items.length) return '<div class="hs-list"><div class="hs-empty">مفيش مبيعات من الناحية دي في الفترة اللي مختارة.</div></div>';
     return '<div class="hs-list">' + items.map(it => {
       const q = [it.qty > 0 ? fmt(it.qty) + " ×" : "", it.kg > 0 ? fmt(it.kg) + " كجم" : ""].filter(Boolean).join(" ");
       return '<div class="hs-li"><span>' + escapeHtml(it.name) + '</span><span style="color:var(--muted);white-space:nowrap;">' + (q ? q + ' · ' : '') + '<b>' + fmt(it.sum) + '</b></span></div>';
     }).join("") + '</div>';
   };
-  const pF = pct(S.frozen.sum), pO = Math.round((100 - pF) * 10) / 10;
+  const dayKeys = Object.keys(days).sort().reverse();
+  const dayRows = dayKeys.map(d => {
+    const D = days[d];
+    const dt = D.frozen.sum + D.other.sum;
+    return '<div class="hs-day"><div class="hs-day-h"><b>' + escapeHtml(hisabDayLabel(d)) + '</b><span>' + fmt(D.orders) + ' طلب · ' + fmt(dt) + ' جنيه</span></div>'
+      + '<div class="hs-day-b">'
+      + '<span class="hs-pill gold"><i></i>المجمدات <b>' + fmt(D.frozen.sum) + '</b></span>'
+      + '<span class="hs-pill"><i></i>باقي الأصناف <b>' + fmt(D.other.sum) + '</b></span>'
+      + '</div></div>';
+  }).join("");
+  const pF = pct(range.frozen.sum), pO = Math.round((100 - pF) * 10) / 10;
   let html = '';
-  if (!inRange.length) {
+  if (!dayCount) {
     html = '<div class="hs-card"><div class="hs-empty">مفيش طلبات في الفترة دي.</div></div>';
   } else {
     html += cardHtml('frozen', 'المجمدات (والسمك)', true);
     html += cardHtml('other', 'باقي أصناف المحل', false);
     html += '<div><div class="hs-bar"><i class="b-frozen" style="width:' + pF + '%"></i><i class="b-other" style="width:' + (100 - pF) + '%"></i></div>'
       + '<div class="hs-leg"><span>المجمدات ' + fmt(pF) + '%</span><span>باقي الأصناف ' + fmt(pO) + '%</span></div></div>';
-    html += '<div class="hs-card total"><div class="hs-ttl">الإجمالي في الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
-      + '<div class="hs-meta">' + fmt(inRange.length - cancelled) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' طلب ملغي مش محسوب' : '') + '</div></div>';
-    html += '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen');
-    html += '<div class="hs-sub">باقي الأصناف</div>' + listHtml('other');
+    html += '<div class="hs-card total"><div class="hs-ttl">إجمالي الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
+      + '<div class="hs-meta">' + fmt(dayCount) + ' يوم فيه مبيعات · ' + fmt(dayCount - cancelled) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : '') + '</div></div>';
+    html += '<div class="hs-sub">كل يوم لوحده</div><div class="hs-days">' + dayRows + '</div>';
+    html += '<details class="hs-more"><summary>أكتر الأصناف مبيعاً في الفترة</summary>'
+      + '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen')
+      + '<div class="hs-sub">باقي الأصناف</div>' + listHtml('other')
+      + '<div style="height:10px"></div></details>';
   }
   body.innerHTML = html;
 }
@@ -3711,7 +3766,7 @@ function renderHisab() {
   chips.addEventListener("click", e => {
     const b = e.target.closest(".hs-chip");
     if (!b) return;
-    hisabRange = b.getAttribute("data-range") || "today";
+    hisabRange = b.getAttribute("data-range") || "month";
     chips.querySelectorAll(".hs-chip").forEach(x => x.classList.toggle("on", x === b));
     try { renderHisab(); } catch (err) {}
   });
