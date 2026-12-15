@@ -3732,7 +3732,7 @@ function renderHisab() {
     const items = Object.values(range[side].items).sort((x, y) => y.sum - x.sum).slice(0, 8);
     if (!items.length) return '<div class="hs-list"><div class="hs-empty">مفيش مبيعات من الناحية دي في الفترة اللي مختارة.</div></div>';
     return '<div class="hs-list">' + items.map(it => {
-      const q = [it.qty > 0 ? fmt(it.qty) + " ×" : "", it.kg > 0 ? fmt(it.kg) + " كجم" : ""].filter(Boolean).join(" ");
+      const q = [it.qty > 0 ? fmt(it.qty) + " وحدة" : "", it.kg > 0 ? fmt(it.kg) + " كجم" : ""].filter(Boolean).join(" · ");
       return '<div class="hs-li"><span>' + escapeHtml(it.name) + '</span><span style="color:var(--muted);white-space:nowrap;">' + (q ? q + ' · ' : '') + '<b>' + fmt(it.sum) + '</b></span></div>';
     }).join("") + '</div>';
   };
