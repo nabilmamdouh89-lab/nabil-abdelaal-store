@@ -424,6 +424,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="blockedTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>الحظر</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="couriersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg></span><span>المناديب</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="visitsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>الزوار</button>
     </div>
 
@@ -612,6 +613,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     </section>
 
     <!-- تبويب الزوار -->
+    <!-- تبويب المناديب: إضافة/إيقاف من غير فايربيز كونسول -->
+    <section id="couriersTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">المناديب</h2>
+      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#19376d;font-size:13px;">ضيف المندوب باسمه وكود من ٦ أرقام على الأقل. الكود ده هو اللي بيدخل بيه صفحة المناديب، ومحدش بيشوفه غيرك.</strong>
+        <div class="row">
+          <input id="courierNameInput" type="text" maxlength="40" placeholder="اسم المندوب" style="flex:1;min-width:140px;" />
+          <input id="courierCodeInput" type="tel" inputmode="numeric" maxlength="12" placeholder="كود الدخول (٦ أرقام أو أكتر)" style="flex:1;min-width:170px;" />
+          <button type="button" id="addCourierBtn" class="btn-primary">إضافة مندوب</button>
+        </div>
+        <div id="courierStatus" class="status-msg"></div>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:15px;">المناديب المسجلين</h2>
+      <div id="couriersList" class="grid-2"></div>
+      <div class="hint" style="font-size:12px;color:var(--muted);margin-top:10px;">لو مندوب نسي كوده: امسحه وضيفه بكود جديد. «إيقاف» بيقفل عليه صفحة المناديب فورًا.</div>
+    </section>
+
     <section id="visitsTab" class="panel" style="display:none;">
       <div class="row" style="justify-content:space-between;margin-bottom:10px;">
         <h2 style="margin:0;font-size:17px;">الزوار</h2>
@@ -1424,11 +1442,12 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "visitsTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "visitsTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
+    if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
   });
 });
 
@@ -2317,12 +2336,138 @@ function orderContactHtml(o, oid) {
   const wa = /^01\d{9}$/.test(digits) ? "20" + digits.slice(1) : (/^201\d{9}$/.test(digits) ? digits : "");
   const total = orderTotal(o);
   const msg = `أهلاً يا فندم، بخصوص طلبك رقم ${oid} من محلات نبيل عبد العال، الإجمالي ${total} جنيه.`;
-  const btn = "padding:6px 10px;font-size:12px;text-decoration:none;display:inline-block;";
-  return `<div class="row" style="gap:6px;margin:6px 0 2px;flex-wrap:wrap;">`
-    + `<a class="btn-outline" style="${btn}" href="tel:${escapeHtml(digits)}">اتصال</a>`
-    + (wa ? `<a class="btn-outline" style="${btn}" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : "")
+  const btn = "padding:8px 14px;font-size:13px;font-weight:800;text-decoration:none;display:inline-block;border-radius:10px;";
+  const telStyle = btn + "background:#0b2447;color:#ffffff;border:1px solid #0b2447;";
+  const waStyle = btn + "background:#25d366;color:#062b14;border:1px solid #1ea952;";
+  return `<div class="row" style="gap:8px;margin:8px 0 2px;flex-wrap:wrap;">`
+    + `<a style="${telStyle}" href="tel:${escapeHtml(digits)}">اتصال</a>`
+    + (wa ? `<a style="${waStyle}" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : "")
     + `</div>`;
 }
+// ===== إدارة المناديب: فهرس في مسار مفتوح للوحة (/offers/_settings/couriers) =====
+// قواعد Firebase بتمنع الأدمن يقرأ /couriers، فبنحفظ فهرس هنا مفتاحه بصمة الكود مش الكود نفسه.
+// كل مندوب ليه حساب فايربيز أوث، إيميله مشتق من بصمة الكود وكلمة سره هي الكود.
+const COURIERS_REG_PATH = "/offers/_settings/couriers";
+let adminCouriers = {};
+async function sha256Hex(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function courierEmailFor(hash) { return `c-${hash.slice(0, 10)}@courier.nabilstore.app`; }
+function courierStatusMsg(msg, ok) {
+  const el = document.getElementById("courierStatus");
+  if (!el) return;
+  el.style.color = ok ? "var(--ok)" : "var(--danger)";
+  el.textContent = msg || "";
+}
+async function loadCouriersAdmin() {
+  try {
+    const data = await fetchJson(`${COURIERS_REG_PATH}.json`);
+    adminCouriers = (data && typeof data === "object") ? data : {};
+  } catch (e) { adminCouriers = adminCouriers || {}; }
+  renderCouriersAdmin();
+}
+function renderCouriersAdmin() {
+  const box = document.getElementById("couriersList");
+  if (!box) return;
+  const rows = Object.entries(adminCouriers).filter(([k, v]) => v && typeof v === "object");
+  if (!rows.length) { box.innerHTML = `<div style="color:var(--muted);">مفيش مناديب مضافين من هنا لسه.</div>`; return; }
+  rows.sort((a, b) => String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar"));
+  box.innerHTML = rows.map(([hash, c]) => {
+    const on = c.active === true;
+    return `<div class="ao-card" style="padding:12px;">
+      <div class="row" style="justify-content:space-between;gap:8px;">
+        <strong style="font-size:15px;">${escapeHtml(c.name || "")}</strong>
+        <span class="badge ${on ? "badge-paid" : "badge-due"}">${on ? "شغال" : "موقوف"}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">الكود محفوظ كبصمة (${escapeHtml(hash.slice(0, 8))}…)</div>
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-outline" data-courier-toggle="${hash}" data-on="${on ? "0" : "1"}" style="padding:6px 10px;font-size:12px;">${on ? "إيقاف" : "تشغيل"}</button>
+        <button type="button" class="btn-danger" data-courier-del="${hash}" style="padding:6px 10px;font-size:12px;">حذف</button>
+      </div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-courier-toggle]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const hash = btn.getAttribute("data-courier-toggle");
+      const on = btn.getAttribute("data-on") === "1";
+      btn.disabled = true;
+      try {
+        await setCourierActive(hash, on);
+        courierStatusMsg(on ? "تم تشغيل المندوب." : "تم إيقاف المندوب، مش هيقدر يدخل صفحة المناديب.", true);
+      } catch (e) { courierStatusMsg("تعذّر الحفظ. جرّب تاني.", false); }
+      btn.disabled = false;
+    });
+  });
+  box.querySelectorAll("[data-courier-del]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const hash = btn.getAttribute("data-courier-del");
+      const c = adminCouriers[hash] || {};
+      if (!confirm("تحذف المندوب «" + (c.name || "") + "»؟ مش هيقدر يدخل تاني بنفس الكود.")) return;
+      btn.disabled = true;
+      try { await removeCourier(hash); courierStatusMsg("تم حذف المندوب.", true); }
+      catch (e) { courierStatusMsg("تعذّر الحذف. جرّب تاني.", false); }
+      btn.disabled = false;
+    });
+  });
+}
+async function setCourierActive(hash, active) {
+  const c = adminCouriers[hash];
+  if (!c || !c.uid) throw new Error("missing");
+  await putJson(`/couriers/${encodeURIComponent(c.uid)}/active.json`, active === true);
+  await patchJson(`${COURIERS_REG_PATH}/${hash}.json`, { active: active === true, updatedAt: Date.now() });
+  await loadCouriersAdmin();
+}
+async function removeCourier(hash) {
+  const c = adminCouriers[hash];
+  if (!c) throw new Error("missing");
+  if (c.uid) await deleteJson(`/couriers/${encodeURIComponent(c.uid)}.json`);
+  await deleteJson(`${COURIERS_REG_PATH}/${hash}.json`);
+  await loadCouriersAdmin();
+}
+async function addCourierAdmin() {
+  const nameEl = document.getElementById("courierNameInput");
+  const codeEl = document.getElementById("courierCodeInput");
+  const btn = document.getElementById("addCourierBtn");
+  const name = (nameEl.value || "").trim().replace(/\s+/g, " ");
+  const code = (codeEl.value || "").replace(/[^\d]/g, "");
+  if (name.length < 2) { courierStatusMsg("اكتب اسم المندوب.", false); nameEl.focus(); return; }
+  if (code.length < 6) { courierStatusMsg("الكود لازم ٦ أرقام على الأقل.", false); codeEl.focus(); return; }
+  const hash = await sha256Hex(code);
+  if (adminCouriers[hash]) { courierStatusMsg("الكود ده مستخدم بالفعل. اختار كود تاني.", false); return; }
+  if (btn) btn.disabled = true;
+  courierStatusMsg("بيتم إضافة المندوب...", true);
+  try {
+    const email = courierEmailFor(hash);
+    let uid = "";
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: code, returnSecureToken: true })
+    });
+    if (r.ok) { uid = (await r.json()).localId || ""; }
+    else {
+      const r2 = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: code, returnSecureToken: true })
+      });
+      if (!r2.ok) throw new Error("signup");
+      uid = (await r2.json()).localId || "";
+    }
+    if (!uid) throw new Error("nouid");
+    await putJson(`/couriers/${encodeURIComponent(uid)}.json`, { name, active: true, createdAt: Date.now() });
+    await putJson(`${COURIERS_REG_PATH}/${hash}.json`, { name, email, uid, active: true, createdAt: Date.now() });
+    nameEl.value = ""; codeEl.value = "";
+    courierStatusMsg("تم إضافة «" + name + "». يقدر يدخل صفحة المناديب بالكود على طول.", true);
+    await loadCouriersAdmin();
+  } catch (e) {
+    courierStatusMsg("تعذّرت الإضافة. جرّب كود تاني أو حاول تاني بعد شوية.", false);
+  }
+  if (btn) btn.disabled = false;
+}
+(function bindCourierAdmin() {
+  const btn = document.getElementById("addCourierBtn");
+  if (btn && !btn.dataset.bound) { btn.dataset.bound = "1"; btn.addEventListener("click", addCourierAdmin); }
+})();
 function renderOrdersAdmin() {
   bindOrdersSearch();
   const el = document.getElementById("ordersList");
@@ -3372,6 +3517,7 @@ async function loadAllAdminData() {
     try { renderReports(); } catch {}
     renderOffersAdmin();
     renderSupportAdmin();
+    try { loadCouriersAdmin(); } catch {}
   } catch {}
 }
 
