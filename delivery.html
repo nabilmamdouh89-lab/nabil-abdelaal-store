@@ -214,7 +214,8 @@ async function loadProfile() {
   const res = await fetch(DB_URL + "/couriers/" + encodeURIComponent(courierUid) + ".json?auth=" + encodeURIComponent(AUTH_TOKEN));
   const data = await res.json().catch(() => null);
   if (!res.ok || !data || data.active !== true || !data.name) {
-    throw new Error("الكود مش مفعّل. كلم المحل.");
+    // كود حسابه موجود بس عقدته مش موجودة أو موقوفة = المحل وقفه
+    throw new Error("الكود موقوف. كلّم المحل.");
   }
   courierName = String(data.name);
 }
