@@ -74,6 +74,9 @@
     padding: 4px 10px;
     border-radius: 999px;
   }
+  .brand-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-logo { display: inline-flex; width: 38px; height: 38px; flex: 0 0 auto; }
+  .brand-logo svg { width: 100%; height: 100%; display: block; }
   .brand { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: -0.2px; }
   .slogan { font-size: 13px; color: #dbeafe; }
 
@@ -448,7 +451,9 @@
   /* اسم المتجر في سطر واحد على شاشات الموبايل الضيقة */
   @media (max-width: 479px) {
     .header-top { gap: 8px; }
-    .brand { font-size: clamp(14px, 4.6vw, 19px); white-space: nowrap; letter-spacing: -0.3px; }
+    .brand-logo { width: 30px; height: 30px; }
+    .brand-row { gap: 6px; }
+    .brand { font-size: clamp(13px, 4.3vw, 18px); white-space: nowrap; letter-spacing: -0.3px; }
     .support-link { flex: 0 0 auto; padding: 6px 9px; font-size: 12px; }
   }
   header { padding: 12px 16px 14px; }
@@ -544,6 +549,8 @@
   .shop-footer { background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 55%, var(--royal) 100%); color: #e5ebf5; margin-top: 18px; padding: 18px 14px 24px; border-top: 3px solid var(--accent-bright); }
   .shop-footer .footer-inner { max-width: 920px; margin: 0 auto; display: grid; gap: 10px; }
   .shop-footer h3 { margin: 0; font-size: 15px; color: #ffffff; }
+  .footer-logo { display: inline-flex; width: 46px; height: 46px; }
+  .footer-logo svg { width: 100%; height: 100%; display: block; }
   .footer-links { display: flex; flex-wrap: wrap; gap: 8px; }
   .footer-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 10px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 800; }
   .footer-btn.tel { background: rgba(255,255,255,.14); color: #ffffff; border: 1px solid rgba(251,191,36,.5); }
@@ -605,7 +612,10 @@
 <header>
   <div class="header-inner">
     <div class="header-top">
-      <div class="brand">محلات نبيل عبد العال</div>
+      <div class="brand-row">
+        <span class="brand-logo"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M22,70 H54 L68,106" fill="none" stroke="#d4a73a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#d4a73a" stroke="#d4a73a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#d4a73a"/><circle cx="172" cy="200" r="12.5" fill="#d4a73a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#0b2447"/></svg></span>
+        <div class="brand">محلات نبيل عبد العال</div>
+      </div>
       <button id="supportFab" type="button" class="support-link">شكاوى واستفسار</button>
     </div>
     <div class="slogan">مع محلات نبيل عبد العال عمرك ما هتنام جعان</div>
@@ -730,6 +740,7 @@
 
 <footer class="shop-footer">
   <div class="footer-inner">
+    <span class="footer-logo"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M22,70 H54 L68,106" fill="none" stroke="#d4a73a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#d4a73a" stroke="#d4a73a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#d4a73a"/><circle cx="172" cy="200" r="12.5" fill="#d4a73a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#0b2447"/></svg></span>
     <h3>تواصل مع محلات نبيل عبد العال</h3>
     <div class="footer-links">
       <a class="footer-btn tel" href="tel:01288268789">اتصل بنا: 01288268789</a>
