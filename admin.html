@@ -1266,7 +1266,7 @@ function maskBlockPhone(p) { return String(p).length >= 8 ? p.slice(0, 3) + "***
 function fmtBlockDate(t) {
   const d = new Date(Number(t) || 0);
   if (isNaN(d.getTime()) || !Number(t)) return "";
-  try { return d.toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return d.toISOString().slice(0, 16).replace("T", " "); }
+  try { return new Intl.DateTimeFormat("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric" }).format(d); } catch (e) { return d.toISOString().slice(0, 10); }
 }
 async function loadBlockedAdmin() {
   const list = document.getElementById("blockedList");
@@ -1281,7 +1281,7 @@ async function loadBlockedAdmin() {
       <div class="stat" style="display:grid;gap:6px;text-align:right;">
         <strong>${escapeHtml((v && v.nm) || "بدون اسم")}</strong>
         <div style="font-size:15px;" dir="ltr">${escapeHtml((v && v.n) || "")}</div>
-        <div style="font-size:12px;color:var(--muted);">اتحظر: <span dir="ltr">${escapeHtml(fmtBlockDate(v && v.t))}</span></div>
+        <div style="font-size:12px;color:var(--muted);">اتحظر: ${escapeHtml(fmtBlockDate(v && v.t))}</div>
         <button type="button" class="btn-outline" style="padding:6px 10px;font-size:12px;" data-unblock="${escapeHtml(hash)}">فك الحظر</button>
       </div>`).join("");
     list.querySelectorAll("[data-unblock]").forEach(b => b.addEventListener("click", () => unblockPhone(b.getAttribute("data-unblock"))));
