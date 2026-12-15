@@ -1033,6 +1033,18 @@ function loadCart() {
   }
 }
 
+// تذكّر بيانات العميل على جهازه: أغلب الطلبات من نفس الناس، ومش منطقي يكتبوا الاسم والرقم والعنوان كل مرة
+function prefillCustomerForm() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("nabil_customer_v1") || "null");
+    if (!saved || typeof saved !== "object") return;
+    const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = String(v); };
+    put("custName", saved.name); put("custPhone", saved.phone); put("custAddress", saved.address);
+  } catch (e) {}
+}
+function saveCustomerForm(name, phone, address) {
+  try { localStorage.setItem("nabil_customer_v1", JSON.stringify({ name: name || "", phone: phone || "", address: address || "" })); } catch (e) {}
+}
 function saveCart() {
   localStorage.setItem("nabil_store_cart_v1", JSON.stringify(state.cart));
   updateCartBadge();
@@ -1536,7 +1548,8 @@ function startRealtimePolling() {
 function getFilteredProducts() {
   const q = normAr(state.searchQuery).toLowerCase();
   return state.products.filter(p => {
-    const catMatch = state.selectedCategory === "الكل" || p.category === state.selectedCategory;
+    // البحث بيدوّر في كل الأقسام، مش في القسم المفتوح بس (كان العميل يدوّر على صنف وهو في قسم تاني وميلاقيهوش)
+    const catMatch = !!q || state.selectedCategory === "الكل" || p.category === state.selectedCategory;
     const textMatch = !q || normAr(p.name).toLowerCase().includes(q) || normAr(p.description).toLowerCase().includes(q) || normAr(p.category).toLowerCase().includes(q);
     return catMatch && textMatch;
   });
@@ -1914,6 +1927,7 @@ document.getElementById("searchInput").addEventListener("input", (e) => {
 
 document.getElementById("refreshProductsBtn").addEventListener("click", loadProducts);
 
+let orderSubmitting = false;
 document.getElementById("orderForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("orderStatus");
@@ -1935,6 +1949,25 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   }
   phoneEl.value = phoneRaw;
 
+  const nameEl = document.getElementById("custName");
+  const addrEl = document.getElementById("custAddress");
+  const custName = (nameEl.value || "").trim().replace(/\s+/g, " ");
+  if (custName.length < 2) {
+    statusEl.style.color = "var(--danger)";
+    statusEl.textContent = "اكتب اسمك بالكامل عشان نعرف نوصّلك الطلب.";
+    nameEl.focus();
+    return;
+  }
+  nameEl.value = custName;
+  const custAddr = (addrEl.value || "").trim().replace(/\s+/g, " ");
+  if (custAddr.length < 3) {
+    statusEl.style.color = "var(--danger)";
+    statusEl.textContent = "اكتب عنوانك (الشارع أو المنطقة) عشان المندوب يوصلك.";
+    addrEl.focus();
+    return;
+  }
+  addrEl.value = custAddr;
+
   // أرقام محظورة: الطلب ما يتسجلش، والرسالة محايدة من غير ما نقول إنه محظور.
   if (await isPhoneBlocked(phoneRaw)) {
     statusEl.style.color = "var(--danger)";
@@ -1942,17 +1975,17 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     return;
   }
 
+  // منع تكرار الطلب: لو الزبون دوس تأكيد مرتين بسرعة كان ممكن يتسجل طلبين زي بعض
+  if (orderSubmitting) return;
+  orderSubmitting = true;
   const submitBtn = e.submitter || document.querySelector("#orderForm button[type=submit]");
-  if (submitBtn) submitBtn.disabled = true;
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.origLabel = submitBtn.textContent; submitBtn.textContent = "جاري الإرسال…"; }
   try {
     // مفيش انتظار للشبكة قبل الكتابة: الطلب بيتبعت فوراً بالأسعار اللي الزبون شايفها،
     // وتحديث المنتجات بيحصل في الخلفية بعد ما التأكيد يظهر.
     state.lastCartChanges = 0;
     state.noticeUnacked = false;
     state.cartNotices = [];
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-  }
   const liveItems = Object.values(state.cart);
   if (liveItems.length === 0) {
     statusEl.style.color = "var(--danger)";
@@ -2050,6 +2083,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     renderProducts();
     renderCartModal();
     document.getElementById("orderForm").reset();
+    saveCustomerForm(orderPayload.customerName, orderPayload.customerPhone, orderPayload.address);
+    prefillCustomerForm();
     loadMyOrders();
     showOrderStatus(statusEl, true, `✅ تم تسجيل طلبك بنجاح!<br>رقم الطلب: <strong>${escapeHtml(orderId)}</strong><br>الحالة: قيد التجهيز — احتفظ بالرقم لمتابعة طلبك.`);
     setTimeout(function () { try { loadProducts(); } catch (e) {} }, 600);
@@ -2067,6 +2102,10 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
         ? "الأسعار اتحدّثت لحظة الإرسال. راجع السلة فوق وأكد الطلب تاني."
         : "تعذر إرسال الطلب الآن. حاول مرة أخرى، ولو استمرت المشكلة كلّم المحل.";
     }
+  }
+  } finally {
+    orderSubmitting = false;
+    if (submitBtn) { submitBtn.disabled = false; if (submitBtn.dataset.origLabel) submitBtn.textContent = submitBtn.dataset.origLabel; }
   }
 });
 
@@ -2258,6 +2297,7 @@ document.getElementById("oldOrdersBtn").addEventListener("click", async () => {
 
 if (!authEnabled()) document.getElementById("setupBanner").style.display = "block";
 updateCartBadge();
+prefillCustomerForm();
 startRealtimePolling();
 if (getMyOrderIds().length) loadMyOrders({ silent: true });
 </script>
