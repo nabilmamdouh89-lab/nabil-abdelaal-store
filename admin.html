@@ -364,6 +364,36 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .p-chips::-webkit-scrollbar{display:none}
 #adminProdChips{margin:0 !important;padding:0 !important;flex-wrap:wrap;overflow:visible}
 
+/* ---------- تبويب الحسابات ---------- */
+.hs-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.hs-chip{flex:1 1 auto;min-width:70px;border:1.5px solid var(--border);background:#fff;color:var(--primary);
+  font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;border-radius:12px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.hs-chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.hs-card{border:1px solid var(--border);border-radius:16px;padding:12px;background:#fff;box-shadow:var(--shadow-sm);
+  position:relative;overflow:hidden}
+.hs-card.frozen{border-color:#d9c17a;background:linear-gradient(180deg,var(--gold-soft) 0%,#fff 65%)}
+.hs-card.frozen::before{content:"";position:absolute;top:0;bottom:0;right:0;width:5px;background:var(--gold)}
+.hs-card.total{border-color:#c7d7f5;background:#f5f9ff}
+.hs-ttl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--primary)}
+.hs-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;flex:0 0 auto}
+.hs-dot.gold{background:var(--gold)}
+.hs-amt{font-size:27px;font-weight:900;color:var(--primary);line-height:1.15;margin:6px 0 2px;letter-spacing:-.5px}
+.hs-amt small{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0}
+.hs-card.frozen .hs-amt{color:#8a5a06}
+.hs-meta{font-size:12px;color:var(--muted);font-weight:800}
+.hs-bar{display:flex;height:16px;border-radius:999px;overflow:hidden;border:1px solid var(--border);background:#fff}
+.hs-bar i{display:block;height:100%}
+.hs-bar .b-frozen{background:var(--gold)}
+.hs-bar .b-other{background:var(--accent)}
+.hs-leg{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:900;color:var(--muted);margin-top:5px}
+.hs-sub{font-size:12.5px;font-weight:900;color:var(--primary);margin:4px 0 0}
+.hs-list{border:1px solid var(--border);border-radius:14px;background:#fff;padding:2px 12px}
+.hs-li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;font-weight:700}
+.hs-li:last-child{border-bottom:0}
+.hs-li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-li b{white-space:nowrap;color:var(--primary)}
+.hs-empty{font-size:12.5px;color:var(--muted);padding:8px 0}
 </style>
 <link rel="manifest" href="./admin-manifest.json" />
 <link rel="apple-touch-icon" href="./admin-192.png" />
@@ -422,6 +452,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="categoriesTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span>الأقسام</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="offersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span><span>العروض</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="hisabTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg></span><span>حسابات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="blockedTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>الحظر</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="couriersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg></span><span>المناديب</span></button>
@@ -560,6 +591,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       </div>
       <div id="reportBody" style="display:grid;gap:10px;"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;">التقرير بيتحسب من الطلبات الموجودة حالياً في الأدمن، فأي طلب تمسحه (أو "حذف الطلبات المسلمة") بيختفي من الأرقام. المبيعات من غير الطلبات الملغية، والغير متوفر مخصوم.</div>
+    </section>
+
+    <!-- تبويب الحسابات: المجمدات لوحدها وباقي الأصناف لوحدها -->
+    <section id="hisabTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">حسابات المبيعات</h2>
+      <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.7;">المجمدات (والسمك جواها) في ناحية، وباقي أصناف المحل في ناحية. القسمة للحساب بس، ومفيش أي تغيير في عرض المتجر.</div>
+      <div class="hs-chips" id="hisabChips">
+        <button type="button" class="hs-chip on" data-range="today">النهاردة</button>
+        <button type="button" class="hs-chip" data-range="yesterday">أمس</button>
+        <button type="button" class="hs-chip" data-range="week">آخر ٧ أيام</button>
+        <button type="button" class="hs-chip" data-range="month">الشهر</button>
+        <button type="button" class="hs-chip" data-range="all">الكل</button>
+      </div>
+      <div id="hisabRangeLabel" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></div>
+      <div id="hisabBody" style="display:grid;gap:10px;"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8;">الحساب بيتحدد من قسم المنتج نفسه في المتجر: أي منتج قسمه «المجمدات» بيتحسب في ناحية المجمدات، وأي قسم تاني في الناحية التانية، فأي صنف جديد تحطه في المجمدات يظهر هنا لوحده. الطلبات الملغية والمحذوفة مش محسوبة، والأسطر اللي معلّمة «غير متوفر» مخصومة.</div>
     </section>
 
     <!-- تبويب العروض اليومية -->
@@ -1442,12 +1489,13 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "visitsTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "visitsTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
+    if (targetTab === "hisabTab") { try { renderHisab(); } catch (e) {} }
   });
 });
 
@@ -3531,6 +3579,147 @@ try {
   const saved = JSON.parse(sessionStorage.getItem("nabil_admin_session") || "null");
   if (saved && saved.refreshToken) { Object.assign(ADMIN, saved); showAdminApp(); }
 } catch {}
+
+// ===== حسابات المبيعات: المجمدات (والسمك جواها) لوحدها، وباقي أصناف المحل لوحدها =====
+// قراءة فقط من الطلبات والمنتجات المحمّلة في الأدمن، مفيش أي كتابة ولا أي تغيير في المتجر.
+let hisabRange = "today";
+function hisabShift(dayStr, days) {
+  const p = String(dayStr).split("-").map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + days * 86400000);
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+function hisabBounds() {
+  const today = repCairoParts(Date.now());
+  if (hisabRange === "yesterday") { const y = hisabShift(today, -1); return { from: y, to: y, label: "أمس " + y }; }
+  if (hisabRange === "week") { const f = hisabShift(today, -6); return { from: f, to: today, label: "آخر ٧ أيام: من " + f + " لـ " + today }; }
+  if (hisabRange === "month") return { from: today.slice(0, 7) + "-01", to: today, label: "شهر " + today.slice(0, 7) };
+  if (hisabRange === "all") return { from: "0000-01-01", to: "9999-12-31", label: "كل الطلبات المحمّلة في الأدمن" };
+  return { from: today, to: today, label: "النهاردة " + today };
+}
+function hisabIsFrozenCat(cat) { return /مجمد/.test(String(cat || "")); }
+function hisabProductById(id) {
+  if (!id) return null;
+  return (adminState.products || []).find(p => p && String(p.id) === String(id)) || null;
+}
+function hisabFrozenNames() {
+  const s = new Set();
+  (adminState.products || []).forEach(p => {
+    if (!p || !hisabIsFrozenCat(p.category)) return;
+    const nm = String(p.name || "").trim(); if (nm) s.add(nm);
+    try { const b = kgBaseNameOf(p); if (b) s.add(String(b).trim()); } catch (e) {}
+  });
+  return s;
+}
+// نوع السطر: منتج من الكتالوج بنشوف قسمه، وسطر مضاف يدويًا بنطابق اسمه مع أصناف المجمدات
+function hisabLineSide(line, frozenNames) {
+  const pid = (isKgOrderLine(line) && line.pid) ? line.pid : line.id;
+  const p = hisabProductById(pid);
+  if (p && String(p.category || "").trim()) return hisabIsFrozenCat(p.category) ? "frozen" : "other";
+  const nm = String((line && line.name) || "").trim();
+  if (nm && frozenNames.has(nm)) return "frozen";
+  if (/سمك|بوري|بلطي|جمبري|قشر ?ريان/.test(nm)) return "frozen";
+  return "other";
+}
+// العرض (الباكدج): لو كل اللي جواه مجمدات يتحسب مجمدات، وإلا يتحسب مع باقي الأصناف
+function hisabBundleSide(b) {
+  const ids = (b && b.items && typeof b.items === "object") ? Object.keys(b.items) : [];
+  if (!ids.length) return "other";
+  let frozen = 0, known = 0;
+  ids.forEach(id => {
+    const p = hisabProductById(id);
+    if (p && String(p.category || "").trim()) { known++; if (hisabIsFrozenCat(p.category)) frozen++; }
+  });
+  return (known && frozen === known) ? "frozen" : "other";
+}
+function renderHisab() {
+  const body = document.getElementById("hisabBody");
+  if (!body) return;
+  const bnd = hisabBounds();
+  const lbl = document.getElementById("hisabRangeLabel");
+  if (lbl) lbl.textContent = bnd.label;
+  const inRange = (adminState.orders || []).filter(o => {
+    const t = orderTimeMs(o);
+    if (!t) return false;
+    const d = repCairoParts(t);
+    return d >= bnd.from && d <= bnd.to;
+  });
+  const frozenNames = hisabFrozenNames();
+  const mk = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: new Set(), items: {} });
+  const S = { frozen: mk(), other: mk() };
+  let cancelled = 0;
+  const add = (side, name, qty, kg, sum, oid) => {
+    const s = S[side];
+    s.sum += sum; s.lines += 1; s.orders.add(String(oid));
+    s.qty += qty; s.kg += kg;
+    const k = name;
+    if (!s.items[k]) s.items[k] = { name, sum: 0, qty: 0, kg: 0 };
+    s.items[k].sum += sum; s.items[k].qty += qty; s.items[k].kg += kg;
+  };
+  inRange.forEach(o => {
+    if (orderIsCancelled(o)) { cancelled++; return; }
+    orderItemsList(o).forEach(i => {
+      if (lineIsUnavail(o, "i", i)) return;
+      const q = Number(i.qty) || 0;
+      const kg = isKgOrderLine(i) ? (Number(i.weightKg) || 0) * q : 0;
+      add(hisabLineSide(i, frozenNames), String(i.name || i.id || "صنف"), kg ? 0 : q, kg, q * (Number(i.price) || 0), o.id);
+    });
+    orderBundlesList(o).forEach(bd => {
+      if (lineIsUnavail(o, "b", bd)) return;
+      const q = Number(bd.qty) || 0;
+      add(hisabBundleSide(bd), "عرض: " + String(bd.title || bd.id || ""), q, 0, q * (Number(bd.price) || 0), o.id);
+    });
+  });
+  const total = S.frozen.sum + S.other.sum;
+  const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("ar-EG");
+  const pct = n => total > 0 ? Math.round((n / total) * 1000) / 10 : 0;
+  const qtyText = s => [s.qty > 0 ? fmt(s.qty) + " قطعة" : "", s.kg > 0 ? fmt(s.kg) + " كجم" : ""].filter(Boolean).join(" · ");
+  const cardHtml = (side, title, gold) => {
+    const s = S[side];
+    return '<div class="hs-card' + (gold ? ' frozen' : '') + '">'
+      + '<div class="hs-ttl"><span class="hs-dot' + (gold ? ' gold' : '') + '"></span>' + title + '</div>'
+      + '<div class="hs-amt">' + fmt(s.sum) + ' <small>جنيه</small></div>'
+      + '<div class="hs-meta">' + fmt(s.orders.size) + ' طلب · ' + fmt(s.lines) + ' سطر' + (qtyText(s) ? ' · ' + qtyText(s) : '') + '</div>'
+      + '</div>';
+  };
+  const listHtml = side => {
+    const items = Object.values(S[side].items).sort((x, y) => y.sum - x.sum).slice(0, 8);
+    if (!items.length) return '<div class="hs-list"><div class="hs-empty">مفيش مبيعات من الناحية دي في الفترة اللي مختارة.</div></div>';
+    return '<div class="hs-list">' + items.map(it => {
+      const q = [it.qty > 0 ? fmt(it.qty) + " ×" : "", it.kg > 0 ? fmt(it.kg) + " كجم" : ""].filter(Boolean).join(" ");
+      return '<div class="hs-li"><span>' + escapeHtml(it.name) + '</span><span style="color:var(--muted);white-space:nowrap;">' + (q ? q + ' · ' : '') + '<b>' + fmt(it.sum) + '</b></span></div>';
+    }).join("") + '</div>';
+  };
+  const pF = pct(S.frozen.sum), pO = Math.round((100 - pF) * 10) / 10;
+  let html = '';
+  if (!inRange.length) {
+    html = '<div class="hs-card"><div class="hs-empty">مفيش طلبات في الفترة دي.</div></div>';
+  } else {
+    html += cardHtml('frozen', 'المجمدات (والسمك)', true);
+    html += cardHtml('other', 'باقي أصناف المحل', false);
+    html += '<div><div class="hs-bar"><i class="b-frozen" style="width:' + pF + '%"></i><i class="b-other" style="width:' + (100 - pF) + '%"></i></div>'
+      + '<div class="hs-leg"><span>المجمدات ' + fmt(pF) + '%</span><span>باقي الأصناف ' + fmt(pO) + '%</span></div></div>';
+    html += '<div class="hs-card total"><div class="hs-ttl">الإجمالي في الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
+      + '<div class="hs-meta">' + fmt(inRange.length - cancelled) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' طلب ملغي مش محسوب' : '') + '</div></div>';
+    html += '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen');
+    html += '<div class="hs-sub">باقي الأصناف</div>' + listHtml('other');
+  }
+  body.innerHTML = html;
+}
+(function initHisab() {
+  const chips = document.getElementById("hisabChips");
+  if (!chips) return;
+  chips.addEventListener("click", e => {
+    const b = e.target.closest(".hs-chip");
+    if (!b) return;
+    hisabRange = b.getAttribute("data-range") || "today";
+    chips.querySelectorAll(".hs-chip").forEach(x => x.classList.toggle("on", x === b));
+    try { renderHisab(); } catch (err) {}
+  });
+  setInterval(() => {
+    const sec = document.getElementById("hisabTab");
+    if (sec && sec.style.display !== "none") { try { renderHisab(); } catch (err) {} }
+  }, 15000);
+})();
 </script>
 
 <script>
