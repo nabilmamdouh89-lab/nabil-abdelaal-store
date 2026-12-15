@@ -391,7 +391,13 @@ $("pinForm").addEventListener("submit", async (e) => {
     if (!regRes.ok) throw new Error("تعذّر التحقق من الكود. جرّب تاني.");
     const reg = regRes.entry;
     // الكود لازم يكون مضاف من تاب المناديب في اللوحة وشغال
-    if (!reg || reg.active !== true) throw new Error("الكود موقوف. كلّم المحل.");
+    if (!reg || reg.active !== true) {
+      // كود قديم مش مسجل: بنسجّل دخول بس عشان نعرف معرّف الحساب (للإدارة)، وبعدها بنلغي الجلسة فورًا
+      let legacyId = "";
+      try { await authSignIn(code, ""); legacyId = courierUid || ""; } catch (e) {}
+      AUTH_TOKEN = ""; REFRESH_TOKEN = ""; AUTH_EXPIRES = 0; courierUid = ""; courierEmail = "";
+      throw new Error("الكود موقوف. كلّم المحل." + (legacyId ? " — معرّف الحساب: " + legacyId : ""));
+    }
     courierEmail = reg.email ? String(reg.email) : "";
     await authSignIn(code, courierEmail);
     await loadProfile();
