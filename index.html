@@ -1290,13 +1290,22 @@ async function blockPhoneHash(phone) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 async function isPhoneBlocked(phone) {
-  const key = await blockPhoneHash(blockPhoneKey(phone));
+  let key = "";
+  try {
+    key = await blockPhoneHash(blockPhoneKey(phone));
+  } catch (e) {
+    return false;
+  }
   try {
     if (!blockedListCache.map || Date.now() - blockedListCache.at > 60000) {
-      const m = await fetchJson(BLOCKED_LIST_PATH);
-      blockedListCache = { at: Date.now(), map: (m && typeof m === "object") ? m : {} };
+      // مهلة قصيرة: لو القايمة اتأخرت أو الشبكة واقفة، الطلب يكمّل عادي وميتعلقش
+      const m = await Promise.race([
+        fetchJson(BLOCKED_LIST_PATH),
+        new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+      ]);
+      if (m && typeof m === "object") blockedListCache = { at: Date.now(), map: m };
     }
-    return !!blockedListCache.map[key];
+    return !!(blockedListCache.map && blockedListCache.map[key]);
   } catch (e) {
     return false; // لو القايمة مش مقروءة، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
   }
