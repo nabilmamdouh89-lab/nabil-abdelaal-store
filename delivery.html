@@ -176,10 +176,10 @@ async function courierRegistryEntry(code) {
   try {
     const hash = await sha256Hex(code);
     const res = await fetch(DB_URL + "/offers/_settings/couriers/" + hash + ".json");
-    if (!res.ok) return null;
+    if (!res.ok) return { ok: false };
     const d = await res.json().catch(() => null);
-    return (d && typeof d === "object") ? d : null;
-  } catch (e) { return null; }
+    return { ok: true, entry: (d && typeof d === "object") ? d : null };
+  } catch (e) { return { ok: false }; }
 }
 async function authSignIn(code, email) {
   if (email) courierEmail = String(email);
@@ -375,9 +375,12 @@ $("pinForm").addEventListener("submit", async (e) => {
   busy = true; $("pinBtn").disabled = true; $("pinBtn").textContent = "جاري التحقق…";
   try {
     courierCode = code;
-    const reg = await courierRegistryEntry(code);
-    if (reg && reg.active !== true) throw new Error("الكود موقوف. كلّم المحل.");
-    courierEmail = (reg && reg.email) ? String(reg.email) : "";
+    const regRes = await courierRegistryEntry(code);
+    if (!regRes.ok) throw new Error("تعذّر التحقق من الكود. جرّب تاني.");
+    const reg = regRes.entry;
+    // الكود لازم يكون مضاف من تاب المناديب في اللوحة وشغال
+    if (!reg || reg.active !== true) throw new Error("الكود موقوف. كلّم المحل.");
+    courierEmail = reg.email ? String(reg.email) : "";
     await authSignIn(code, courierEmail);
     await loadProfile();
     await loadOrders();
