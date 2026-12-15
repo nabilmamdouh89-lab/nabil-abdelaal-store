@@ -88,36 +88,38 @@
     html, body { width:72mm !important; background:#fff !important; padding:0 !important; margin:0 !important; }
     body > *:not(#printArea) { display:none !important; }
     #printArea { display:block !important; width:72mm !important; direction:rtl; color:#000; font-size:13px; font-family:system-ui,Tahoma,Arial,sans-serif; }
-    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; box-sizing:border-box; padding:2mm 2mm 3mm; }
+    #printArea .pr-sheet { width:72mm; max-width:72mm; margin:0 auto; box-sizing:border-box; padding:3mm 2.5mm 3.5mm; }
     #printArea .pr-head { text-align:center; }
-    #printArea .pr-badge { width:13mm; height:13mm; display:block; margin:0 auto 1.6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea .pr-brand { font-size:4.8mm; font-weight:900; color:#000; line-height:1.15; }
-    #printArea .pr-tag { font-size:2.7mm; font-weight:800; color:#000; margin-top:0.8mm; }
-    #printArea .pr-rule { height:0.8mm; background:#000; margin:1.6mm 0 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea .pr-meta { font-size:3mm; line-height:1.55; }
-    #printArea .pr-meta b { color:#000; }
-    #printArea .pr-code { direction:ltr; display:inline-block; font-weight:800; }
-    #printArea table { width:100%; border-collapse:collapse; margin:1.5mm 0 0; }
-    #printArea th { font-size:2.7mm; font-weight:900; color:#000; border-bottom:0.4mm solid #000; padding:0.8mm 0; text-align:right; }
+    #printArea .pr-badge { width:12mm; height:12mm; display:block; margin:0 auto 1.8mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-brand { font-size:5.4mm; font-weight:900; color:#000; line-height:1.1; }
+    #printArea .pr-tag { font-size:2.6mm; font-weight:700; color:#000; margin-top:1mm; }
+    #printArea .pr-rule { height:0.7mm; background:#000; margin:2mm 0 2.2mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .pr-meta { font-size:2.9mm; line-height:1.5; }
+    #printArea .pr-mrow { display:flex; gap:1.5mm; padding:0.5mm 0; }
+    #printArea .pr-k { flex:0 0 17mm; font-weight:700; color:#000; white-space:nowrap; }
+    #printArea .pr-v { flex:1 1 auto; font-weight:700; color:#000; }
+    #printArea .pr-v b { font-weight:900; }
+    #printArea .pr-code { direction:ltr; display:inline-block; font-weight:900; }
+    #printArea table { width:100%; border-collapse:collapse; margin:2.4mm 0 0; }
+    #printArea th { font-size:2.5mm; font-weight:900; color:#000; border-bottom:0.5mm solid #000; padding:0 0 1mm; text-align:right; }
     #printArea th.pr-amtcol { text-align:left; }
-    #printArea td { padding:1.1mm 0; border-bottom:0.2mm dashed #000; vertical-align:middle; text-align:right; }
-    #printArea td.pr-thcell { width:12mm; }
-    #printArea td.pr-amt { width:14mm; text-align:left; font-size:3.3mm; font-weight:900; white-space:nowrap; }
-    #printArea .pr-th { width:10mm; height:10mm; object-fit:cover; border:0.25mm solid #000; border-radius:1.5mm; display:block; }
-    #printArea .pr-ph { width:10mm; height:10mm; border-radius:1.5mm; background:#000; color:#fff; display:flex; align-items:center; justify-content:center; font-size:5mm; font-weight:900; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea .pr-nm { font-size:3.1mm; font-weight:800; line-height:1.25; }
-    #printArea .pr-qty { font-size:2.6mm; color:#000; margin-top:0.3mm; }
+    #printArea td { padding:1.4mm 0; border-bottom:0.2mm dashed #000; vertical-align:top; text-align:right; }
+    #printArea td.pr-amt { width:15mm; text-align:left; font-size:3.4mm; font-weight:900; white-space:nowrap; }
+    #printArea .pr-nm { font-size:3.2mm; font-weight:800; line-height:1.25; color:#000; }
+    #printArea .pr-sub { font-size:2.4mm; color:#000; margin-top:0.4mm; }
     #printArea tr.un .pr-nm { text-decoration:line-through; }
-    #printArea .pr-total { display:flex; justify-content:space-between; align-items:center; border-top:0.8mm solid #000; margin-top:1.5mm; padding-top:1.6mm; }
-    #printArea .pr-total .lbl { font-size:3.4mm; font-weight:900; color:#000; }
+    #printArea .pr-disc { font-size:2.6mm; color:#000; margin-top:1.2mm; }
+    #printArea .pr-total { display:flex; justify-content:space-between; align-items:center; border:0.7mm solid #000; border-radius:1.6mm; margin-top:2.4mm; padding:1.8mm 2mm; }
+    #printArea .pr-total .lbl { font-size:3.2mm; font-weight:900; color:#000; }
     #printArea .pr-total .val { font-size:5.6mm; font-weight:900; color:#000; white-space:nowrap; }
-    #printArea .pr-pay { font-size:2.9mm; font-weight:900; color:#000; margin-top:1mm; }
-    #printArea .pr-paid { display:flex; justify-content:space-between; align-items:center; font-size:3.2mm; font-weight:900; color:#000; margin-top:1.2mm; }
-    #printArea .pr-due { display:flex; justify-content:space-between; align-items:center; border-top:0.5mm dashed #000; margin-top:1mm; padding-top:1.1mm; font-size:3.6mm; font-weight:900; color:#000; }
-    #printArea .pr-due .val { font-size:4.6mm; }
-    #printArea .pr-contact { margin-top:2.5mm; border:0.6mm solid #000; border-radius:2mm; padding:1.8mm 1.5mm; text-align:center; font-size:3.3mm; font-weight:900; line-height:1.5; color:#000; }
-    #printArea .pr-contact .num { font-size:4mm; }
-    #printArea .pr-foot { text-align:center; font-size:2.6mm; color:#000; margin-top:1.5mm; }
+    #printArea .pr-pay { font-size:2.6mm; font-weight:800; color:#000; margin-top:1.4mm; text-align:center; }
+    #printArea .pr-paid { display:flex; justify-content:space-between; align-items:center; font-size:2.9mm; font-weight:800; color:#000; margin-top:1.6mm; }
+    #printArea .pr-due { display:flex; justify-content:space-between; align-items:center; border-top:0.3mm dashed #000; margin-top:1mm; padding-top:1.2mm; font-size:3.4mm; font-weight:900; color:#000; }
+    #printArea .pr-due .val { font-size:4.4mm; }
+    #printArea .pr-notes { margin-top:3mm; border-top:0.2mm dashed #000; padding-top:1.6mm; }
+    #printArea .pr-note { font-size:2.3mm; line-height:1.55; color:#000; text-align:center; margin-top:1mm; }
+    #printArea .pr-note b { font-weight:900; }
+    #printArea .pr-foot { text-align:center; font-size:2.5mm; font-weight:800; color:#000; margin-top:2mm; }
   }
   .ao-total { display:flex; justify-content:space-between; font-weight:900; font-size:16px; }
   .ao-stbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
@@ -989,60 +991,7 @@ function orderBundlesText(o) {
 }
 
 
-// صور الفاتورة: بنستخدم ensureAdminImage (التحميل الكسول الموجود أصلاً) قبل ما نبني الفاتورة
-function invoiceImgFor(id) {
-  const v = id && adminState.images ? adminState.images[id] : "";
-  return (typeof v === "string" && v.startsWith("data:image/")) ? v : "";
-}
-// أوزان المنتج (-250 / -500) مالهاش صورة لوحدها، فبنستخدم صورة المنتج الأصلي
-function invoiceParentId(id) {
-  const m = String(id || "").match(/^(.+)-\d{2,4}$/);
-  return m ? m[1] : "";
-}
-function invoiceImageFor(id) {
-  const src = invoiceImgFor(id);
-  if (src) return src;
-  const parent = invoiceParentId(id);
-  return parent ? invoiceImgFor(parent) : "";
-}
-// توحيد الاسم للمقارنة: نشيل التشكيل والتطويل والمسافات ونوحّد الألف والياء والتاء المربوطة
-function invoiceNormName(s) {
-  return String(s || "")
-    .replace(/[\u064B-\u0652\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .replace(/\s+/g, "")
-    .trim();
-}
-// سطر يدوي (MAN-) مالوش منتج: بندوّر على المنتج بنفس الاسم في الكتالوج، وبس لو المطابقة وحيدة
-function invoiceProductByName(name) {
-  const n = invoiceNormName(name);
-  if (!n || !Array.isArray(adminState.products)) return null;
-  const hits = adminState.products.filter(p => invoiceNormName(p.name) === n);
-  return hits.length === 1 ? hits[0] : null;
-}
-function invoiceLinePid(line) {
-  const id = line && line.id ? String(line.id) : "";
-  if (line && line.pid) return String(line.pid);
-  if (id && !/^(MAN-|KG-)/.test(id)) return id;
-  const p = invoiceProductByName(line && line.name);
-  return p ? p.id : "";
-}
-// خلية الصورة: صورة المنتج، أو حرف N لو مفيش صورة أو السطر يدوي مش مربوط بمنتج
-function invoiceThumbCell(pid) {
-  let src = "";
-  try { src = pid ? invoiceImageFor(pid) : ""; } catch (e) { src = ""; }
-  if (!src) return `<td class="pr-thcell"><div class="pr-ph">N</div></td>`;
-  return `<td class="pr-thcell"><img class="pr-th" src="${src}" alt="" /></td>`;
-}
-function invoiceBundleThumbCell(b) {
-  try {
-    const its = (b && b.items && typeof b.items === "object") ? Object.values(b.items).filter(x => x && typeof x === "object") : [];
-    for (const it of its) { const s = invoiceImgFor(it && it.id); if (s) return `<td class="pr-thcell"><img class="pr-th" src="${s}" alt="" /></td>`; }
-  } catch (e) {}
-  return `<td class="pr-thcell"><div class="pr-ph">N</div></td>`;
-}
+// الفاتورة نص بس: مفيش أي صور منتجات ولا مربعات حرف N جنب الأصناف
 
 // ===== بناء فاتورة الطلب كـ HTML (مصدر واحد للطباعة وللصورة) =====
 function invoiceHtmlFor(o) {
@@ -1053,21 +1002,22 @@ function invoiceHtmlFor(o) {
       const name = escapeHtml(i && i.name != null ? i.name : "صنف");
       const qty = escapeHtml(i && i.qty != null ? i.qty : 1);
       const price = money(i && i.price);
-      return `<tr class="${un ? "un" : ""}">${invoiceThumbCell(invoiceLinePid(i))}<td><div class="pr-nm">${name}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${qty} × ${price} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i && i.price) || 0) * (Number(i && i.qty) || 0))}</td></tr>`;
+      return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">${name}${un ? " (غير متوفر)" : ""}</div><div class="pr-sub">${qty} × ${price} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(i && i.price) || 0) * (Number(i && i.qty) || 0))}</td></tr>`;
     } catch (e) {
-      return `<tr><td class="pr-thcell"><div class="pr-ph">N</div></td><td><div class="pr-nm">${escapeHtml((i && i.name) || "صنف")}</div><div class="pr-qty">—</div></td><td class="pr-amt">—</td></tr>`;
+      return `<tr><td><div class="pr-nm">${escapeHtml((i && i.name) || "صنف")}</div><div class="pr-sub">—</div></td><td class="pr-amt">—</td></tr>`;
     }
   };
   const rowsI = orderItemsList(o).map(safeRow);
   const rowsB = orderBundlesList(o).map(b => {
     const un = lineIsUnavail(o, "b", b);
     const its = (b.items && typeof b.items === "object") ? Object.values(b.items).filter(i => i && typeof i === "object").map(i => `${escapeHtml(i.qty)}× ${escapeHtml((adminState.products.find(p => p.id === i.id) || {}).name || "منتج محذوف (" + i.id + ")")}`).join("، ") : "";
-    return `<tr class="${un ? "un" : ""}">${invoiceBundleThumbCell(b)}<td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-qty">${its}</div><div class="pr-qty">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
+    return `<tr class="${un ? "un" : ""}"><td><div class="pr-nm">عرض: ${escapeHtml(b.title)}${un ? " (غير متوفر)" : ""}</div><div class="pr-sub">${its}</div><div class="pr-sub">${escapeHtml(b.qty)} × ${money(b.price)} جنيه</div></td><td class="pr-amt">${un ? "0" : money((Number(b.price) || 0) * (Number(b.qty) || 0))}</td></tr>`;
   });
   const when = o.createdAt ? new Date(o.createdAt).toLocaleString("ar-EG") : (Number(o.timestamp) > 1e12 ? new Date(Number(o.timestamp)).toLocaleString("ar-EG") : "");
   const ded = orderDeducted(o);
   const paidNow = orderPaid(o);
   const dueNow = orderDue(o);
+  const row = (k, v) => `<div class="pr-mrow"><span class="pr-k">${k}</span><span class="pr-v">${v}</span></div>`;
   return `
   <div class="pr-sheet">
     <div class="pr-head">
@@ -1077,21 +1027,24 @@ function invoiceHtmlFor(o) {
     </div>
     <div class="pr-rule"></div>
     <div class="pr-meta">
-      <div><b>فاتورة طلب</b> — رقم الطلب: <span class="pr-code">${escapeHtml(String(o._key || o.id || ""))}</span></div>
-      ${when ? `<div>التاريخ: ${escapeHtml(when)}</div>` : ""}
-      <div>العميل: <b>${escapeHtml(o.customerName || "")}</b> — <span class="pr-code">${escapeHtml(o.customerPhone || o.phone || "")}</span></div>
-      <div>العنوان: ${escapeHtml(o.address || "")}</div>
-      ${o.notes ? `<div>ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}
-      ${o.courierName ? `<div>المندوب: ${escapeHtml(o.courierName)}${courierWhenText(o) ? ` — ${escapeHtml(courierWhenText(o))}` : ""}</div>` : ""}
+      ${row("رقم الطلب", `<span class="pr-code">${escapeHtml(String(o._key || o.id || ""))}</span>`)}
+      ${when ? row("التاريخ", escapeHtml(when)) : ""}
+      ${row("العميل", `<b>${escapeHtml(o.customerName || "")}</b> · <span class="pr-code">${escapeHtml(o.customerPhone || o.phone || "")}</span>`)}
+      ${row("العنوان", escapeHtml(o.address || ""))}
+      ${o.notes ? row("ملاحظات", escapeHtml(o.notes)) : ""}
+      ${o.courierName ? row("المندوب", `${escapeHtml(o.courierName)}${courierWhenText(o) ? ` · ${escapeHtml(courierWhenText(o))}` : ""}`) : ""}
     </div>
     <table>
-      <thead><tr><th></th><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
+      <thead><tr><th>الصنف</th><th class="pr-amtcol">الإجمالي</th></tr></thead>
       <tbody>${rowsI.concat(rowsB).join("")}</tbody>
     </table>
-    ${ded > 0 ? `<div class="pr-qty">إجمالي الأصناف: ${money(orderGross(o))} جنيه — خصم غير المتوفر: ${money(ded)} جنيه</div>` : ""}
+    ${ded > 0 ? `<div class="pr-disc">إجمالي الأصناف ${money(orderGross(o))} جنيه — خصم غير المتوفر ${money(ded)} جنيه</div>` : ""}
     <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
     ${paidNow > 0 ? `<div class="pr-paid"><span>المدفوع كاش</span><span>${money(paidNow)} جنيه</span></div><div class="pr-due"><span>المتبقي</span><span class="val">${money(dueNow)} جنيه</span></div>` : `<div class="pr-pay">الدفع عند الاستلام</div>`}
-    <div class="pr-contact">للاستفسار والشكاوى برجاء الاتصال على هذا الرقم<br/><span class="num">01227155016</span><br/>الاسم / السيد سليم</div>
+    <div class="pr-notes">
+      <div class="pr-note"><b>الاسترجاع والاستبدال:</b> تقدر ترجّع أو تستبدل أي صنف خلال يومين من استلام الطلب، بشرط إنه يكون سليم وبحالته.</div>
+      <div class="pr-note"><b>للاستفسار والشكاوى:</b> الأستاذ السيد سليم · 01227155016</div>
+    </div>
     <div class="pr-foot">شكراً لتعاملكم معنا</div>
   </div>`;
 }
@@ -1102,7 +1055,7 @@ function printInvoice(oid) {
   const o = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
   if (!o) { alert("تعذّرت الطباعة: الطلب مش موجود في القايمة."); return; }
   document.getElementById("printArea").innerHTML = invoiceHtmlFor(o);
-  // مفيش أي انتظار: نطبع على طول من الذاكرة (الصور اللي متحملتش بتاخد حرف N)
+  // مفيش أي انتظار: نطبع على طول من الذاكرة (الفاتورة نص بس، مفيش صور)
   window.print();
  } catch (err) {
   try { console.error("printInvoice failed", err); } catch (e) {}
@@ -1135,31 +1088,38 @@ function invoicePrintCss() {
 // ستايل احتياطي لو استخراج ستايل الطباعة فشل لأي سبب
 const INVOICE_FALLBACK_CSS = [
   "#printArea{display:block !important;width:72mm !important;direction:rtl;color:#000;font-size:13px;font-family:system-ui,Tahoma,Arial,sans-serif;}",
-  "#printArea .pr-sheet{width:72mm;max-width:72mm;margin:0 auto;box-sizing:border-box;padding:2mm 2mm 3mm;}",
+  "#printArea .pr-sheet{width:72mm;max-width:72mm;margin:0 auto;box-sizing:border-box;padding:3mm 2.5mm 3.5mm;}",
   "#printArea .pr-head{text-align:center;}",
-  "#printArea .pr-badge{width:13mm;height:13mm;display:block;margin:0 auto 1.6mm;}",
-  "#printArea .pr-brand{font-size:4.8mm;font-weight:900;line-height:1.15;}",
-  "#printArea .pr-tag{font-size:2.7mm;font-weight:800;margin-top:0.8mm;}",
-  "#printArea .pr-rule{height:0.8mm;background:#000;margin:1.6mm 0 1.8mm;}",
-  "#printArea .pr-meta{font-size:3mm;line-height:1.55;}",
-  "#printArea .pr-code{direction:ltr;display:inline-block;font-weight:800;}",
-  "#printArea table{width:100%;border-collapse:collapse;margin:1.5mm 0 0;}",
-  "#printArea th{font-size:2.7mm;font-weight:900;border-bottom:0.4mm solid #000;padding:0.8mm 0;text-align:right;}",
+  "#printArea .pr-badge{width:12mm;height:12mm;display:block;margin:0 auto 1.8mm;}",
+  "#printArea .pr-brand{font-size:5.4mm;font-weight:900;line-height:1.1;}",
+  "#printArea .pr-tag{font-size:2.6mm;font-weight:700;margin-top:1mm;}",
+  "#printArea .pr-rule{height:0.7mm;background:#000;margin:2mm 0 2.2mm;}",
+  "#printArea .pr-meta{font-size:2.9mm;line-height:1.5;}",
+  "#printArea .pr-mrow{display:flex;gap:1.5mm;padding:0.5mm 0;}",
+  "#printArea .pr-k{flex:0 0 17mm;font-weight:700;white-space:nowrap;}",
+  "#printArea .pr-v{flex:1 1 auto;font-weight:700;}",
+  "#printArea .pr-v b{font-weight:900;}",
+  "#printArea .pr-code{direction:ltr;display:inline-block;font-weight:900;}",
+  "#printArea table{width:100%;border-collapse:collapse;margin:2.4mm 0 0;}",
+  "#printArea th{font-size:2.5mm;font-weight:900;border-bottom:0.5mm solid #000;padding:0 0 1mm;text-align:right;}",
   "#printArea th.pr-amtcol{text-align:left;}",
-  "#printArea td{padding:1.1mm 0;border-bottom:0.2mm dashed #000;vertical-align:middle;text-align:right;}",
-  "#printArea td.pr-thcell{width:12mm;}",
-  "#printArea td.pr-amt{width:14mm;text-align:left;font-size:3.3mm;font-weight:900;white-space:nowrap;}",
-  "#printArea .pr-th{width:10mm;height:10mm;object-fit:cover;border:0.25mm solid #000;border-radius:1.5mm;display:block;}",
-  "#printArea .pr-ph{width:10mm;height:10mm;border-radius:1.5mm;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:5mm;font-weight:900;}",
-  "#printArea .pr-nm{font-size:3.1mm;font-weight:800;line-height:1.25;}",
-  "#printArea .pr-qty{font-size:2.6mm;margin-top:0.3mm;}",
-  "#printArea .pr-total{display:flex;justify-content:space-between;align-items:center;border-top:0.8mm solid #000;margin-top:1.5mm;padding-top:1.6mm;}",
-  "#printArea .pr-total .lbl{font-size:3.4mm;font-weight:900;}",
-  "#printArea .pr-total .val{font-size:5mm;font-weight:900;}",
-  "#printArea .pr-paid{display:flex;justify-content:space-between;align-items:center;font-size:3.2mm;font-weight:900;margin-top:1.2mm;}",
-  "#printArea .pr-due{display:flex;justify-content:space-between;align-items:center;border-top:0.5mm dashed #000;margin-top:1mm;padding-top:1.1mm;font-size:3.6mm;font-weight:900;}",
-  "#printArea .pr-due .val{font-size:4.6mm;}",
-  "#printArea .pr-foot{text-align:center;font-size:2.9mm;font-weight:800;margin-top:2mm;}"
+  "#printArea td{padding:1.4mm 0;border-bottom:0.2mm dashed #000;vertical-align:top;text-align:right;}",
+  "#printArea td.pr-amt{width:15mm;text-align:left;font-size:3.4mm;font-weight:900;white-space:nowrap;}",
+  "#printArea .pr-nm{font-size:3.2mm;font-weight:800;line-height:1.25;}",
+  "#printArea .pr-sub{font-size:2.4mm;margin-top:0.4mm;}",
+  "#printArea tr.un .pr-nm{text-decoration:line-through;}",
+  "#printArea .pr-disc{font-size:2.6mm;margin-top:1.2mm;}",
+  "#printArea .pr-total{display:flex;justify-content:space-between;align-items:center;border:0.7mm solid #000;border-radius:1.6mm;margin-top:2.4mm;padding:1.8mm 2mm;}",
+  "#printArea .pr-total .lbl{font-size:3.2mm;font-weight:900;}",
+  "#printArea .pr-total .val{font-size:5.6mm;font-weight:900;white-space:nowrap;}",
+  "#printArea .pr-pay{font-size:2.6mm;font-weight:800;margin-top:1.4mm;text-align:center;}",
+  "#printArea .pr-paid{display:flex;justify-content:space-between;align-items:center;font-size:2.9mm;font-weight:800;margin-top:1.6mm;}",
+  "#printArea .pr-due{display:flex;justify-content:space-between;align-items:center;border-top:0.3mm dashed #000;margin-top:1mm;padding-top:1.2mm;font-size:3.4mm;font-weight:900;}",
+  "#printArea .pr-due .val{font-size:4.4mm;}",
+  "#printArea .pr-notes{margin-top:3mm;border-top:0.2mm dashed #000;padding-top:1.6mm;}",
+  "#printArea .pr-note{font-size:2.3mm;line-height:1.55;text-align:center;margin-top:1mm;}",
+  "#printArea .pr-note b{font-weight:900;}",
+  "#printArea .pr-foot{text-align:center;font-size:2.5mm;font-weight:800;margin-top:2mm;}"
 ].join("\n");
 
 // قياس ارتفاع الفاتورة في iframe معزول (عشان ستايل الطباعة ميأثرش على شاشة اللوحة)
