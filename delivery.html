@@ -165,11 +165,29 @@ function toast(msg) {
 function statusRank(o) { const k = STATUS_RANK[String((o && o.status) || "")]; return k == null ? 9 : k; }
 
 /* ================== الدخول ================== */
-async function authSignIn(code) {
+let courierEmail = "";
+async function sha256Hex(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// فهرس المناديب بيتقرأ من مسار مفتوح (/offers/_settings/couriers) مفتاحه بصمة الكود،
+// عشان اللوحة تقدر تدير المناديب من غير ما تقرا /couriers.
+async function courierRegistryEntry(code) {
+  try {
+    const hash = await sha256Hex(code);
+    const res = await fetch(DB_URL + "/offers/_settings/couriers/" + hash + ".json");
+    if (!res.ok) return null;
+    const d = await res.json().catch(() => null);
+    return (d && typeof d === "object") ? d : null;
+  } catch (e) { return null; }
+}
+async function authSignIn(code, email) {
+  if (email) courierEmail = String(email);
   const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(API_KEY), {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: code + "@" + COURIER_DOMAIN, password: code, returnSecureToken: true })
+    body: JSON.stringify({ email: (email || courierEmail || (code + "@" + COURIER_DOMAIN)), password: code, returnSecureToken: true })
   });
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.idToken) throw new Error("الكود غلط. اتأكد منه أو كلم المحل.");
   AUTH_TOKEN = data.idToken;
@@ -179,13 +197,13 @@ async function authSignIn(code) {
 }
 
 async function refreshAuth() {
-  if (!REFRESH_TOKEN) { await authSignIn(courierCode); return; }
+  if (!REFRESH_TOKEN) { await authSignIn(courierCode, courierEmail); return; }
   const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(API_KEY), {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(REFRESH_TOKEN)
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.id_token) { await authSignIn(courierCode); return; }
+  if (!res.ok || !data.id_token) { await authSignIn(courierCode, courierEmail); return; }
   AUTH_TOKEN = data.id_token;
   REFRESH_TOKEN = data.refresh_token || REFRESH_TOKEN;
   AUTH_EXPIRES = Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000;
@@ -356,7 +374,9 @@ $("pinForm").addEventListener("submit", async (e) => {
   busy = true; $("pinBtn").disabled = true; $("pinBtn").textContent = "جاري التحقق…";
   try {
     courierCode = code;
-    await authSignIn(code);
+    const reg = await courierRegistryEntry(code);
+    if (reg && reg.active !== true) throw new Error("الكود موقوف. كلّم المحل.");
+    await authSignIn(code, reg && reg.email ? String(reg.email) : "");
     await loadProfile();
     await loadOrders();
     showList();
