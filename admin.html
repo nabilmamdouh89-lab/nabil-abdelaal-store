@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2447%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%23d4a73a%27 font-family=%27Arial%27%3EN%3C/text%3E%3C/svg%3E" />
-<meta name="theme-color" content="#0b2447" />
+<meta name="theme-color" content="#0d4a41" />
 <title>لوحة إدارة محلات نبيل عبد العال</title>
 <style>
   :root {
-    --bg: #f4f6f9;
+    --bg: #f5f2ec;
     --card: #ffffff;
-    --text: #111827;
-    --muted: #6b7280;
-    --primary: #0f172a;
-    --accent: #2563eb;
+    --text: #1a2320;
+    --muted: #6d7a75;
+    --primary: #0d4a41;
+    --accent: #12766a;
     --danger: #dc2626;
     --ok: #16a34a;
     --warn: #d97706;
@@ -43,7 +43,7 @@
   .item-card.unavailable { background: #fef2f2; border-color: #fecaca; opacity: 0.92; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-  .ao-card { background:#fff; border:1px solid var(--border); border-right:5px solid #2563eb; border-radius:14px; padding:12px; margin-top:10px; display:grid; gap:8px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+  .ao-card { background:#fff; border:1px solid var(--border); border-right:5px solid #12766a; border-radius:14px; padding:12px; margin-top:10px; display:grid; gap:8px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
   /* قسم الطلبات المسلّمة: مطوي تحت الطلبات الشغالة */
   .deliv-box { margin-top:16px; border:1px solid var(--border); border-radius:14px; background:#fff; padding:0 12px 12px; box-shadow:0 2px 8px rgba(15,23,42,.05); }
   .deliv-box > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 2px; font-weight:900; font-size:14px; color:var(--navy); }
@@ -56,7 +56,7 @@
   .ord-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:0 0 12px; }
   .ord-tab { display:grid; gap:3px; justify-items:center; align-content:center; min-height:56px; padding:7px 6px; border:1.5px solid var(--border); border-radius:12px; background:#fff; color:var(--navy); font-family:inherit; font-size:12.5px; font-weight:900; line-height:1.2; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .ord-tab .ord-tab-nums { font-size:11px; font-weight:800; color:var(--muted); }
-  .ord-tab.cur { background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 2px 10px rgba(11,36,71,.18); }
+  .ord-tab.cur { background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 2px 10px rgba(13,74,65,.18); }
   .ord-tab.cur .ord-tab-nums { color:#e8eefb; }
   /* مجموعات الأيام جوه تاب «تم التسليم» و«الطلبات المحذوفة» */
   .day-groups { display:grid; gap:10px; }
@@ -67,7 +67,7 @@
   .day-group[open] > summary .day-title::before { content:"▾ "; }
   .day-nums { font-weight:800; font-size:12px; color:var(--muted); white-space:nowrap; }
   .day-group .grid-2 { margin-top:0; }
-  .day-sum{background:#eef3ff;border:1px solid #c7d7f5;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:var(--navy2);margin-bottom:10px;line-height:1.6}
+  .day-sum{background:#e9f4f1;border:1px solid #c2dcd6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:var(--navy2);margin-bottom:10px;line-height:1.6}
   .day-sum b{color:var(--navy)}
   .rdy{font-size:11px;font-weight:900;border-radius:999px;padding:4px 10px;border:1px solid transparent;white-space:nowrap}
   .rdy-on{background:#dcfce7;color:#166534;border-color:#86efac}
@@ -130,7 +130,7 @@
   .ao-addform { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
   .ao-addform input { padding: 7px 8px; font-size: 13px; }
   .ao-addform .ao-in-name { grid-column: 1 / -1; }
-  .ao-kgtoggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #19376d; background: #eef3ff; border: 1px solid #c7d7f5; border-radius: 9px; padding: 6px 8px; }
+  .ao-kgtoggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #12766a; background: #e9f4f1; border: 1px solid #c2dcd6; border-radius: 9px; padding: 6px 8px; }
   .ao-kgtoggle input { width: 16px; height: 16px; }
   .ao-kgbox { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .ao-kgbox select { grid-column: 1 / -1; padding: 7px 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 9px; background: #fff; font-family: inherit; min-width: 0; }
@@ -145,13 +145,13 @@
   .ao-editform .ao-addmsg { grid-column: 1 / -1; }
   .ao-editbtn { white-space: nowrap; }
   .ao-addwarn { font-size: 12px; color: #92400e; background: #fff7e6; border: 1px solid #f5d9a8; border-radius: 8px; padding: 6px 8px; margin-top: 8px; line-height: 1.5; }
-  .ao-man-tag { display:inline-block; background:#eef3ff; color:#19376d; border:1px solid #c7d7f5; border-radius:999px; font-size:11px; font-weight:700; padding:1px 8px; }
+  .ao-man-tag { display:inline-block; background:#e9f4f1; color:#12766a; border:1px solid #c2dcd6; border-radius:999px; font-size:11px; font-weight:700; padding:1px 8px; }
   .ao-delman { padding: 3px 8px; font-size: 12px; margin-inline-start: 6px; }
   .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eff6ff; color: var(--accent); }
   .badge-unavail { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
   .badge-avail { background: #dcfce7; color: #166534; }
   .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); }
-  #productFormWrap.inline-edit { border: 2px solid var(--accent); border-radius: 12px; padding: 10px; background: #f8faff; margin: 10px 0; }
+  #productFormWrap.inline-edit { border: 2px solid var(--accent); border-radius: 12px; padding: 10px; background: #f8faf7; margin: 10px 0; }
   #productFormWrap.inline-edit h2 { color: var(--accent); }
   .ring-indicator {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
@@ -169,25 +169,25 @@
 
 /* ===== تصميم لوحة الإدارة الجديد — كحلي وذهبي ===== */
 :root{
-  --bg:#eef3f9; --card:#ffffff; --text:#10203a; --muted:#6b7c93;
-  --primary:#0b2447; --accent:#19376d; --danger:#d64545; --ok:#0f9d58; --warn:#c47f0a;
-  --border:#e3eaf3;
-  --gold:#d4a73a; --gold-bright:#f0c75e; --gold-soft:#fdf7e7; --navy-deep:#071a35;
-  --shadow:0 10px 26px rgba(11,36,71,.10); --shadow-sm:0 4px 12px rgba(11,36,71,.07);
+  --bg:#f5f2ec; --card:#ffffff; --text:#1a2320; --muted:#6d7a75;
+  --primary:#0d4a41; --accent:#12766a; --danger:#cf4444; --ok:#128a4b; --warn:#b3701a;
+  --border:#e6e2d8;
+  --gold:#c08a34; --gold-bright:#e9c67e; --gold-soft:#fbf4e6; --navy-deep:#0a3833;
+  --shadow:0 10px 26px rgba(13,74,65,.10); --shadow-sm:0 4px 12px rgba(13,74,65,.07);
 }
-body{background:var(--bg);padding-bottom:96px;color:var(--text)}
+body{background:var(--bg);padding-bottom:152px;color:var(--text)}
 .container{max-width:1040px;padding:12px 14px}
 
 /* ---------- الهيدر ---------- */
-header{background:linear-gradient(160deg,var(--navy-deep) 0%,var(--primary) 62%,var(--accent) 100%);
+header{background:linear-gradient(155deg,var(--navy-deep) 0%,var(--primary) 55%,var(--accent) 100%);
   padding:12px 14px 0;border-bottom-left-radius:24px;border-bottom-right-radius:24px;
-  box-shadow:0 8px 18px rgba(7,26,53,.18);display:block;position:relative}
+  box-shadow:0 8px 18px rgba(10,56,51,.18);display:block;position:relative}
 header::after{content:"";position:absolute;inset:auto 16px 0 16px;height:2px;
   background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
 header h1{display:none}
 .ab-top{display:flex;align-items:center;gap:10px}
 .ab-logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.07);padding:4px;box-sizing:border-box;
-  border:1px solid rgba(212,167,58,.55);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  border:1px solid rgba(192,138,52,.55);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .ab-logo svg{width:100%;height:100%;display:block}
 .ab-title{flex:1;min-width:0;color:#fff}
 .ab-title b{display:block;font-size:15.5px;line-height:1.25}
@@ -208,8 +208,8 @@ header h1{display:none}
 
 /* ---------- الشريط السفلي ---------- */
 .tabs{position:fixed;inset:auto 0 0 0;z-index:60;margin:0;display:grid;
-  grid-template-columns:repeat(7,1fr);gap:0;background:#fff;border-top:1px solid var(--border);
-  box-shadow:0 -8px 24px rgba(11,36,71,.10);border-top-left-radius:20px;border-top-right-radius:20px;
+  grid-template-columns:repeat(5,1fr);gap:2px 0;background:#fff;border-top:1px solid var(--border);
+  box-shadow:0 -8px 24px rgba(13,74,65,.10);border-top-left-radius:20px;border-top-right-radius:20px;
   padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 .tab-btn{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;
   background:transparent !important;border:0 !important;color:#93a3b8 !important;
@@ -233,9 +233,9 @@ button{border-radius:11px;font-weight:800;font-family:inherit}
 .del-armed{background:#a32020 !important;color:#fff !important;border-color:#7f1d1d !important;font-weight:900}
 .del-confirm-note{margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff1f1;border:1px solid #f3cccc;color:#a32020;font-size:12px;font-weight:800;line-height:1.5}
 .btn-outline{background:#fff;color:var(--accent);border:1px solid var(--border)}
-input,select,textarea{border-radius:11px;border:1px solid var(--border);background:#fbfdff;font-size:13px;padding:9px 11px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(25,55,109,.10)}
-.badge{background:#eef4ff;color:var(--accent);border:1px solid #d3e0f7;border-radius:999px;
+input,select,textarea{border-radius:11px;border:1px solid var(--border);background:#fdfcf9;font-size:13px;padding:9px 11px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,74,65,.14)}
+.badge{background:#ecf5f2;color:var(--accent);border:1px solid #cbe2dc;border-radius:999px;
   font-size:10.5px;font-weight:900;padding:3px 9px}
 .badge-avail{background:#e6f7ee;color:#0b7a45;border-color:#b7e6cc}
 .badge-unavail{background:#fdf3dc;color:#8a5a06;border-color:#f2d79a}
@@ -247,24 +247,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:0;width:3px;background:var(--gold);opacity:.85}
 .ao-card.st-cancel::before{background:var(--danger);opacity:.6}
 .ao-card.st-done::before{background:var(--ok);opacity:.6}
-.ao-card.st-del::before{background:#1d4ed8;opacity:.6}
+.ao-card.st-del::before{background:#12766a;opacity:.6}
 .ao-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .ao-code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-size:11px;font-weight:800;
-  color:var(--accent);background:#eef4ff;border:1px solid #d3e0f7;border-radius:8px;padding:3px 7px}
+  color:var(--accent);background:#ecf5f2;border:1px solid #cbe2dc;border-radius:8px;padding:3px 7px}
 .ao-head .badge{margin-inline-start:auto}
 .ao-cust{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .ao-cust strong{font-size:13.5px;color:var(--text)}
 .ao-line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;
-  padding:7px 2px;border-bottom:1px solid #eef2f8}
+  padding:7px 2px;border-bottom:1px solid #eef1ec}
 .ao-line:last-of-type{border-bottom:0}
 .ao-line > span:last-child{display:flex;align-items:center;gap:6px}
 .ao-line b{font-size:12.5px;color:var(--text)}
 .ao-line button{padding:4px 8px !important;font-size:10.5px !important;border-radius:8px !important}
 .ao-editbtn{color:#8a5a06 !important;border-color:#f0dcae !important;background:var(--gold-soft) !important}
-.ao-man-tag{background:#eef4ff;color:var(--accent);border:1px solid #d3e0f7;border-radius:999px;
+.ao-man-tag{background:#ecf5f2;color:var(--accent);border:1px solid #cbe2dc;border-radius:999px;
   font-size:10px;font-weight:800;padding:1px 7px}
 .ao-total{display:flex;align-items:center;justify-content:space-between;margin:9px 2px 8px;
-  padding-top:8px;border-top:1px dashed #e6edf6}
+  padding-top:8px;border-top:1px dashed #e8ece7}
 .ao-total span{font-size:11.5px;color:var(--muted);font-weight:800}
 .ao-total span:last-child{font-size:18px;color:var(--primary);font-weight:900}
 .ao-pay{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 9px}
@@ -280,7 +280,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   padding:9px 4px !important;font-size:11px !important;color:var(--muted) !important;box-shadow:none !important}
 .ao-stbtns button.cur{background:var(--primary) !important;color:#fff !important}
 .ao-stbtns button.cur.btn-ok{background:var(--ok) !important}
-.ao-stbtns button.cur.btn-accent{background:#1d4ed8 !important}
+.ao-stbtns button.cur.btn-accent{background:#12766a !important}
 .ao-card > .row{display:flex;gap:8px;margin-top:2px}
 .ao-card > .row button{flex:1;padding:9px !important;font-size:11.5px !important;border-radius:11px !important}
 .ao-card > .row [data-print]{background:var(--gold-soft) !important;color:#8a5a06 !important;border:1px solid #f0dcae !important}
@@ -292,7 +292,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 /* ---------- المنتجات ---------- */
 .item-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:10px;
   box-shadow:var(--shadow-sm);margin-bottom:9px;display:grid;gap:6px}
-.item-card.unavailable{background:#fbfdff;border-color:#e8eef7}
+.item-card.unavailable{background:#fdfcf9;border-color:#e8eef7}
 .item-card strong{font-size:12.5px}
 .item-card .badge{font-size:10px}
 #adminProductsList{gap:10px}
@@ -354,8 +354,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card .ao-addwarn{overflow-wrap:anywhere}
 
 /* --- تقسيم أوضح داخل تبويب المنتجات --- */
-#productFormWrap{background:#fbfdff;border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:14px}
-#productsTab > div[style*="dashed"]{background:#f4f8ff !important;border-color:#c7d7f5 !important;border-radius:14px !important}
+#productFormWrap{background:#fdfcf9;border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:14px}
+#productsTab > div[style*="dashed"]{background:#f4f8ff !important;border-color:#c2dcd6 !important;border-radius:14px !important}
 #productsTab hr{display:none}
 #productsTab h3{font-size:14px;color:var(--primary);margin-top:4px !important}
 .p-tools{min-width:0}
@@ -364,6 +364,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .p-chips::-webkit-scrollbar{display:none}
 #adminProdChips{margin:0 !important;padding:0 !important;flex-wrap:wrap;overflow:visible}
 
+
+/* ===== لمسات التصميم الجديد (ألوان، أحجام، مسافات) ===== */
+.stat b{font-size:19px;letter-spacing:.3px}
+.stat span{font-size:11px}
+.panel h2{font-weight:900;letter-spacing:.2px}
+.tab-btn.active .t-ic{background:linear-gradient(135deg,var(--gold-bright),var(--gold))}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--primary));box-shadow:0 3px 10px rgba(13,74,65,.22)}
+.ao-total span:last-child{letter-spacing:.2px}
+input,select,textarea{background:#fdfcf9}
+.ao-code{letter-spacing:.3px}
+.header-tools button{background:rgba(255,255,255,.10) !important;color:#fff !important;border-color:rgba(255,255,255,.22) !important}
+.header-tools .btn-warn{background:rgba(233,198,126,.18) !important;color:#f3dca8 !important;border-color:rgba(233,198,126,.45) !important}
 </style>
 <link rel="manifest" href="./admin-manifest.json" />
 <link rel="apple-touch-icon" href="./admin-192.png" />
@@ -451,8 +463,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 
     <!-- تبويب المنتجات -->
     <section id="productsTab" class="panel" style="display:none;">
-      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
-        <strong style="color:#19376d;">الحد الأدنى لقيمة الفاتورة</strong>
+      <div style="border:1px dashed #12766a;border-radius:10px;padding:10px;background:#e9f4f1;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#12766a;">الحد الأدنى لقيمة الفاتورة</strong>
         <div class="row">
           <input id="minOrderInput" type="number" min="0" step="1" placeholder="بالجنيه، 0 أو فاضي = بدون حد" style="flex:1;min-width:160px;" />
           <button type="button" id="saveMinOrderBtn" class="btn-accent">حفظ الحد الأدنى</button>
@@ -468,8 +480,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <h2 style="margin-top:0;font-size:17px;">إضافة / تعديل منتج</h2>
       <form id="productForm" style="display:grid;gap:10px;margin-bottom:16px;">
         <input id="prodId" type="hidden" />
-        <div id="bcBox" style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;">
-          <strong style="color:#19376d;font-size:13px;">إضافة بالباركود (اختياري): صوّر باركود المنتج والاسم والصورة يتملوا لوحدهم</strong>
+        <div id="bcBox" style="border:1px dashed #12766a;border-radius:10px;padding:10px;background:#e9f4f1;display:grid;gap:8px;">
+          <strong style="color:#12766a;font-size:13px;">إضافة بالباركود (اختياري): صوّر باركود المنتج والاسم والصورة يتملوا لوحدهم</strong>
           <div class="row">
             <button type="button" id="bcScanBtn" class="btn-accent" style="padding:8px 12px;font-size:13px;">📷 مسح الباركود</button>
             <input id="bcInput" type="text" inputmode="numeric" maxlength="14" placeholder="أو اكتب رقم الباركود" style="flex:1;min-width:140px;" />
@@ -483,7 +495,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         <label for="prodOfferPrice" style="font-size:12.5px;font-weight:800;color:#dc2626;margin-bottom:-6px;">سعر العرض الخاص (اختياري — ولو كتبته لوحده من غير السعر الأصلي، هو اللي هيبقى سعر المنتج)</label>
         <input id="prodOfferPrice" type="number" step="0.5" min="0" placeholder="السعر الجديد وقت العرض، مثال 100 بدل 200" />
         <select id="prodCategory"></select>
-        <div id="prodKgWrap" style="display:none;border:1px dashed var(--accent);border-radius:12px;padding:10px;background:#f8faff;">
+        <div id="prodKgWrap" style="display:none;border:1px dashed var(--accent);border-radius:12px;padding:10px;background:#f8faf7;">
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;cursor:pointer;">
             <input id="prodKg" type="checkbox" style="width:auto;" />
             بيتباع بالكيلو (ربع / نص / كيلو)
@@ -574,8 +586,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <form id="offerForm" class="row" style="margin-bottom:12px;">
         <input id="offerTitle" type="text" placeholder="عنوان العرض (مثال: عرض زيت 5 لتر)" style="flex:2;min-width:200px;" required />
         <input id="offerPrice" type="text" placeholder="نص السعر أو الخصم للشريط (اختياري)" style="flex:1;min-width:140px;" />
-        <div style="flex-basis:100%;border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;">
-          <strong style="color:#19376d;">باكدج بسعر عرض (اختياري): منتجات + سعر إجمالي تحدده أنت</strong>
+        <div style="flex-basis:100%;border:1px dashed #12766a;border-radius:10px;padding:10px;background:#e9f4f1;display:grid;gap:8px;">
+          <strong style="color:#12766a;">باكدج بسعر عرض (اختياري): منتجات + سعر إجمالي تحدده أنت</strong>
           <div id="bundleRows" style="display:grid;gap:6px;"></div>
           <button type="button" id="addBundleRow" class="btn-outline" style="width:auto;">+ أضف منتج للباكدج</button>
           <input id="bundlePrice" type="number" min="1" step="0.01" placeholder="سعر الباكدج الإجمالي بالجنيه" />
@@ -598,8 +610,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     <!-- تبويب الحظر -->
     <section id="blockedTab" class="panel" style="display:none;">
       <h2 style="margin-top:0;font-size:17px;">حظر أرقام العملاء</h2>
-      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
-        <strong style="color:#19376d;font-size:13px;">أي عميل برقمه هنا مش هيقدر يكمّل طلب من الموقع، وهتظهرله رسالة محترمة من غير ما نقول إنه محظور.</strong>
+      <div style="border:1px dashed #12766a;border-radius:10px;padding:10px;background:#e9f4f1;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#12766a;font-size:13px;">أي عميل برقمه هنا مش هيقدر يكمّل طلب من الموقع، وهتظهرله رسالة محترمة من غير ما نقول إنه محظور.</strong>
         <div class="row">
           <input id="blockPhoneInput" type="tel" inputmode="numeric" maxlength="15" placeholder="رقم الموبايل 01xxxxxxxxx" style="flex:1;min-width:160px;" />
           <input id="blockNameInput" type="text" maxlength="60" placeholder="الاسم (اختياري)" style="flex:1;min-width:140px;" />
@@ -616,8 +628,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     <!-- تبويب المناديب: إضافة/إيقاف من غير فايربيز كونسول -->
     <section id="couriersTab" class="panel" style="display:none;">
       <h2 style="margin-top:0;font-size:17px;">المناديب</h2>
-      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
-        <strong style="color:#19376d;font-size:13px;">ضيف المندوب باسمه وكود من ٦ أرقام على الأقل. الكود ده هو اللي بيدخل بيه صفحة المناديب، ومحدش بيشوفه غيرك.</strong>
+      <div style="border:1px dashed #12766a;border-radius:10px;padding:10px;background:#e9f4f1;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#12766a;font-size:13px;">ضيف المندوب باسمه وكود من ٦ أرقام على الأقل. الكود ده هو اللي بيدخل بيه صفحة المناديب، ومحدش بيشوفه غيرك.</strong>
         <div class="row">
           <input id="courierNameInput" type="text" maxlength="40" placeholder="اسم المندوب" style="flex:1;min-width:140px;" />
           <input id="courierCodeInput" type="tel" inputmode="numeric" maxlength="12" placeholder="كود الدخول (٦ أرقام أو أكتر)" style="flex:1;min-width:170px;" />
@@ -2337,7 +2349,7 @@ function orderContactHtml(o, oid) {
   const total = orderTotal(o);
   const msg = `أهلاً يا فندم، بخصوص طلبك رقم ${oid} من محلات نبيل عبد العال، الإجمالي ${total} جنيه.`;
   const btn = "padding:8px 14px;font-size:13px;font-weight:800;text-decoration:none;display:inline-block;border-radius:10px;";
-  const telStyle = btn + "background:#0b2447;color:#ffffff;border:1px solid #0b2447;";
+  const telStyle = btn + "background:#0d4a41;color:#ffffff;border:1px solid #0d4a41;";
   const waStyle = btn + "background:#25d366;color:#062b14;border:1px solid #1ea952;";
   return `<div class="row" style="gap:8px;margin:8px 0 2px;flex-wrap:wrap;">`
     + `<a style="${telStyle}" href="tel:${escapeHtml(digits)}">اتصال</a>`
@@ -3040,7 +3052,7 @@ function renderOffersAdmin() {
       ${o.image ? `<img src="${escapeHtml(o.image)}" alt="" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;" />` : ""}
       <strong>${escapeHtml(o.title)}</strong>
       ${o.price ? `<div style="color:var(--accent);font-weight:700;">${escapeHtml(o.price)}</div>` : ""}
-      ${b ? `<div style="font-size:12px;color:var(--muted);">${o.maxPerCustomer ? "أقصى عدد في الطلب: " + escapeHtml(o.maxPerCustomer) : "بدون حد أقصى في الطلب"}</div><div style="color:#19376d;font-weight:800;">باكدج: ${escapeHtml(b.price)} جنيه</div><div style="font-size:13px;color:var(--muted);">${items}</div>${o.active === false ? `<div style="color:#b91c1c;font-size:12px;">العرض موقوف ومش ظاهر للعملاء</div>` : ""}` : ""}
+      ${b ? `<div style="font-size:12px;color:var(--muted);">${o.maxPerCustomer ? "أقصى عدد في الطلب: " + escapeHtml(o.maxPerCustomer) : "بدون حد أقصى في الطلب"}</div><div style="color:#12766a;font-weight:800;">باكدج: ${escapeHtml(b.price)} جنيه</div><div style="font-size:13px;color:var(--muted);">${items}</div>${o.active === false ? `<div style="color:#b91c1c;font-size:12px;">العرض موقوف ومش ظاهر للعملاء</div>` : ""}` : ""}
       <div class="row">
         ${b ? `<button type="button" class="btn-outline" data-off-max="${escapeHtml(o._key)}" style="padding:6px 10px;font-size:12px;">الحد الأقصى في الطلب</button>
         <button type="button" class="btn-outline" data-off-price="${escapeHtml(o._key)}" style="padding:6px 10px;font-size:12px;">تعديل سعر الباكدج</button>
