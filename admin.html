@@ -3674,9 +3674,11 @@ function renderHisab() {
   const blank = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: 0, items: {} });
   const days = {};        // يوم => {frozen, other, orders}
   const range = { frozen: blank(), other: blank() };
-  let cancelled = 0, dayCount = 0;
+  let cancelled = 0, dayCount = 0, rangeOrders = 0;
+  const seen = { frozen: false, other: false };
   const add = (bucket, side, name, qty, kg, sum) => {
     const s = bucket[side];
+    if (bucket === range) seen[side] = true;
     s.sum += sum; s.lines += 1; s.qty += qty; s.kg += kg;
     if (!s.items[name]) s.items[name] = { name, sum: 0, qty: 0, kg: 0 };
     s.items[name].sum += sum; s.items[name].qty += qty; s.items[name].kg += kg;
@@ -3690,7 +3692,8 @@ function renderHisab() {
     if (!days[day]) { days[day] = { frozen: blank(), other: blank(), orders: 0 }; dayCount++; }
     const D = days[day];
     D.orders += 1;
-    range.frozen.orders += 1; range.other.orders += 1;
+    rangeOrders += 1;
+    seen.frozen = false; seen.other = false;
     orderItemsList(o).forEach(i => {
       if (lineIsUnavail(o, "i", i)) return;
       const q = Number(i.qty) || 0;
@@ -3710,6 +3713,8 @@ function renderHisab() {
       add(D, side, nm, q, 0, sum);
       add(range, side, nm, q, 0, sum);
     });
+    if (seen.frozen) range.frozen.orders += 1;
+    if (seen.other) range.other.orders += 1;
   });
   const total = range.frozen.sum + range.other.sum;
   const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("ar-EG");
@@ -3751,7 +3756,7 @@ function renderHisab() {
     html += '<div><div class="hs-bar"><i class="b-frozen" style="width:' + pF + '%"></i><i class="b-other" style="width:' + (100 - pF) + '%"></i></div>'
       + '<div class="hs-leg"><span>المجمدات ' + fmt(pF) + '%</span><span>باقي الأصناف ' + fmt(pO) + '%</span></div></div>';
     html += '<div class="hs-card total"><div class="hs-ttl">إجمالي الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
-      + '<div class="hs-meta">' + fmt(dayCount) + ' يوم فيه مبيعات · ' + fmt(dayCount - cancelled) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : '') + '</div></div>';
+      + '<div class="hs-meta">' + fmt(dayCount) + ' يوم فيه مبيعات · ' + fmt(rangeOrders) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : '') + '</div></div>';
     html += '<div class="hs-sub">كل يوم لوحده</div><div class="hs-days">' + dayRows + '</div>';
     html += '<details class="hs-more"><summary>أكتر الأصناف مبيعاً في الفترة</summary>'
       + '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen')
