@@ -421,6 +421,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="offersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span><span>العروض</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="blockedTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>الحظر</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="visitsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>الزوار</button>
     </div>
 
@@ -585,6 +586,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     <section id="supportTab" class="panel" style="display:none;">
       <h2 style="margin-top:0;font-size:17px;">الشكاوى والاستفسارات</h2>
       <div id="supportList" class="grid-2"></div>
+    </section>
+
+    <!-- تبويب الحظر -->
+    <section id="blockedTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">حظر أرقام العملاء</h2>
+      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#19376d;font-size:13px;">أي عميل برقمه هنا مش هيقدر يكمّل طلب من الموقع، وهتظهرله رسالة محترمة من غير ما نقول إنه محظور.</strong>
+        <div class="row">
+          <input id="blockPhoneInput" type="tel" inputmode="numeric" maxlength="15" placeholder="رقم الموبايل 01xxxxxxxxx" style="flex:1;min-width:160px;" />
+          <input id="blockNameInput" type="text" maxlength="60" placeholder="الاسم (اختياري)" style="flex:1;min-width:140px;" />
+          <button type="button" id="blockPhoneBtn" class="btn-danger">احظر الرقم</button>
+        </div>
+        <div id="blockStatus" class="status-msg"></div>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:15px;">الأرقام المحظورة</h2>
+      <div id="blockedList" class="grid-2"></div>
+      <div class="hint" style="font-size:12px;color:var(--muted);margin-top:10px;">الرقم بيتخزن مقنّع (010***800) مع بصمته، عشان قايمة الحظر بتتقرأ من المتجر ومينفعش تبقى أرقام العملاء مكشوفة.</div>
     </section>
 
     <!-- تبويب الزوار -->
@@ -1269,6 +1287,82 @@ async function deleteJson(path) {
   bumpCatalogVersion(path);
 }
 
+// ===== حظر أرقام العملاء =====
+// القايمة في /offers/_settings/blocked، والمتجر بيقراها عشان يمنع الطلب.
+// بنخزن بصمة الرقم (SHA-256) + الرقم مقنّع، مش الرقم كامل.
+const BLOCKED_PATH = "/offers/_settings/blocked";
+function blockPhoneKey(v) {
+  return String(v || "")
+    .replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[^\d]/g, "")
+    .replace(/^0020/, "0")
+    .replace(/^20/, "0");
+}
+async function blockHash(phone) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phone));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function maskBlockPhone(p) { return String(p).length >= 8 ? p.slice(0, 3) + "***" + p.slice(-3) : p; }
+function fmtBlockDate(t) {
+  const d = new Date(Number(t) || 0);
+  if (isNaN(d.getTime()) || !Number(t)) return "";
+  try { return d.toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return d.toISOString().slice(0, 16).replace("T", " "); }
+}
+async function loadBlockedAdmin() {
+  const list = document.getElementById("blockedList");
+  if (!list) return;
+  list.innerHTML = '<div class="hint">جاري التحميل...</div>';
+  try {
+    const map = await fetchJson(BLOCKED_PATH + ".json");
+    const entries = Object.entries(map && typeof map === "object" ? map : {});
+    if (!entries.length) { list.innerHTML = '<div class="hint">مفيش أرقام محظورة دلوقتي.</div>'; return; }
+    entries.sort((a, b) => Number((b[1] && b[1].t) || 0) - Number((a[1] && a[1].t) || 0));
+    list.innerHTML = entries.map(([hash, v]) => `
+      <div class="stat" style="display:grid;gap:6px;text-align:right;">
+        <strong>${escapeHtml((v && v.nm) || "بدون اسم")}</strong>
+        <div style="font-size:15px;">${escapeHtml((v && v.n) || "")}</div>
+        <div style="font-size:12px;color:var(--muted);">اتحظر: ${escapeHtml(fmtBlockDate(v && v.t))}</div>
+        <button type="button" class="btn-outline" style="padding:6px 10px;font-size:12px;" data-unblock="${escapeHtml(hash)}">فك الحظر</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-unblock]").forEach(b => b.addEventListener("click", () => unblockPhone(b.getAttribute("data-unblock"))));
+  } catch (e) {
+    list.innerHTML = '<div class="status-msg" style="color:var(--danger);">تعذّرت قراءة قايمة الحظر. جرّب تحديث الصفحة.</div>';
+  }
+}
+async function addBlockedPhone() {
+  const st = document.getElementById("blockStatus");
+  const phone = blockPhoneKey(document.getElementById("blockPhoneInput").value);
+  const nm = document.getElementById("blockNameInput").value.trim().slice(0, 60);
+  if (!/^01\d{9}$/.test(phone)) {
+    st.style.color = "var(--danger)"; st.textContent = "اكتب رقم موبايل صح: 11 رقم ويبدأ بـ 01."; return;
+  }
+  st.style.color = ""; st.textContent = "جاري الحظر...";
+  try {
+    const hash = await blockHash(phone);
+    await putJson(`${BLOCKED_PATH}/${hash}.json`, { n: maskBlockPhone(phone), nm, t: Date.now() });
+    st.style.color = "var(--ok)";
+    st.textContent = `تم حظر ${phone}. أي طلب جديد بالرقم ده من الموقع مش هيتسجل.`;
+    document.getElementById("blockPhoneInput").value = "";
+    document.getElementById("blockNameInput").value = "";
+    loadBlockedAdmin();
+  } catch (e) {
+    st.style.color = "var(--danger)"; st.textContent = "تعذّر الحظر. جرّب تاني.";
+  }
+}
+async function unblockPhone(hash) {
+  const st = document.getElementById("blockStatus");
+  if (!hash) return;
+  st.style.color = ""; st.textContent = "جاري فك الحظر...";
+  try {
+    await deleteJson(`${BLOCKED_PATH}/${encodeURIComponent(hash)}.json`);
+    st.style.color = "var(--ok)"; st.textContent = "تم فك الحظر.";
+    loadBlockedAdmin();
+  } catch (e) {
+    st.style.color = "var(--danger)"; st.textContent = "تعذّر فك الحظر. جرّب تاني.";
+  }
+}
+document.getElementById("blockPhoneBtn").addEventListener("click", addBlockedPhone);
+
 function showAdminApp() {
   try {
     const saved = localStorage.getItem("nabil_admin_sound");
@@ -1366,10 +1460,11 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "visitsTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "visitsTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
+    if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
   });
 });
 

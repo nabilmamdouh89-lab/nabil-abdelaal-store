@@ -1273,6 +1273,35 @@ async function fetchJson(path) {
   return JSON.parse(text);
 }
 
+// ===== حظر أرقام عملاء =====
+// القايمة في /offers/_settings/blocked (المسار ده مقروء للمتجر عشان يعرف يمنع الطلب).
+// عشان كده بنخزن بصمة الرقم (SHA-256) مش الرقم نفسه.
+const BLOCKED_LIST_PATH = "/offers/_settings/blocked.json";
+let blockedListCache = { at: 0, map: null };
+function blockPhoneKey(v) {
+  return String(v || "")
+    .replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[^\d]/g, "")
+    .replace(/^0020/, "0")
+    .replace(/^20/, "0");
+}
+async function blockPhoneHash(phone) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phone));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function isPhoneBlocked(phone) {
+  const key = await blockPhoneHash(blockPhoneKey(phone));
+  try {
+    if (!blockedListCache.map || Date.now() - blockedListCache.at > 60000) {
+      const m = await fetchJson(BLOCKED_LIST_PATH);
+      blockedListCache = { at: Date.now(), map: (m && typeof m === "object") ? m : {} };
+    }
+    return !!blockedListCache.map[key];
+  } catch (e) {
+    return false; // لو القايمة مش مقروءة، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
+  }
+}
+
 function formatOfferPrice(v) {
   const t = String(v || "").trim();
   if (!t) return "";
@@ -1885,6 +1914,13 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     return;
   }
   phoneEl.value = phoneRaw;
+
+  // أرقام محظورة: الطلب ما يتسجلش، والرسالة محايدة من غير ما نقول إنه محظور.
+  if (await isPhoneBlocked(phoneRaw)) {
+    statusEl.style.color = "var(--danger)";
+    statusEl.textContent = "مش قادرين نستقبل الطلب دلوقتي. كلّمنا على 01288268789 ونشوف معاك.";
+    return;
+  }
 
   const submitBtn = e.submitter || document.querySelector("#orderForm button[type=submit]");
   if (submitBtn) submitBtn.disabled = true;
