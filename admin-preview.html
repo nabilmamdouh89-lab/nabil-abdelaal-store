@@ -2345,7 +2345,12 @@ function renderOrdersAdmin() {
   el.querySelectorAll(".ao-editform").forEach(form => {
     // الوزن بيحسب السعر لوحده من سعر الكيلو، وبعد كده تقدر تعدّل السعر بإيدك
     const wInput = form.querySelector(".ao-in-kgweight");
+    const priceInp = form.querySelector(".ao-in-price");
+    let editPriceTouched = false;
+    if (priceInp) priceInp.addEventListener("input", () => { editPriceTouched = true; });
     if (wInput) wInput.addEventListener("input", () => {
+      // الوزن بيقترح سعر من سعر الكيلو، بس لو هو كتب سعر بإيده السعر بتاعه هو اللي بيفضل
+      if (editPriceTouched) return;
       const key = form.getAttribute("data-editform") || "";
       const sep = key.indexOf("|");
       const oid = key.slice(0, sep), lid = key.slice(sep + 1);
@@ -2353,8 +2358,7 @@ function renderOrdersAdmin() {
       const line = target ? orderItemsList(target).find(i => String(i.id) === lid) : null;
       const kilo = kgLineKiloPrice(line);
       const w = Number(wInput.value);
-      const priceEl = form.querySelector(".ao-in-price");
-      if (kilo > 0 && w > 0 && priceEl) priceEl.value = String(kgRound2(kilo * w));
+      if (kilo > 0 && w > 0 && priceInp) priceInp.value = String(kgRound2(kilo * w));
     });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2448,26 +2452,31 @@ function renderOrdersAdmin() {
     const priceEl = form.querySelector(".ao-in-price");
     const qtyEl = form.querySelector(".ao-in-qty");
     const selectedKg = () => (adminState.products || []).find(p => String(p.id) === String(kgProdEl && kgProdEl.value)) || null;
+    // السعر بتاعه هو: بنحسب سعر الكيلو × الوزن كاقتراح بس، وأول ما يكتب في خانة السعر بنبطّل الاقتراح ومش بنلمس اللي كتبه
+    let priceTouched = false;
+    if (priceEl) priceEl.addEventListener("input", () => { priceTouched = true; });
     const fillKgPrice = () => {
       const p = selectedKg();
       const w = Number(kgWeightEl && kgWeightEl.value);
       if (!p) { if (kgHint) kgHint.textContent = "اختار الصنف الأول."; return; }
       if (!(w > 0)) { if (kgHint) kgHint.textContent = `${kgKiloPriceOf(p)} جنيه/كيلو — اكتب الوزن اللي في الميزان.`; return; }
-      const total = kgRound2(kgKiloPriceOf(p) * w);
-      if (priceEl) priceEl.value = String(total);
-      if (kgHint) kgHint.textContent = `${kgKiloPriceOf(p)} جنيه/كيلو × ${kgWeightText(w)} كيلو = ${total} جنيه. لو عايز سعر مختلف عدّل الإجمالي بعده.`;
+      const suggested = kgRound2(kgKiloPriceOf(p) * w);
+      if (priceEl && !priceTouched) priceEl.value = String(suggested);
+      if (kgHint) kgHint.textContent = `${kgKiloPriceOf(p)} جنيه/كيلو × ${kgWeightText(w)} كيلو = ${suggested} جنيه (اقتراح بس). السعر اللي في الخانة هو اللي هيطلع في الفاتورة، اكتبه زي ما تحب.`;
     };
     const applyKgUi = () => {
       const on = !!(kgModeEl && kgModeEl.checked);
       if (kgBox) kgBox.style.display = on ? "grid" : "none";
       if (nameEl) nameEl.style.display = on ? "none" : "";
       if (qtyEl) qtyEl.style.display = on ? "none" : "";
-      if (priceEl) priceEl.placeholder = on ? "الإجمالي بالجنيه (بيتحسب من الوزن)" : "سعر الوحدة بالجنيه";
+      if (priceEl) priceEl.placeholder = on ? "الإجمالي بالجنيه (اكتبه زي ما تحب)" : "سعر الوحدة بالجنيه";
       if (on) fillKgPrice(); else if (kgHint) kgHint.textContent = "";
     };
     if (kgModeEl) kgModeEl.addEventListener("change", () => {
       const oidNow = form.getAttribute("data-addform");
       if (adminManualOpen[oidNow]) adminManualOpen[oidNow].kgMode = !!kgModeEl.checked;
+      priceTouched = false;
+      if (kgModeEl.checked && priceEl) priceEl.value = "";
       applyKgUi();
     });
     [kgProdEl, kgWeightEl].forEach(x => {
