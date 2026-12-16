@@ -564,6 +564,14 @@
   .footer-line { font-size: 13px; color: #dbeafe; }
   .footer-hours { font-size: 13.5px; font-weight: 700; color: #fde68a; }
   .track-panel .ord-card { margin-top: 12px; color: var(--text); }
+  .ord-flash { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border);
+    border-right: 4px solid var(--navy); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 12.5px;
+    font-weight: 800; color: var(--text); box-shadow: 0 6px 16px rgba(11,36,71,.10); }
+  .ord-flash.ok { border-right-color: var(--ok); }
+  .ord-flash.err { border-right-color: var(--danger); }
+  .ord-flash span { flex: 1; min-width: 0; line-height: 1.6; }
+  .ord-flash-x { border: 0; background: #eef4fc; color: var(--navy); width: 26px; height: 26px; border-radius: 50%;
+    font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer; flex: 0 0 auto; }
   .track-panel .ord-card .ord-line,
   .track-panel .ord-card .ord-total,
   .track-panel .ord-card .un-note { color: var(--text); }
@@ -1105,11 +1113,10 @@ function getStatusBadgeHtml(statusText) {
   return `<span class="status-pill st-prep">${escapeHtml(st)}</span>`;
 }
 
-function canCustomerModifyOrder(statusText) {
+function canCustomerModifyOrder(statusText, order) {
   const st = String(statusText || "قيد التجهيز").trim();
-  if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم") || st.includes("تم")) {
-    return false;
-  }
+  if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم") || st.includes("تم")) return false;
+  if (order && order.ready === true) return false; // جاهز للمندوب = المحل بدأ يجهزه
   return true;
 }
 
@@ -2096,7 +2103,13 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     };
     try {
       await ensureToken();
-      await dbReq("PATCH", `/orders/${encodeURIComponent(oid)}.json`, patch);
+      // قواعد Firebase بتسمح للعميل بكتابة الأصناف والإجمالي ووقت التحديث بس (مش الطلب كله)
+      await dbReq("PUT", `/orders/${encodeURIComponent(oid)}/items.json`, Object.keys(itemsObj).length ? itemsObj : null);
+      await dbReq("PUT", `/orders/${encodeURIComponent(oid)}/total.json`, total);
+      await dbReq("PUT", `/orders/${encodeURIComponent(oid)}/updatedAt.json`, Date.now());
+      if (Object.keys(bundlesObj).length) {
+        try { await dbReq("PUT", `/orders/${encodeURIComponent(oid)}/bundles.json`, bundlesObj); } catch (e) {}
+      }
       endEditMode();
       state.cart = {}; state.cartNotices = [];
       saveCart(); renderProducts(); renderCartModal();
@@ -2251,7 +2264,7 @@ function renderTrackedOrderCard(found) {
   const orderKey = String(found._key || found.id || "");
   const statusText = String(found.status || "قيد التجهيز");
   const itemsText = orderItemsList(found).map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)})`).concat(orderBundlesText(found)).join("، ");
-  const allowChange = canCustomerModifyOrder(statusText);
+  const allowChange = canCustomerModifyOrder(statusText, found);
   const actionsHtml = allowChange
     ? `
       <div class="order-actions">
@@ -2261,8 +2274,13 @@ function renderTrackedOrderCard(found) {
     : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي.</div>`;
   const stl = statusText;
   const cancelled = stl.includes("ملغ");
-  const stage = (stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled) ? 2 : stl.includes("توصيل") ? 1 : 0;
-  const steps = cancelled ? "" : `<div class="ord-steps">${["قيد التجهيز","قيد التوصيل","تم التسليم"].map((t, k) => `<div class="ord-step ${k < stage || (k === 2 && stage === 2) ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
+  // نفس مراحل صفحة التتبع بالظبط: قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
+  const stage = cancelled ? -1
+    : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 3
+    : stl.includes("توصيل") ? 2
+    : (found && found.ready === true) ? 1 : 0;
+  const STAGE_LABELS = ["قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+  const steps = cancelled ? "" : `<div class="ord-steps">${STAGE_LABELS.map((t, k) => `<div class="ord-step ${k < stage ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
   const rows = orderItemsList(found).map(i => { const un = lineIsUnavail(found, "i", i); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)}<small>${escapeHtml(i.price ?? "?")} جنيه × ${escapeHtml(i.qty)}</small>${un ? `<div class="un-tag">المنتج ده مش متوفر حالياً</div>` : ""}</span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)} جنيه</b></div>`; }).join("")
     + orderBundlesList(found).map(b => { const un = lineIsUnavail(found, "b", b); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(orderBundlesText({ bundles: { x: b } })[0])}<small>${escapeHtml(b.price)} جنيه × ${escapeHtml(b.qty)}</small>${un ? `<div class="un-tag">العرض ده كله مش متوفر حالياً</div>` : ""}</span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)} جنيه</b></div>`; }).join("");
   const ded = orderDeducted(found);
@@ -2276,6 +2294,23 @@ function renderTrackedOrderCard(found) {
       <div class="ord-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(found))} جنيه</span></div>
       ${actionsHtml}
     </div>`;
+}
+
+
+// رسالة واحدة بس، وبتختفي لوحدها، وليها علامة إغلاق
+function flashOrderMsg(text, kind, ms) {
+  const out = document.getElementById("trackResult");
+  if (!out) return;
+  let box = document.getElementById("ordFlash");
+  if (box) box.remove();
+  box = document.createElement("div");
+  box.id = "ordFlash";
+  box.className = "ord-flash" + (kind ? " " + kind : "");
+  box.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" class="ord-flash-x" aria-label="إغلاق">×</button>`;
+  out.insertBefore(box, out.firstChild);
+  box.querySelector(".ord-flash-x").addEventListener("click", () => box.remove());
+  clearTimeout(flashOrderMsg._t);
+  flashOrderMsg._t = setTimeout(() => { if (box && box.parentNode) box.remove(); }, Math.max(1500, Number(ms) || 2000));
 }
 
 function bindTrackedOrderActions() {
@@ -2292,14 +2327,30 @@ function bindTrackedOrderActions() {
     btn.addEventListener("click", async () => {
       const oid = btn.getAttribute("data-cancel-order");
       const target = state.trackedOrders.find(o => String(o._key) === oid);
-      if (!target || !canCustomerModifyOrder(target.status)) return;
+      if (!target || !canCustomerModifyOrder(target.status, target)) return;
       if (!confirm("متأكد إنك عايز تلغي الطلب؟")) return;
+      btn.disabled = true;
+      const oldLabel = btn.textContent;
+      btn.textContent = "بنسجّل طلب الإلغاء…";
       try {
-        // بيغيّر حقل الحالة بس. السيرفر (قواعد Firebase) هو اللي بيتأكد إن الطلب بتاعك.
-        await dbReq("PUT", `/orders/${encodeURIComponent(oid)}/status.json`, "ملغي بواسطة العميل");
-        loadMyOrders();
-      } catch {
-        btn.insertAdjacentHTML("afterend", `<div style="color:var(--danger);font-size:12px;width:100%;">تعذر إلغاء الطلب الآن. ابعت استفسار للمحل.</div>`);
+        // العميل مش مسموح له يكتب حالة الطلب، فبنسجّل طلب إلغاء واللوحة بتنفّذه فورًا
+        const reqId = "SUP-" + Date.now();
+        const payload = {
+          id: reqId,
+          name: "طلب إلغاء من العميل",
+          phone: String(target.customerPhone || target.phone || ""),
+          message: "CANCEL_ORDER:" + oid,
+          createdAt: new Date().toISOString(),
+          timestamp: Date.now()
+        };
+        await dbReq("PUT", `/complaints/${encodeURIComponent(reqId)}.json`, payload);
+        flashOrderMsg("تم إرسال طلب الإلغاء للمحل. الحالة هتتغيّر هنا خلال دقيقة.", "ok", 3500);
+        btn.textContent = "تم إرسال طلب الإلغاء";
+        setTimeout(() => { try { loadMyOrders(); } catch (e) {} }, 6000);
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+        flashOrderMsg("مش قادر أبعت طلب الإلغاء دلوقتي. جرّب تاني أو كلّم المحل.", "err", 2500);
       }
     });
   });
