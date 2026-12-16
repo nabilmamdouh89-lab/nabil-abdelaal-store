@@ -161,7 +161,7 @@
   function stepsHtml(stage) {
     if (stage === -1) return "";
     return '<div class="steps">' + STEPS.map(function (label, i) {
-      var cls = i < stage ? "step done" : (i === stage ? "step on" : "step");
+      var cls = (stage === 3 || i < stage) ? "step done" : (i === stage ? "step on" : "step");
       return '<div class="' + cls + '"><div class="bar"></div><span>' + esc(label) + '</span></div>';
     }).join("") + '</div>';
   }
