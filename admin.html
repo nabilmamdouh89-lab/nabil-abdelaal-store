@@ -4223,14 +4223,13 @@ function orderStageKey(o) {
   if (s.includes("ملغ")) return "cancel";
   if (s.includes("تم التسليم") || s === "تم") return "done";
   if (s.includes("توصيل") || s.includes("المندوب")) return "way";
-  if (orderReady(o)) return "ready";
   if (!orderAccepted(o)) return "new";
   return "prep";
 }
 function stageRowHtml(o, oid) {
   const cur = orderStageKey(o);
   if (cur === "cancel") return `<div class="ao-stages-note">الطلب ملغي — مش بيتحسب في المبيعات</div>`;
-  const order = [["new", "تم استلام طلبك"], ["prep", "قيد التجهيز"], ["ready", "جاهز للمندوب"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
+  const order = [["new", "تم استلام طلبك"], ["prep", "قيد التجهيز"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
   const curIdx = order.findIndex(x => x[0] === cur);
   return `<div class="ao-stages">` + order.map(([k, label], i) =>
     `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
