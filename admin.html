@@ -4605,7 +4605,8 @@ if ('serviceWorker' in navigator) {
         // 2) مطابقة بالكلمات المفتاحية
         var r = pickFromRank(rank(seg, prods));
         if (r.match) { rows.push(rowFromProduct(r.match, seg, qty, wantKg)); return; }
-        rows.push({ raw: seg, matched: false, free: true, name: seg, price: 0, qty: qty > 0 ? Math.max(1, Math.round(qty)) : 1, sug: r.sug || [] });
+        var cleanName = String(seg).replace(/\s*[×xX*]?\s*\d+(\.\d+)?\s*(كيلو|كجم|كيلوجرام|علب|علبه|علبة|قطعه|قطعة|عدد)?\s*$/u, "").trim() || String(seg);
+        rows.push({ raw: seg, matched: false, free: true, name: cleanName, price: 0, qty: qty > 0 ? Math.max(1, Math.round(qty)) : 1, sug: r.sug || [] });
       });
     });
     return { rows: rows, phone: phone, name: name, address: address };
