@@ -2683,8 +2683,8 @@ function renderOrdersAdmin() {
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return;
       const patch = { updatedAt: Date.now() };
-      if (stage === "new") { patch.status = "تم استلام طلبك"; patch.ready = false; }
-      else if (stage === "prep") { patch.status = "قيد التجهيز"; patch.ready = false; }
+      if (stage === "new") { patch.acceptedAt = Date.now(); patch.acceptedBy = "المحل"; patch.status = "قيد التجهيز"; patch.ready = false; }
+      else if (stage === "prep") { patch.acceptedAt = Number(target.acceptedAt) > 0 ? target.acceptedAt : Date.now(); patch.acceptedBy = target.acceptedBy || "المحل"; patch.status = "قيد التجهيز"; patch.ready = false; }
       else if (stage === "ready") { patch.status = "قيد التجهيز"; patch.ready = true; }
       else if (stage === "way") { patch.status = "قيد التوصيل"; patch.ready = true; }
       else if (stage === "done") { patch.status = "تم التسليم"; patch.ready = false; }
@@ -3863,7 +3863,7 @@ function renderTaqfila() {
   orders.forEach(o => {
     if (orderIsCancelled(o)) { cancelled++; return; }
     // «جديد» = لسه المحل ما استلمهوش، فمش مبيعات محققة
-    if (String(o.status || "").includes("تم استلام")) { newCount += 1; newSum += orderTotal(o); return; }
+    if (!orderAccepted(o)) { newCount += 1; newSum += orderTotal(o); return; }
     n += 1;
     const tot = orderTotal(o);
     const paid = orderPaid(o);
@@ -3966,6 +3966,7 @@ async function syncTrackMirror(force) {
         c: String(o.orderCode || o.id || id),
         s: String(o.status || ""),
         r: o.ready === true,
+        ac: Number(o.acceptedAt) || 0,
         t: Number(o.createdAt) || orderTimeMs(o) || 0,
         u: Number(o.updatedAt) || 0,
         a: Math.round(orderTotal(o) * 100) / 100
@@ -4154,13 +4155,15 @@ async function runCustomerOrderJobs() {
 }
 
 // ===== مراحل الطلب الأربعة زي ما العميل شايفها في صفحة التتبع =====
+// المحل أكّد استلام الطلب؟ (بنكتب acceptedAt/acceptedBy لما يضغط «تم استلام طلبك» أو أي مرحلة بعدها)
+function orderAccepted(o) { return !!(o && (Number(o.acceptedAt) > 0 || o.acceptedBy)); }
 function orderStageKey(o) {
   const s = String((o && o.status) || "");
   if (s.includes("ملغ")) return "cancel";
-  if (s.includes("تم استلام")) return "new";
   if (s.includes("تم التسليم") || s === "تم") return "done";
   if (s.includes("توصيل") || s.includes("المندوب")) return "way";
   if (orderReady(o)) return "ready";
+  if (!orderAccepted(o)) return "new";
   return "prep";
 }
 function stageRowHtml(o, oid) {
@@ -4190,10 +4193,10 @@ function stageRowHtml(o, oid) {
       var st = String(o.status || "قيد التجهيز");
       if (st.indexOf("ملغ") !== -1) return;
       if (st.indexOf("قيد التجهيز") !== -1) pending++;
-      if (st.indexOf("تم استلام") !== -1) pending++;
+      if (!orderAccepted(o)) pending++;
       if (st.indexOf("قيد التوصيل") !== -1) deliv++;
       var t = Number(o.timestamp || 0);
-      if (st.indexOf("تم استلام") === -1 && t >= start.getTime()) {
+      if (orderAccepted(o) && t >= start.getTime()) {
         sales += (typeof orderTotal === "function") ? Number(orderTotal(o)) || 0 : Number(o.total) || 0;
       }
     });
