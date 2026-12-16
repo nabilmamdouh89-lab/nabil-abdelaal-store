@@ -212,9 +212,8 @@
   function stageOf(o) {
     var s = String((o && o.s) || "");
     if (s.indexOf("ملغ") !== -1) return -1;
-    if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 4;
-    if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 3;
-    if (o && o.r === true) return 2;
+    if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 3;
+    if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 2;
     if (!(o && Number(o.ac) > 0)) return 0; // المحل لسه ما أكدش الاستلام
     return 1;
   }
@@ -229,17 +228,16 @@
   }
   function chipFor(stage, o) {
     if (stage === -1) return '<span class="chip cancel"><span class="dot"></span>ملغي</span>';
-    if (stage === 4) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
-    if (stage === 3) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
-    if (stage === 2) return '<span class="chip prep"><span class="dot"></span>جاهز للمندوب</span>';
+    if (stage === 3) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
+    if (stage === 2) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
     if (stage === 0) return '<span class="chip neword"><span class="dot"></span>تم استلام طلبك</span>';
     return '<span class="chip prep"><span class="dot"></span>قيد التجهيز</span>';
   }
-  var STEPS = ["تم استلام طلبك", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+  var STEPS = ["تم استلام طلبك", "قيد التجهيز", "مع المندوب", "تم التسليم"];
   function stepsHtml(stage) {
     if (stage === -1) return "";
     return '<div class="steps">' + STEPS.map(function (label, i) {
-      var cls = (stage === 4 || i < stage) ? "step done" : (i === stage ? "step on" : "step");
+      var cls = (stage === 3 || i < stage) ? "step done" : (i === stage ? "step on" : "step");
       return '<div class="' + cls + '"><div class="bar"></div><span>' + esc(label) + '</span></div>';
     }).join("") + '</div>';
   }
