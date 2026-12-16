@@ -2804,7 +2804,7 @@ function renderOrdersAdmin() {
       const qty = Number(qtyEl && qtyEl.value);
       const fail = (t) => { if (msg) { msg.style.color = "var(--danger)"; msg.textContent = t; } };
       if (!Number.isFinite(price) || price <= 0) return fail("سعر الوحدة لازم يكون رقم أكبر من صفر.");
-      if (!isKg && (!Number.isInteger(qty) || qty < 1)) return fail("الكمية لازم تكون رقم صحيح 1 أو أكتر.");
+      if (!Number.isInteger(qty) || qty < 1) return fail("الكمية لازم تكون رقم صحيح 1 أو أكتر.");
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return fail("الطلب مش موجود، حدّث الصفحة.");
       const line = orderItemsList(target).find(i => String(i.id) === lid);
