@@ -1116,12 +1116,17 @@ function getStatusBadgeHtml(statusText) {
   return `<span class="status-pill st-prep">${escapeHtml(st)}</span>`;
 }
 
+// المحل لسه ما أكدش استلام الطلب: الحالة المخزّنة «قيد التجهيز» ولسه مفيش acceptedAt
+function orderAcceptedByStore(order) {
+  return !!(order && (Number(order.acceptedAt) > 0 || order.acceptedBy));
+}
 function canCustomerModifyOrder(statusText, order) {
   const st = String(statusText || "قيد التجهيز").trim();
   // التعديل والإلغاء في مرحلة «تم استلام طلبك» بس (قبل ما المحل يبدأ يجهّز)
   if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم")) return false;
-  if (!st.includes("تم استلام")) return false;
+  if (!st.includes("قيد التجهيز")) return false;
   if (order && order.ready === true) return false; // جاهز للمندوب = المحل بدأ يجهزه
+  if (orderAcceptedByStore(order)) return false;
   return true;
 }
 
@@ -2136,7 +2141,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     address: document.getElementById("custAddress").value.trim(),
     notes: document.getElementById("custNotes").value.trim(),
     total,
-    status: "تم استلام طلبك",
+    status: "قيد التجهيز",
     createdAt: new Date().toISOString(),
     timestamp: Date.now(),
     deleted: false
@@ -2268,6 +2273,8 @@ function renderOldOrders(done) {
 function renderTrackedOrderCard(found) {
   const orderKey = String(found._key || found.id || "");
   const statusText = String(found.status || "قيد التجهيز");
+  const isFreshOrder = statusText.includes("قيد التجهيز") && !orderAcceptedByStore(found) && !(found && found.ready === true);
+  const displayStatus = isFreshOrder ? "تم استلام طلبك" : statusText;
   const itemsText = orderItemsList(found).map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)})`).concat(orderBundlesText(found)).join("، ");
   const allowChange = canCustomerModifyOrder(statusText, found);
   const actionsHtml = allowChange
@@ -2284,7 +2291,7 @@ function renderTrackedOrderCard(found) {
     : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 4
     : stl.includes("توصيل") ? 3
     : (found && found.ready === true) ? 2
-    : stl.includes("تم استلام") ? 0 : 1;
+    : orderAcceptedByStore(found) ? 1 : 0;
   const STAGE_LABELS = ["تم استلام طلبك", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
   const steps = cancelled ? "" : `<div class="ord-steps">${STAGE_LABELS.map((t, k) => `<div class="ord-step ${k < stage ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
   const rows = orderItemsList(found).map(i => { const un = lineIsUnavail(found, "i", i); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)}<small>${escapeHtml(i.price ?? "?")} جنيه × ${escapeHtml(i.qty)}</small>${un ? `<div class="un-tag">المنتج ده مش متوفر حالياً</div>` : ""}</span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)} جنيه</b></div>`; }).join("")
@@ -2293,7 +2300,7 @@ function renderTrackedOrderCard(found) {
   const unNote = ded > 0 ? `<div class="un-note">في أصناف مش متوفرة في طلبك. اتخصم ${ded} جنيه من الإجمالي (كان ${orderGross(found)} جنيه). لأي استفسار تواصل مع المحل.</div>` : "";
   return `
     <div class="ord-card">
-      <div class="ord-head"><span class="ord-code">${escapeHtml(orderKey)}</span>${getStatusBadgeHtml(statusText)}</div>
+      <div class="ord-head"><span class="ord-code">${escapeHtml(orderKey)}</span>${getStatusBadgeHtml(displayStatus)}</div>
       ${steps}
       ${rows}
       ${unNote}
