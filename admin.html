@@ -82,6 +82,13 @@
   .ao-line.un > span:first-child { text-decoration:line-through; opacity:.7; } .un-tag { display:inline-block; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:999px; font-size:11px; font-weight:800; padding:1px 8px; }
   .ao-line button { padding:3px 8px; font-size:11px; margin-inline-start:6px; }
   .ao-kgtext { font-size:11.5px; color:#7a5b00; background:#fff8e1; border:1px solid #ffe0a3; border-radius:8px; padding:4px 6px; }
+  .ao-line{display:block !important;padding:9px 0 !important;border-bottom:1px dashed var(--border);}
+  .ao-line-main{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .ao-line-name{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;line-height:1.65;white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere;}
+  .ao-line-sub{display:inline-block;color:var(--muted);font-weight:600;font-size:11.5px;margin-inline-start:4px;}
+  .ao-line-amt{flex:0 0 auto;font-size:13.5px;color:var(--text);}
+  .ao-line-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+  .ao-line-acts button{padding:5px 10px !important;font-size:11px !important;border-radius:9px !important;white-space:nowrap;}
   .ao-wlog { margin-top:6px; font-size:11.5px; line-height:1.8; color:#7a5b00; background:#fff8e1; border:1px solid #ffe0a3; border-radius:10px; padding:6px 8px; }
 
   #printArea { display:none; }
@@ -2617,7 +2624,25 @@ function renderOrdersAdmin() {
     const isPending = stt.includes("قيد التجهيز");
     const cls = stt.includes("ملغ") ? "st-cancel" : (stt.includes("تسليم") && !stt.includes("توصيل")) ? "st-done" : stt.includes("توصيل") ? "st-del" : "";
     const unBtn = (kind, ln, un) => `<button type="button" class="${un ? "btn-outline" : "btn-warn"}" data-un="${escapeHtml(oid)}|${escapeHtml(lineKey(kind, ln))}|${un ? "0" : "1"}">${un ? "إرجاع" : "غير متوفر"}</button>`;
-    const lines = orderItemsList(o).map(i => { const un = lineIsUnavail(o, "i", i); const lineId = String(i.id || ""); const isMan = lineId.startsWith("MAN-"); const kgm = lineKgMeta(i); const isKg = !!kgm; const isManualLine = isMan || isKg; const ek = `${oid}|${lineId}`; return `<div class="ao-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)} <small style="color:var(--muted);">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</small> ${isKg ? `<span class="ao-man-tag">بالكيلو</span>` : isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</span><span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b><button type="button" class="btn-outline ao-editbtn" data-edit="${escapeHtml(ek)}" title="${isKg ? "تعديل الوزن" : "تعديل سعر أو كمية السطر"}">${isKg ? "تعديل الوزن" : "تعديل"}</button>${isKg ? `<button type="button" class="btn-outline ao-manualprice" data-manualprice="${escapeHtml(ek)}" title="اكتب السعر بنفسك بدل الحساب التلقائي">تعديل السعر يدوي</button>` : ""}${unBtn("i", i, un)}${isManualLine ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(lineId)}" title="حذف الصنف المضاف">×</button>` : ""}</span></div>
+    const lines = orderItemsList(o).map(i => {
+      const un = lineIsUnavail(o, "i", i);
+      const lineId = String(i.id || "");
+      const isMan = lineId.startsWith("MAN-");
+      const kgm = lineKgMeta(i);
+      const isKg = !!kgm;
+      const isManualLine = isMan || isKg;
+      const ek = `${oid}|${lineId}`;
+      return `<div class="ao-line ${un ? "un" : ""}">
+        <div class="ao-line-main">
+          <div class="ao-line-name">${escapeHtml(i.name)} <span class="ao-line-sub">${escapeHtml(i.price ?? "?")} × ${escapeHtml(i.qty)}</span> ${isKg ? `<span class="ao-man-tag">بالكيلو</span>` : isMan ? `<span class="ao-man-tag">مضاف يدويًا</span>` : ""} ${un ? `<span class="un-tag">غير متوفر</span>` : ""}</div>
+          <b class="ao-line-amt">${(Number(i.price) || 0) * (Number(i.qty) || 0)}</b>
+        </div>
+        <div class="ao-line-acts">
+          <button type="button" class="btn-outline ao-editbtn" data-edit="${escapeHtml(ek)}" title="${isKg ? "تعديل الوزن" : "تعديل سعر أو كمية السطر"}">${isKg ? "تعديل الوزن" : "تعديل"}</button>
+          ${isKg ? `<button type="button" class="btn-outline ao-manualprice" data-manualprice="${escapeHtml(ek)}" title="اكتب السعر بنفسك بدل الحساب التلقائي">سعر يدوي</button>` : ""}
+          ${unBtn("i", i, un)}
+          ${isManualLine ? `<button type="button" class="btn-danger ao-delman" data-delman="${escapeHtml(oid)}|${escapeHtml(lineId)}" title="حذف الصنف المضاف">×</button>` : ""}
+        </div>
         <form class="ao-editform" data-editform="${escapeHtml(ek)}" style="display:none;">
           ${isKg ? `<input class="ao-in-kgweight" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(String(isKgOrderLine(i) ? (i.weightKg ?? "") : (kgm && kgm.weight ? kgm.weight : "")))}" placeholder="الوزن بالكيلو، مثال 1.8" /><div class="ao-kgtext" data-kgtext="${escapeHtml(ek)}"></div>` : ""}
           <input class="ao-in-price" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(String(i.price ?? ""))}" placeholder="${isKg ? "سعر السطر بالجنيه" : "سعر الوحدة بالجنيه"}" />
@@ -2627,7 +2652,8 @@ function renderOrdersAdmin() {
             <button type="button" class="btn-outline" data-editcancel="${escapeHtml(ek)}">إلغاء</button>
           </div>
           <div class="ao-addmsg" data-editmsg="${escapeHtml(ek)}"></div>
-        </form>`; }).join("")
+        </form>
+      </div>`; }).join("")
       + orderBundlesList(o).map(b => { const un = lineIsUnavail(o, "b", b); return `<div class="ao-line ${un ? "un" : ""}"><span>${orderBundlesText({ bundles: { x: b } })[0]} ${un ? `<span class="un-tag">العرض كله غير متوفر</span>` : ""}</span><span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)}</b>${unBtn("b", b, un)}</span></div>`; }).join("");
     const ded = orderDeducted(o);
     const paidNow = orderPaid(o);
