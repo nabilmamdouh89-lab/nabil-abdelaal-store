@@ -662,7 +662,7 @@
     <div class="track-head">
       <div class="track-head-text">
         <h2 class="track-title">تتبع طلبك</h2>
-        <p class="track-sub">طلباتك اللي اتعملت من الجهاز ده بتظهر هنا أول بأول: قيد التجهيز، قيد التوصيل، تم التسليم. ولو بتتابع من جهاز تاني، استخدم «تتبع برقم الموبايل».</p>
+        <p class="track-sub">طلباتك اللي اتعملت من الجهاز ده بتظهر هنا أول بأول: تم استلام طلبك، قيد التجهيز، قيد التوصيل، تم التسليم. ولو بتتابع من جهاز تاني، استخدم «تتبع برقم الموبايل».</p>
       </div>
       <span class="track-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fcd34d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span>
     </div>
@@ -726,7 +726,7 @@
     </div>
     <div class="feat-card">
       <div class="feat-title">التوصيل: الزقازيق والمناطق المجاورة فقط</div>
-      <div class="feat-sub">قيد التجهيز • قيد التوصيل • تم التسليم</div>
+      <div class="feat-sub">تم استلام طلبك • قيد التجهيز • قيد التوصيل • تم التسليم</div>
     </div>
     <div class="feat-card">
       <div class="feat-title">الدفع كاش عند الاستلام</div>
@@ -1104,6 +1104,9 @@ function getStatusBadgeHtml(statusText) {
   if (st.includes("توصيل") || st.includes("تسليم")) {
     return `<span class="status-pill st-delivery">${escapeHtml(st)}</span>`;
   }
+  if (st.includes("تم استلام")) {
+    return `<span class="status-pill st-prep">${escapeHtml(st)}</span>`;
+  }
   if (st.includes("تم")) {
     return `<span class="status-pill st-done">✓ ${escapeHtml(st)}</span>`;
   }
@@ -1115,8 +1118,9 @@ function getStatusBadgeHtml(statusText) {
 
 function canCustomerModifyOrder(statusText, order) {
   const st = String(statusText || "قيد التجهيز").trim();
-  if (st.includes("جديد")) return false; // لسه المحل ما استلمهوش
-  if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم") || st.includes("تم")) return false;
+  // التعديل والإلغاء في مرحلة «تم استلام طلبك» بس (قبل ما المحل يبدأ يجهّز)
+  if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم")) return false;
+  if (!st.includes("تم استلام")) return false;
   if (order && order.ready === true) return false; // جاهز للمندوب = المحل بدأ يجهزه
   return true;
 }
@@ -2132,7 +2136,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     address: document.getElementById("custAddress").value.trim(),
     notes: document.getElementById("custNotes").value.trim(),
     total,
-    status: "جديد",
+    status: "تم استلام طلبك",
     createdAt: new Date().toISOString(),
     timestamp: Date.now(),
     deleted: false
@@ -2154,7 +2158,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     saveCustomerForm(orderPayload.customerName, orderPayload.customerPhone, orderPayload.address);
     prefillCustomerForm();
     loadMyOrders();
-    showOrderStatus(statusEl, true, `✅ تم تسجيل طلبك بنجاح!<br>رقم الطلب: <strong>${escapeHtml(orderId)}</strong><br>الحالة: قيد التجهيز — احتفظ بالرقم لمتابعة طلبك.`);
+    showOrderStatus(statusEl, true, `✅ تم تسجيل طلبك بنجاح!<br>رقم الطلب: <strong>${escapeHtml(orderId)}</strong><br>الحالة: تم استلام طلبك — المحل هيراجعه ويأكده، واحتفظ بالرقم لمتابعة طلبك.`);
     setTimeout(function () { try { loadProducts(); } catch (e) {} }, 600);
   } catch (err) {
     statusEl.style.color = "var(--danger)";
@@ -2272,16 +2276,16 @@ function renderTrackedOrderCard(found) {
         <button type="button" class="btn-danger-soft" data-cancel-order="${escapeHtml(orderKey)}">إلغاء الطلب</button>
         <button type="button" class="btn-primary" data-request-change="${escapeHtml(orderKey)}">تعديل الطلب</button>
       </div>`
-    : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">${stl.includes("جديد") ? "طلبك وصل المحل وهنأكده حالًا. أول ما المحل يستلمه هتقدر تعدّل أو تلغي من هنا." : "حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي."}</div>`;
+    : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">${stl.includes("قيد التجهيز") ? "المحل بدأ يجهّز طلبك، فالتعديل والإلغاء من هنا اتقفلوا. كلّم المحل على 01288268789 لو محتاج تغيّر حاجة." : "حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي."}</div>`;
   const stl = statusText;
   const cancelled = stl.includes("ملغ");
-  // نفس مراحل صفحة التتبع بالظبط: قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
+  // نفس مراحل صفحة التتبع بالظبط: تم استلام طلبك / قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
   const stage = cancelled ? -1
     : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 4
     : stl.includes("توصيل") ? 3
     : (found && found.ready === true) ? 2
-    : stl.includes("جديد") ? 0 : 1;
-  const STAGE_LABELS = ["جديد", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+    : stl.includes("تم استلام") ? 0 : 1;
+  const STAGE_LABELS = ["تم استلام طلبك", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
   const steps = cancelled ? "" : `<div class="ord-steps">${STAGE_LABELS.map((t, k) => `<div class="ord-step ${k < stage ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
   const rows = orderItemsList(found).map(i => { const un = lineIsUnavail(found, "i", i); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)}<small>${escapeHtml(i.price ?? "?")} جنيه × ${escapeHtml(i.qty)}</small>${un ? `<div class="un-tag">المنتج ده مش متوفر حالياً</div>` : ""}</span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)} جنيه</b></div>`; }).join("")
     + orderBundlesList(found).map(b => { const un = lineIsUnavail(found, "b", b); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(orderBundlesText({ bundles: { x: b } })[0])}<small>${escapeHtml(b.price)} جنيه × ${escapeHtml(b.qty)}</small>${un ? `<div class="un-tag">العرض ده كله مش متوفر حالياً</div>` : ""}</span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)} جنيه</b></div>`; }).join("");
