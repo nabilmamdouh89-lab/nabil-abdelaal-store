@@ -274,6 +274,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card.st-way .ao-head .badge{background:#1f6f6b;color:#fff}
 .ao-card.st-done .ao-head .badge{background:#2e6b45;color:#fff}
 .ao-card.st-cancel .ao-head .badge{background:#7b8189;color:#fff}
+.ao-stage:disabled{opacity:.55;cursor:default;filter:grayscale(.25)}
+.ao-stage-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
 .ao-toast{position:fixed;inset-inline:0;bottom:74px;margin:auto;width:max-content;max-width:88vw;z-index:9999;
   padding:10px 16px;border-radius:14px;font-size:12.5px;font-weight:800;color:#fff;background:#24476f;
   box-shadow:0 10px 26px rgba(15,23,42,.28);opacity:0;transform:translateY(10px);pointer-events:none;
@@ -2775,6 +2777,7 @@ function renderOrdersAdmin() {
       const [oid, stage] = btn.getAttribute("data-stage").split("|");
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return;
+      if (orderStageKey(target) === stage) { aoToast("الطلب في المرحلة دي بالفعل", "ok"); return; }
       const patch = { updatedAt: Date.now() };
       if (stage === "new") { patch.acceptedAt = Date.now(); patch.acceptedBy = "المحل"; patch.status = "قيد التجهيز"; patch.ready = false; }
       else if (stage === "prep") { patch.acceptedAt = Number(target.acceptedAt) > 0 ? target.acceptedAt : Date.now(); patch.acceptedBy = target.acceptedBy || "المحل"; patch.status = "قيد التجهيز"; patch.ready = false; }
@@ -4324,8 +4327,8 @@ function stageRowHtml(o, oid) {
   const order = [["new", "تم استلام طلبك"], ["prep", "قيد التجهيز"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
   const curIdx = order.findIndex(x => x[0] === cur);
   return `<div class="ao-stages">` + order.map(([k, label], i) =>
-    `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
-  ).join("") + `</div>`;
+    `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" ${cur === k ? "disabled" : ""} data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
+  ).join("") + `</div>` + `<div class="ao-stage-note">الطلب دلوقتي في مرحلة «${escapeHtml((order.find(x => x[0] === cur) || [null, ""])[1])}» — دوس على مرحلة تانية عشان تنقله</div>`;
 }
 </script>
 
