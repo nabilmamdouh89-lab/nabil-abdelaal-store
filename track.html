@@ -148,14 +148,13 @@
     if (s.indexOf("ملغ") !== -1) return -1;
     if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 3;
     if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 2;
-    if (o && o.r === true) return 2;
-    if (s.indexOf("تجهيز") !== -1) return 1;
     return 1;
   }
-  function chipFor(stage) {
+  function chipFor(stage, o) {
     if (stage === -1) return '<span class="chip cancel"><span class="dot"></span>ملغي</span>';
     if (stage === 3) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
     if (stage === 2) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
+    if (o && o.r === true) return '<span class="chip prep"><span class="dot"></span>جاهز للمندوب</span>';
     return '<span class="chip prep"><span class="dot"></span>قيد التجهيز</span>';
   }
   var STEPS = ["اتعمل", "قيد التجهيز", "مع المندوب", "تم التسليم"];
@@ -174,7 +173,7 @@
     return '<article class="ord">'
       + '<div class="ord-top"><span class="ord-code">' + esc(code) + '</span>'
       + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
-      + chipFor(stage)
+      + chipFor(stage, o)
       + stepsHtml(stage)
       + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'
       + '<span class="ord-upd">' + (updated ? 'آخر تحديث ' + esc(dateText(updated)) : '') + '</span></div>'
