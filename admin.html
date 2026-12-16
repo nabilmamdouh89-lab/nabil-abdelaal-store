@@ -4003,7 +4003,7 @@ async function syncTrackMirror(force) {
         c: String(o.orderCode || o.id || id),
         s: String(o.status || ""),
         r: o.ready === true,
-        ac: Number(o.acceptedAt) || 0,
+        ac: orderAccepted(o) ? (Number(o.acceptedAt) || orderTimeMs(o) || 1) : 0,
         t: Number(o.createdAt) || orderTimeMs(o) || 0,
         u: Number(o.updatedAt) || 0,
         a: Math.round(orderTotal(o) * 100) / 100,
@@ -4195,7 +4195,16 @@ async function runCustomerOrderJobs() {
 
 // ===== مراحل الطلب الأربعة زي ما العميل شايفها في صفحة التتبع =====
 // المحل أكّد استلام الطلب؟ (بنكتب acceptedAt/acceptedBy لما يضغط «تم استلام طلبك» أو أي مرحلة بعدها)
-function orderAccepted(o) { return !!(o && (Number(o.acceptedAt) > 0 || o.acceptedBy)); }
+function orderAccepted(o) {
+  if (!o) return false;
+  const s = String(o.status || "");
+  if (s.includes("تم التسليم") || s.includes("توصيل") || s.includes("ملغ")) return true;
+  if (Number(o.acceptedAt) > 0 || o.acceptedBy) return true;
+  const t = orderTimeMs(o);
+  if (!t) return false;
+  // طلب من يوم فات مش "جديد" مهما كانت حالته، عشان الطلبات القديمة ما تظهرش كأنها لسه واصلة
+  return repCairoParts(t) !== repCairoParts(Date.now());
+}
 function orderStageKey(o) {
   const s = String((o && o.status) || "");
   if (s.includes("ملغ")) return "cancel";
@@ -4232,7 +4241,7 @@ function stageRowHtml(o, oid) {
       var st = String(o.status || "قيد التجهيز");
       if (st.indexOf("ملغ") !== -1) return;
       if (st.indexOf("قيد التجهيز") !== -1) pending++;
-      if (!orderAccepted(o)) pending++;
+      if (!orderAccepted(o) && st.indexOf("قيد التجهيز") !== -1 && o.ready !== true) pending++;
       if (st.indexOf("قيد التوصيل") !== -1) deliv++;
       var t = Number(o.timestamp || 0);
       if (orderAccepted(o) && t >= start.getTime()) {
