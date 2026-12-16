@@ -4503,7 +4503,8 @@ if ('serviceWorker' in navigator) {
     return norm(s).split(" ").map(function (t) { return t.replace(/^\.+|\.+$/g, ""); })
       .filter(function (t) { return t && t.length >= 2 && STOP.indexOf(t) === -1 && !/^\d+(\.\d+)?$/.test(t); });
   }
-  function keyOf(seg) { return norm(seg).replace(/\d+(\.\d+)?/g, " ").replace(/\s+/g, " ").trim(); }
+  // مفتاح الذاكرة: كلمات السطر من غير أرقام وكلمات الحشو، عشان «عايز 2 زيت» و«زيت» يبقوا نفس المفتاح
+  function keyOf(seg) { return toks(seg).join(" "); }
 
   var WA_MAP_PATH = "/offers/_settings/waMap";
   var MAP = null;
