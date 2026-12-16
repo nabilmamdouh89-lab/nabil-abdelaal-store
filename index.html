@@ -1115,6 +1115,7 @@ function getStatusBadgeHtml(statusText) {
 
 function canCustomerModifyOrder(statusText, order) {
   const st = String(statusText || "قيد التجهيز").trim();
+  if (st.includes("جديد")) return false; // لسه المحل ما استلمهوش
   if (st.includes("ملغ") || st.includes("توصيل") || st.includes("تسليم") || st.includes("تم")) return false;
   if (order && order.ready === true) return false; // جاهز للمندوب = المحل بدأ يجهزه
   return true;
@@ -2131,7 +2132,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     address: document.getElementById("custAddress").value.trim(),
     notes: document.getElementById("custNotes").value.trim(),
     total,
-    status: "قيد التجهيز",
+    status: "جديد",
     createdAt: new Date().toISOString(),
     timestamp: Date.now(),
     deleted: false
@@ -2271,15 +2272,16 @@ function renderTrackedOrderCard(found) {
         <button type="button" class="btn-danger-soft" data-cancel-order="${escapeHtml(orderKey)}">إلغاء الطلب</button>
         <button type="button" class="btn-primary" data-request-change="${escapeHtml(orderKey)}">تعديل الطلب</button>
       </div>`
-    : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي.</div>`;
+    : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">${stl.includes("جديد") ? "طلبك وصل المحل وهنأكده حالًا. أول ما المحل يستلمه هتقدر تعدّل أو تلغي من هنا." : "حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي."}</div>`;
   const stl = statusText;
   const cancelled = stl.includes("ملغ");
   // نفس مراحل صفحة التتبع بالظبط: قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
   const stage = cancelled ? -1
-    : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 3
-    : stl.includes("توصيل") ? 2
-    : (found && found.ready === true) ? 1 : 0;
-  const STAGE_LABELS = ["قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+    : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 4
+    : stl.includes("توصيل") ? 3
+    : (found && found.ready === true) ? 2
+    : stl.includes("جديد") ? 0 : 1;
+  const STAGE_LABELS = ["جديد", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
   const steps = cancelled ? "" : `<div class="ord-steps">${STAGE_LABELS.map((t, k) => `<div class="ord-step ${k < stage ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
   const rows = orderItemsList(found).map(i => { const un = lineIsUnavail(found, "i", i); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)}<small>${escapeHtml(i.price ?? "?")} جنيه × ${escapeHtml(i.qty)}</small>${un ? `<div class="un-tag">المنتج ده مش متوفر حالياً</div>` : ""}</span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)} جنيه</b></div>`; }).join("")
     + orderBundlesList(found).map(b => { const un = lineIsUnavail(found, "b", b); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(orderBundlesText({ bundles: { x: b } })[0])}<small>${escapeHtml(b.price)} جنيه × ${escapeHtml(b.qty)}</small>${un ? `<div class="un-tag">العرض ده كله مش متوفر حالياً</div>` : ""}</span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)} جنيه</b></div>`; }).join("");
