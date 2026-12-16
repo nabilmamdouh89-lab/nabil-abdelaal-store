@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#06152b" />
+<meta name="description" content="تتبع طلبك في محلات نبيل عبد العال برقم الموبايل." />
+<title>تتبع طلبك - محلات نبيل عبد العال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://nabil-store-35485-default-rtdb.firebaseio.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2447%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%23d4a73a%27 font-family=%27Arial%27%3EN%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #dcecfa;
+    --card: #ffffff;
+    --text: #18181b;
+    --muted: #52525b;
+    --navy: #0b2447;
+    --navy-deep: #06152b;
+    --royal: #19376d;
+    --accent: #d97706;
+    --accent-bright: #f59e0b;
+    --gold-soft: #fef3c7;
+    --border: #bfd3e8;
+    --danger: #dc2626;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 28px; }
+  header {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 55%, var(--royal) 100%);
+    color: #fff; padding: 18px 16px 22px; border-bottom: 3px solid var(--accent-bright);
+    border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .mark { width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.08); border: 1px solid rgba(212,167,58,.6);
+    display: flex; align-items: center; justify-content: center; color: var(--accent-bright); font-weight: 900; font-size: 21px; }
+  .brand b { display: block; font-size: 15px; line-height: 1.25; }
+  .brand span { display: block; font-size: 11.5px; color: #b9c9e2; margin-top: 2px; }
+  h1 { margin: 0 0 6px; font-size: 23px; font-weight: 900; }
+  header p { margin: 0; font-size: 13px; color: #cbd9ec; line-height: 1.7; }
+  main { max-width: 620px; margin: 0 auto; padding: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: 0 10px 26px rgba(11,36,71,.10); }
+  label { display: block; font-size: 13px; font-weight: 900; color: var(--navy); margin-bottom: 7px; }
+  input[type="tel"] {
+    width: 100%; height: 54px; border-radius: 15px; border: 1.5px solid var(--border); background: #fff;
+    padding: 0 14px; font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: 1px;
+  }
+  input[type="tel"]:focus { outline: none; border-color: var(--accent-bright); box-shadow: 0 0 0 3px rgba(245,158,11,.18); }
+  button.go {
+    width: 100%; height: 54px; margin-top: 10px; border: 0; border-radius: 15px; cursor: pointer;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--royal) 100%); color: #fff;
+    font-family: inherit; font-size: 16px; font-weight: 900;
+  }
+  button.go:disabled { opacity: .6; cursor: default; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 9px; line-height: 1.7; }
+  .status { font-size: 13px; font-weight: 800; margin: 12px 0 0; min-height: 18px; }
+  .status.err { color: var(--danger); }
+  .status.info { color: var(--muted); }
+  #list { display: grid; gap: 12px; margin-top: 12px; }
+  .ord { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: 0 8px 20px rgba(11,36,71,.08); }
+  .ord-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ord-code { font-size: 12.5px; font-weight: 900; color: var(--navy); background: #eef4fc; border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; direction: ltr; }
+  .ord-date { font-size: 11.5px; font-weight: 800; color: var(--muted); text-align: left; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 900; margin: 10px 0 2px; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.prep { background: #fff7e6; color: #8a5a06; border: 1px solid #f2d79a; }
+  .chip.prep .dot { background: var(--accent); }
+  .chip.way { background: #eef4ff; color: #1d4ed8; border: 1px solid #c7d7f5; }
+  .chip.way .dot { background: #2563eb; }
+  .chip.done { background: #eefbf3; color: var(--ok); border: 1px solid #b7e3c6; }
+  .chip.done .dot { background: var(--ok); }
+  .chip.cancel { background: #fef2f2; color: var(--danger); border: 1px solid #fca5a5; }
+  .chip.cancel .dot { background: var(--danger); }
+  .steps { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; }
+  .step { flex: 1; display: grid; justify-items: center; gap: 6px; }
+  .step .bar { width: 100%; height: 6px; border-radius: 999px; background: #e6eef7; }
+  .step.on .bar { background: var(--accent-bright); }
+  .step.done .bar { background: var(--ok); }
+  .step span { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .step.on span, .step.done span { color: var(--navy); }
+  .ord-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 9px; }
+  .ord-total { font-size: 17px; font-weight: 900; color: var(--navy); }
+  .ord-total small { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+  .ord-upd { font-size: 11px; color: var(--muted); font-weight: 800; }
+  .empty { background: var(--card); border: 1px dashed var(--border); border-radius: 18px; padding: 18px; text-align: center; font-size: 13.5px; font-weight: 800; color: var(--muted); line-height: 1.8; }
+  .note { font-size: 11.5px; color: var(--muted); line-height: 1.9; margin: 14px 2px 0; }
+  .note a { color: var(--royal); font-weight: 900; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">N</div>
+    <div><b>محلات نبيل عبد العال</b><span>بقالة ومواد غذائية · توصيل داخل الزقازيق</span></div>
+  </div>
+  <h1>تتبع طلبك</h1>
+  <p>اكتب رقم الموبايل اللي طلبت بيه، وشوف طلبك وصل لفين.</p>
+</header>
+
+<main>
+  <div class="panel">
+    <form id="trackForm" novalidate>
+      <label for="phone">رقم الموبايل</label>
+      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14" />
+      <button id="goBtn" class="go" type="submit">اعرض طلباتي</button>
+    </form>
+    <div class="hint">نفس الرقم اللي كتبته وقت الطلب. مفيش رسوم ومفيش تسجيل.</div>
+  </div>
+  <div id="status" class="status"></div>
+  <div id="list"></div>
+  <div class="note">بنسجّل بس حالة الطلب وتاريخه وإجماليه. لو طلبك مش ظاهر، كلّم المحل على <a href="tel:+201000000000" id="callLink">الرقم اللي طلبت منه</a>.</div>
+</main>
+
+<script>
+(function () {
+  var DB = "https://nabil-store-35485-default-rtdb.firebaseio.com";
+  var TRACK = "/offers/_settings/track";
+  var statusEl = document.getElementById("status");
+  var listEl = document.getElementById("list");
+  var form = document.getElementById("trackForm");
+  var phoneEl = document.getElementById("phone");
+  var goBtn = document.getElementById("goBtn");
+
+  function digitsOnly(v) {
+    return String(v || "")
+      .replace(/[\u0660-\u0669]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[^\d]/g, "");
+  }
+  function fmt(n) {
+    var v = Math.round((Number(n) || 0) * 100) / 100;
+    try { return v.toLocaleString("ar-EG"); } catch (e) { return String(v); }
+  }
+  function dateText(ms) {
+    if (!ms) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(ms));
+    } catch (e) { return ""; }
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function stageOf(o) {
+    var s = String((o && o.s) || "");
+    if (s.indexOf("ملغ") !== -1) return -1;
+    if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 3;
+    if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 2;
+    if (o && o.r === true) return 2;
+    if (s.indexOf("تجهيز") !== -1) return 1;
+    return 1;
+  }
+  function chipFor(stage) {
+    if (stage === -1) return '<span class="chip cancel"><span class="dot"></span>ملغي</span>';
+    if (stage === 3) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
+    if (stage === 2) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
+    return '<span class="chip prep"><span class="dot"></span>قيد التجهيز</span>';
+  }
+  var STEPS = ["اتعمل", "قيد التجهيز", "مع المندوب", "تم التسليم"];
+  function stepsHtml(stage) {
+    if (stage === -1) return "";
+    return '<div class="steps">' + STEPS.map(function (label, i) {
+      var cls = i < stage ? "step done" : (i === stage ? "step on" : "step");
+      return '<div class="' + cls + '"><div class="bar"></div><span>' + esc(label) + '</span></div>';
+    }).join("") + '</div>';
+  }
+  function cardHtml(id, o) {
+    var stage = stageOf(o);
+    var code = o.c || id;
+    var created = Number(o.t) || 0;
+    var updated = Number(o.u) || 0;
+    return '<article class="ord">'
+      + '<div class="ord-top"><span class="ord-code">' + esc(code) + '</span>'
+      + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
+      + chipFor(stage)
+      + stepsHtml(stage)
+      + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'
+      + '<span class="ord-upd">' + (updated ? 'آخر تحديث ' + esc(dateText(updated)) : '') + '</span></div>'
+      + '</article>';
+  }
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+  async function sha256Hex(s) {
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  async function lookup(phone) {
+    setStatus("بندوّر على طلباتك...", "info");
+    listEl.innerHTML = "";
+    goBtn.disabled = true;
+    try {
+      var key = (await sha256Hex(phone)).slice(0, 32);
+      var res = await fetch(DB + TRACK + "/" + key + ".json", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var data = await res.json();
+      var rows = (data && typeof data === "object") ? Object.keys(data).map(function (id) { return [id, data[id]]; }).filter(function (p) { return p[1] && typeof p[1] === "object"; }) : [];
+      rows.sort(function (a, b) { return (Number(b[1].t) || 0) - (Number(a[1].t) || 0); });
+      if (!rows.length) {
+        setStatus("");
+        listEl.innerHTML = '<div class="empty">مفيش طلبات مسجلة على الرقم ده لحد دلوقتي.<br>لو لسه طالب، جرّب تاني بعد شوية.</div>';
+        return;
+      }
+      setStatus("");
+      listEl.innerHTML = rows.map(function (p) { return cardHtml(p[0], p[1]); }).join("");
+    } catch (e) {
+      setStatus("مش قادر أجيب طلباتك دلوقتي. جرّب تاني بعد لحظة.", "err");
+    } finally {
+      goBtn.disabled = false;
+    }
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var phone = digitsOnly(phoneEl.value);
+    if (phone.length < 10 || phone.length > 12) {
+      setStatus("اكتب رقم الموبايل كامل (11 رقم).", "err");
+      return;
+    }
+    try { localStorage.setItem("nabil_track_phone", phone); } catch (e) {}
+    phoneEl.value = phone;
+    lookup(phone);
+  });
+  try {
+    var saved = localStorage.getItem("nabil_track_phone");
+    if (saved && digitsOnly(saved).length >= 10) { phoneEl.value = digitsOnly(saved); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
