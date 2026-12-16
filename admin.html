@@ -276,6 +276,25 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card.st-cancel .ao-head .badge{background:#7b8189;color:#fff}
 .ao-stage:disabled{opacity:.55;cursor:default;filter:grayscale(.25)}
 .ao-stage-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.wa-note{font-size:12px;color:var(--muted);line-height:1.9;margin-bottom:8px}
+.wa-ta{width:100%;min-height:130px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-family:inherit;font-size:13.5px;line-height:1.9;resize:vertical;background:#fff}
+.wa-empty{font-size:12.5px;color:var(--muted);padding:12px;border:1px dashed var(--border);border-radius:14px;text-align:center}
+.wa-meta{font-size:12.5px;background:#f4f7fc;border:1px solid #dde6f3;border-radius:12px;padding:8px 10px;margin-bottom:8px;line-height:1.8}
+.wa-sec{font-size:12.5px;font-weight:800;color:var(--primary);margin:10px 0 6px}
+.wa-sec.wa-bad{color:#a11f1f}
+.wa-row{display:flex;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:14px;padding:9px 10px;margin-bottom:8px;background:#fff}
+.wa-row-bad{border-color:#f0b4b4;background:#fff7f7}
+.wa-nm{font-size:13px;font-weight:700;line-height:1.7;overflow-wrap:anywhere}
+.wa-nm small{display:block;font-weight:500;font-size:11px;color:var(--muted);margin-top:2px}
+.wa-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wa-ctl b{font-size:13px;color:var(--primary);margin-inline-start:auto}
+.wa-in{width:78px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;font-size:12.5px;font-family:inherit;text-align:center}
+.wa-u{font-size:11px;color:var(--muted)}
+.wa-sel{flex:1 1 100%;border:1px solid var(--border);border-radius:10px;padding:7px 8px;font-size:12.5px;font-family:inherit;background:#fff}
+.wa-x{border:0;background:#fde8e8;color:#a11f1f;border-radius:9px;width:28px;height:28px;font-size:15px;font-weight:800;cursor:pointer}
+.wa-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);margin-top:6px;padding-top:8px;font-size:13.5px}
+.wa-total b{color:var(--primary);font-size:15px}
+.wa-hint{font-size:11.5px;color:var(--muted);line-height:1.7;flex:1 1 100%}
 .ao-toast{position:fixed;inset-inline:0;bottom:74px;margin:auto;width:max-content;max-width:88vw;z-index:9999;
   padding:10px 16px;border-radius:14px;font-size:12.5px;font-weight:800;color:#fff;background:#24476f;
   box-shadow:0 10px 26px rgba(15,23,42,.28);opacity:0;transform:translateY(10px);pointer-events:none;
@@ -531,6 +550,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="hisabTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg></span><span>حسابات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="taqfilaTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تقفيلة</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="waTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.9-.8L3 21l1.9-4.9A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg></span><span>طلب واتساب</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="blockedTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>الحظر</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="couriersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg></span><span>المناديب</span></button>
@@ -692,6 +712,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <h2 style="margin-top:0;font-size:17px;">تقفيلة اليوم</h2>
       <div id="taqfilaBody" style="display:grid;gap:10px;"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8;">الحساب من طلبات النهاردة بتوقيت القاهرة: «بعت» = إجمالي الطلبات، «كاش اتحصّل» = المدفوع مقدمًا + اللي اتحصّل عند التسليم، «لسه متبقي» = فلوس الطلبات اللي لسه ما اتسلّمتش. الطلبات الملغية والمحذوفة مش محسوبة، والأسطر المعلّمة «غير متوفر» مخصومة. المندوب بيتكتب على الطلب لما يستلمه من صفحة المناديب.</div>
+    </section>
+
+    <!-- تبويب طلب واتساب -->
+    <section id="waTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">طلب من واتساب</h2>
+      <div class="wa-note">الصق رسالة العميل زي ما هي. هطابق الأصناف مع الكتالوج وأطلعلك قايمة تراجعها قبل ما تعمل الطلب. مفيش أي تغيير في أسعار المتجر.</div>
+      <textarea id="waText" class="wa-ta" rows="7" placeholder="مثال:&#10;الاسم: محمد علي&#10;01012345678&#10;2 كيلو سمك بوري&#10;4 علب جبنة مثلثات&#10;تونة 3"></textarea>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button type="button" class="btn-primary" id="waParseBtn">اقرأ الرسالة</button>
+        <button type="button" class="btn-outline" id="waClearBtn">مسح</button>
+      </div>
+      <div id="waResult" style="margin-top:12px;"></div>
     </section>
 
     <!-- تبويب العروض اليومية -->
@@ -1604,7 +1636,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
@@ -4447,6 +4479,238 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./admin-sw.js', { scope: './admin.html' }).catch(function () {});
   });
 }
+</script>
+<script>
+/* ===== تبويب «طلب واتساب»: لصق رسالة العميل ومطابقتها مع الكتالوج وإنشاء طلب حقيقي بعد المراجعة ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var STOP = ["كيلو", "كيلوجرام", "كجم", "علب", "علبه", "علبة", "عرض", "جنيه", "جرام", "جم", "عدد", "مع", "و", "في", "من", "على", "لو", "سمحت"];
+  var NUMWORDS = { "نص": 0.5, "نصف": 0.5, "ربع": 0.25, "واحد": 1, "واحده": 1, "اثنين": 2, "اتنين": 2, "تلاته": 3, "ثلاثه": 3, "تلات": 3, "اربع": 4, "اربعه": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6, "سبعه": 7, "سبع": 7, "تمانيه": 8, "ثمانيه": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10 };
+
+  function norm(s) {
+    return String(s == null ? "" : s).toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[^\w\u0600-\u06FF.\s]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function toks(s) {
+    return norm(s).split(" ").map(function (t) { return t.replace(/^\.+|\.+$/g, ""); })
+      .filter(function (t) { return t && t.length >= 2 && STOP.indexOf(t) === -1 && !/^\d+(\.\d+)?$/.test(t); });
+  }
+  function catalog() {
+    var list = (window.adminState && adminState.products) || [];
+    return list.filter(function (p) { return p && p.name && p.deleted !== true; }).map(function (p) {
+      var kilo = 0;
+      if (p.kg === true) {
+        var w = Number(p.kgWeight) || 0;
+        kilo = w > 0 ? Math.round((Number(p.price) || 0) * 1000 / w * 100) / 100 : (Number(p.price) || 0);
+      }
+      return { id: String(p.id), name: String(p.name), price: Number(p.price) || 0, kg: p.kg === true, kilo: kilo, toks: toks(p.name), nname: norm(p.name) };
+    });
+  }
+  function bestMatch(line, prods, wantKg) {
+    var lt = toks(line), ln = norm(line), best = null, bestScore = 0;
+    prods.forEach(function (p) {
+      if (!p.toks.length) return;
+      if (p.price <= 0) return;
+      var hit = 0;
+      p.toks.forEach(function (t) { if (ln.indexOf(t) !== -1) hit += 1; });
+      var score = hit / p.toks.length;
+      if (p.nname && ln.indexOf(p.nname) !== -1) score += 0.4;
+      if (wantKg && p.kg) score += 0.15;
+      if (hit === 0) score = 0;
+      if (score > bestScore) { bestScore = score; best = p; }
+    });
+    if (!best || bestScore < 0.6) return null;
+    return best;
+  }
+  function numFrom(line) {
+    var m = norm(line).match(/(\d+(?:\.\d+)?)/);
+    if (m) return Number(m[1]);
+    var words = norm(line).split(" ");
+    for (var i = 0; i < words.length; i++) { if (NUMWORDS[words[i]] != null) return NUMWORDS[words[i]]; }
+    return 0;
+  }
+  function parseMessage(text) {
+    var prods = catalog();
+    var lines = String(text || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var rows = [], phone = "", name = "", address = "";
+    var phoneRe = /(01\d{9})/;
+    lines.forEach(function (line) {
+      var n = norm(line);
+      var pm = n.replace(/\s/g, "").match(phoneRe);
+      if (!phone && pm) { phone = pm[1]; return; }
+      if (!name && /^(الاسم|اسمي|انا|أنا)\b/.test(n)) { name = line.replace(/^(الاسم|اسمي|انا|أنا)\s*[:\-]?\s*/, "").replace(phone, "").trim(); return; }
+      if (!address && /(شارع|عنوان|المنزل|برج|عماره|عمارة|دور|الزقازيق)/.test(n)) { address = line.replace(/^(العنوان|عنوان)\s*[:\-]?\s*/, "").trim(); return; }
+      if (/^(مرحبا|مرحبًا|السلام|اهلا|أهلا|صباح|مساء|لو سمحت|من فضلك)/.test(n)) return;
+      var wantKg = /كيلو|كجم|كيلوجرام/.test(n);
+      var p = bestMatch(line, prods, wantKg);
+      if (!p) { rows.push({ raw: line, matched: false }); return; }
+      var qty = numFrom(line);
+      if (!(qty > 0)) qty = 1;
+      if (p.kg && p.kilo > 0) {
+        var w = wantKg ? qty : (qty * ((p.kgWeight || 1000) / 1000) || qty);
+        rows.push({ raw: line, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: Math.round(w * 100) / 100, kilo: p.kilo, price: Math.round(p.kilo * w * 100) / 100, qty: 1, kg: true });
+      } else {
+        rows.push({ raw: line, matched: true, pid: p.id, name: p.name, price: p.price, qty: Math.max(1, Math.round(qty)), kg: false });
+      }
+    });
+    return { rows: rows, phone: phone, name: name, address: address };
+  }
+
+  var S = { rows: [], phone: "", name: "", address: "" };
+
+  function money(n) { return String(Math.round((Number(n) || 0) * 100) / 100); }
+  function rowTotal(r) { return r.kg ? Math.round((Number(r.price) || 0) * 100) / 100 : Math.round((Number(r.price) || 0) * (Number(r.qty) || 0) * 100) / 100; }
+  function totalAll() { return Math.round(S.rows.filter(function (r) { return r.matched; }).reduce(function (s, r) { return s + rowTotal(r); }, 0) * 100) / 100; }
+
+  function optionsHtml(sel) {
+    var prods = catalog().filter(function (p) { return p.price > 0; });
+    var groups = {};
+    prods.forEach(function (p) { var k = "منتجات"; groups[k] = groups[k] || []; groups[k].push(p); });
+    return '<option value="">اختر منتج…</option>' + prods.map(function (p) {
+      return '<option value="' + p.id + '"' + (String(sel) === p.id ? " selected" : "") + '>' + p.name.replace(/</g, "&lt;") + ' — ' + money(p.price) + ' جنيه' + (p.kg ? " / كيلو " + money(p.kilo) : "") + '</option>';
+    }).join("");
+  }
+
+  function render() {
+    var box = $("waResult");
+    if (!box) return;
+    if (!S.rows.length) { box.innerHTML = '<div class="wa-empty">لسه مفيش حاجة. الصق رسالة العميل واضغط «اقرأ الرسالة».</div>'; return; }
+    var matched = S.rows.filter(function (r) { return r.matched; });
+    var missing = S.rows.filter(function (r) { return !r.matched; });
+    var html = '';
+    if (S.name || S.phone || S.address) {
+      html += '<div class="wa-meta"><b>العميل:</b> ' + (S.name || "من غير اسم") + ' — ' + (S.phone || "من غير رقم") + (S.address ? ' — ' + S.address : '') + '</div>';
+    }
+    html += '<div class="wa-sec">الأصناف المطابقة (' + matched.length + ')</div>';
+    html += matched.map(function (r, idx) {
+      var i = S.rows.indexOf(r);
+      var priceIn = '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.price) + '" data-wa-price="' + i + '" />';
+      var qtyIn = r.kg
+        ? '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.weightKg) + '" data-wa-weight="' + i + '" /> <span class="wa-u">كيلو</span>'
+        : '<input class="wa-in" type="number" min="1" step="1" value="' + money(r.qty) + '" data-wa-qty="' + i + '" />';
+      return '<div class="wa-row"><div class="wa-nm">' + r.name.replace(/</g, "&lt;") + (r.kg ? ' <span class="ao-man-tag">بالكيلو</span>' : '') + '<small>' + (r.raw || '') + '</small></div>'
+        + '<div class="wa-ctl">' + qtyIn + priceIn + '<b>' + money(rowTotal(r)) + '</b><button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
+    }).join("");
+    if (missing.length) {
+      html += '<div class="wa-sec wa-bad">مش متطابق (' + missing.length + ') — اظبطه أو اختار المنتج الصح</div>';
+      html += missing.map(function (r) {
+        var i = S.rows.indexOf(r);
+        return '<div class="wa-row wa-row-bad"><div class="wa-nm">' + (r.raw || '').replace(/</g, "&lt;") + '</div>'
+          + '<div class="wa-ctl"><select class="wa-sel" data-wa-pick="' + i + '">' + optionsHtml(r.pid) + '</select>'
+          + '<input class="wa-in" type="number" min="1" step="1" value="1" data-wa-pickqty="' + i + '" />'
+          + '<button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
+      }).join("");
+    }
+    html += '<div class="wa-total"><span>الإجمالي</span><b>' + money(totalAll()) + ' جنيه</b></div>';
+    html += '<div class="row" style="gap:8px;margin-top:10px;"><button type="button" class="btn-primary" id="waCreateBtn">إنشاء الطلب</button>'
+      + '<span class="wa-hint">الأسعار من الكتالوج. الطلب هيتعمل بحالة «تم استلام طلبك» ومش هيغيّر أي سعر في المتجر.</span></div>';
+    box.innerHTML = html;
+    bind();
+  }
+
+  function bind() {
+    var box = $("waResult");
+    box.querySelectorAll("[data-wa-price]").forEach(function (el) {
+      el.addEventListener("input", function () { var i = Number(el.getAttribute("data-wa-price")); S.rows[i].price = Number(el.value) || 0; var t = box.querySelector(".wa-total b"); if (t) t.textContent = money(totalAll()) + " جنيه"; });
+    });
+    box.querySelectorAll("[data-wa-qty]").forEach(function (el) {
+      el.addEventListener("input", function () { var i = Number(el.getAttribute("data-wa-qty")); S.rows[i].qty = Math.max(1, Math.round(Number(el.value) || 1)); var t = box.querySelector(".wa-total b"); if (t) t.textContent = money(totalAll()) + " جنيه"; });
+    });
+    box.querySelectorAll("[data-wa-weight]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        var i = Number(el.getAttribute("data-wa-weight")); var r = S.rows[i];
+        r.weightKg = Math.round((Number(el.value) || 0) * 100) / 100;
+        r.price = Math.round((Number(r.kilo) || 0) * r.weightKg * 100) / 100;
+        render();
+      });
+    });
+    box.querySelectorAll("[data-wa-del]").forEach(function (el) {
+      el.addEventListener("click", function () { S.rows.splice(Number(el.getAttribute("data-wa-del")), 1); render(); });
+    });
+    box.querySelectorAll("[data-wa-pick]").forEach(function (el) {
+      el.addEventListener("change", function () {
+        var i = Number(el.getAttribute("data-wa-pick"));
+        var pid = el.value; if (!pid) return;
+        var p = catalog().filter(function (x) { return x.id === pid; })[0]; if (!p) return;
+        var qEl = box.querySelector('[data-wa-pickqty="' + i + '"]');
+        var qty = Math.max(1, Math.round(Number(qEl && qEl.value) || 1));
+        if (p.kg && p.kilo > 0) {
+          S.rows[i] = { raw: S.rows[i].raw, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: qty, kilo: p.kilo, price: Math.round(p.kilo * qty * 100) / 100, qty: 1, kg: true };
+        } else {
+          S.rows[i] = { raw: S.rows[i].raw, matched: true, pid: p.id, name: p.name, price: p.price, qty: qty, kg: false };
+        }
+        render();
+      });
+    });
+    var createBtn = box.querySelector("#waCreateBtn");
+    if (createBtn) createBtn.addEventListener("click", createOrder);
+  }
+
+  async function createOrder() {
+    var btn = $("waCreateBtn");
+    var items = {};
+    var rows = S.rows.filter(function (r) { return r.matched && rowTotal(r) > 0; });
+    if (!rows.length) { if (window.aoToast) aoToast("مفيش أصناف مطابقة تنفع للطلب", "err"); return; }
+    rows.forEach(function (r, idx) {
+      var id = r.kg ? "KG-" + (Date.now() + idx) : r.pid;
+      if (r.kg) {
+        items[id] = { id: id, name: r.base + " - " + money(r.weightKg) + " كيلو", price: rowTotal(r), qty: 1, weightKg: r.weightKg, pid: r.pid, kgKiloPrice: r.kilo, kgBase: r.base };
+      } else {
+        items[id] = { id: r.pid, name: r.name, price: r.price, qty: r.qty };
+      }
+    });
+    var total = Math.round(rows.reduce(function (s, r) { return s + rowTotal(r); }, 0) * 100) / 100;
+    var id = "ORD-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+    var payload = {
+      id: id, orderCode: id,
+      customerName: S.name || "عميل واتساب",
+      customerPhone: S.phone || "",
+      phone: S.phone || "",
+      address: S.address || "طلب واتساب — العنوان يتأكد من العميل",
+      notes: "طلب متسجل من رسالة واتساب",
+      total: total,
+      status: "قيد التجهيز",
+      createdAt: new Date().toISOString(),
+      timestamp: Date.now(),
+      deleted: false,
+      items: items
+    };
+    if (btn) { btn.disabled = true; btn.textContent = "جاري إنشاء الطلب…"; }
+    try {
+      await patchJson("/orders/" + encodeURIComponent(id) + ".json", payload);
+      if (window.aoToast) aoToast("اتعمل الطلب " + id + " — إجمالي " + money(total) + " جنيه", "ok");
+      S.rows = []; S.name = ""; S.phone = ""; S.address = "";
+      if ($("waText")) $("waText").value = "";
+      render();
+      try { await loadAllAdminData(); } catch (e) {}
+      var ob = document.querySelector('.tab-btn[data-tab="ordersTab"]');
+      if (ob) ob.click();
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "إنشاء الطلب"; }
+      if (window.aoToast) aoToast("ماعرفتش أعمل الطلب: " + ((e && e.message) || "خطأ"), "err");
+    }
+  }
+
+  function init() {
+    var parse = $("waParseBtn"), clear = $("waClearBtn"), ta = $("waText");
+    if (!parse) return;
+    parse.addEventListener("click", function () {
+      var res = parseMessage(ta.value);
+      S.rows = res.rows; S.phone = res.phone; S.name = res.name; S.address = res.address;
+      render();
+    });
+    clear.addEventListener("click", function () { ta.value = ""; S.rows = []; S.name = ""; S.phone = ""; S.address = ""; render(); });
+    render();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  window.waParseForTest = function (t) { var r = parseMessage(t); return r; };
+})();
+
 </script>
 </body>
 </html>
