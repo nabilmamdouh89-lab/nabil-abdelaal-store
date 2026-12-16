@@ -546,6 +546,8 @@
     box-shadow: 0 6px 14px rgba(217, 119, 6, 0.35);
   }
   .track-btn:hover { filter: brightness(1.06); }
+  a.track-btn-link { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    background: rgba(255,255,255,.10); color: #ffffff; border: 1.5px solid rgba(251,191,36,.65); box-shadow: none; }
   .track-panel .order-box { background: #fff; color: var(--text); border-right-color: var(--accent-bright); }
   /* تواصل ومواعيد العمل */
   a.hero-chip { text-decoration: none; }
@@ -652,11 +654,12 @@
     <div class="track-head">
       <div class="track-head-text">
         <h2 class="track-title">تتبع طلبك</h2>
-        <p class="track-sub">طلباتك اللي اتعملت من الجهاز ده بتظهر هنا أول بأول: قيد التجهيز، قيد التوصيل، تم التسليم.</p>
+        <p class="track-sub">طلباتك اللي اتعملت من الجهاز ده بتظهر هنا أول بأول: قيد التجهيز، قيد التوصيل، تم التسليم. ولو بتتابع من جهاز تاني، استخدم «تتبع برقم الموبايل».</p>
       </div>
       <span class="track-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fcd34d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span>
     </div>
     <button id="trackBtn" type="button" class="track-btn">تحديث حالة طلباتي</button>
+    <a id="trackByPhoneLink" class="track-btn track-btn-link" href="track.html">تتبع برقم الموبايل</a>
     <button id="oldOrdersBtn" type="button" class="old-orders-btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>معاملاتي القديمة<span id="oldOrdersCount"></span></span></button>
     <div id="trackResult"></div>
   </section>
