@@ -76,6 +76,10 @@
   .chip.cancel { background: #fef2f2; color: var(--danger); border: 1px solid #fca5a5; }
   .chip.neword { background: #eef4fc; color: var(--navy); border: 1px solid #c7d7f5; }
   .chip.neword .dot { background: var(--royal); }
+  .ord-lines { margin-top:8px; border-top:1px dashed #e3e7ef; padding-top:6px; }
+  .ord-line { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:3px 0; }
+  .ord-line b { color: var(--navy); }
+  .ord-line .w { color:#7a5b00; background:#fff8e1; border:1px solid #ffe0a3; border-radius:999px; font-size:11px; padding:0 6px; margin-inline-start:4px; }
   .locked.new { border-color: #c7d7f5; background: #f2f7ff; color: var(--navy); }
   .chip.cancel .dot { background: var(--danger); }
   .steps { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; }
@@ -214,6 +218,15 @@
     if (!(o && Number(o.ac) > 0)) return 0; // المحل لسه ما أكدش الاستلام
     return 1;
   }
+  // أسطر الطلب زي ما المحل شايفها: الاسم والوزن لو السطر بالكيلو والإجمالي
+  function linesHtml(o) {
+    var it = Array.isArray(o && o.it) ? o.it : [];
+    if (!it.length) return "";
+    return '<div class="ord-lines">' + it.map(function (x) {
+      var w = Number(x.w) > 0 ? ' <span class="w">' + fmt(x.w) + ' كيلو</span>' : '';
+      return '<div class="ord-line"><span>' + esc(x.n || "") + w + '</span><b>' + fmt((Number(x.p) || 0) * (Number(x.q) || 0)) + ' جنيه</b></div>';
+    }).join("") + '</div>';
+  }
   function chipFor(stage, o) {
     if (stage === -1) return '<span class="chip cancel"><span class="dot"></span>ملغي</span>';
     if (stage === 4) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
@@ -248,6 +261,7 @@
       + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
       + chipFor(stage, o)
       + stepsHtml(stage)
+      + linesHtml(o)
       + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'
       + '<span class="ord-upd">' + (updated ? 'آخر تحديث ' + esc(dateText(updated)) : '') + '</span></div>'
       + actions
