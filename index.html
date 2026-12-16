@@ -27,6 +27,8 @@
   <meta name="apple-mobile-web-app-title" content="نبيل عبد العال" />
 <title>محلات نبيل عبد العال | مع محلات نبيل عبد العال عمرك ما هتنام جعان</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://nabil-store-35485-default-rtdb.firebaseio.com" crossorigin>
+<link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -314,6 +316,8 @@
     display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--muted); overflow: hidden;
   }
   .p-img img { width: 100%; height: 100%; object-fit: cover; }
+  .load-more-btn { grid-column: 1 / -1; width: 100%; padding: 14px; border-radius: 16px; border: 1.5px dashed #c9d3e2;
+    background: #fff; color: var(--navy); font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; }
   .p-card.unavailable-card .p-img img { filter: grayscale(65%); opacity: 0.72; }
   .unavail-ribbon {
     position: absolute; top: 8px; right: 8px;
@@ -996,6 +1000,29 @@ function normAr(v) {
     .replace(/\s+/g, " ")
     .trim();
 }
+// بحث أذكى: نفس تطبيع الحروف + أرقام عربية + شيل "ال" من أول الكلمة + مطابقة كل كلمة لوحدها بأي ترتيب
+const AR_DIGITS = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+function normAr2(v) {
+  return normAr(v)
+    .replace(/[٠-٩]/g, d => AR_DIGITS[d] || d)
+    .split(" ")
+    .map(w => w.replace(/^ال(?=.{2,})/, "").replace(/^لل(?=.{2,})/, ""))
+    .filter(Boolean)
+    .join(" ");
+}
+function searchHay(p) {
+  return normAr2([p && p.name, p && p.description, p && p.category, p && p.kgName].filter(Boolean).join(" ")).toLowerCase();
+}
+function buildSearchIdx() {
+  const m = new Map();
+  (state.products || []).forEach(p => { if (p && p.id) m.set(String(p.id), searchHay(p)); });
+  state.searchIdx = m;
+}
+function productMatchesQuery(p, q) {
+  if (!q) return true;
+  const hay = (state.searchIdx && state.searchIdx.get(String(p.id))) || searchHay(p);
+  return q.split(" ").every(t => hay.includes(t));
+}
 function famRank(name) {
   const n = normAr(name);
   for (let i = 0; i < FAMILY_KEYWORDS.length; i++) {
@@ -1013,6 +1040,8 @@ let state = {
   dailyOffers: [],
   selectedCategory: "الكل",
   searchQuery: "",
+  renderLimit: 48,
+  searchIdx: null,
   cart: loadCart(),
   trackedOrders: [],
   offersFull: [],
@@ -1402,8 +1431,13 @@ async function loadCategoriesFromDb() {
 async function loadProducts() {
   const banner = document.getElementById("dbErrorBanner");
   try {
-    await Promise.allSettled([loadCategoriesFromDb(), loadOffersFromDb()]);
-    let data = await fetchJson("/products.json");
+    // المنتجات والأقسام والعروض بتتنزل مع بعض بالتوازي بدل ما كل واحد يستنى اللي قبله
+    const auxP = Promise.allSettled([loadCategoriesFromDb(), loadOffersFromDb()]);
+    const prodP = fetchJson("/products.json").then(v => ({ ok: true, v }), e => ({ ok: false, e }));
+    const prodRes = await prodP;
+    await auxP;
+    if (!prodRes.ok) throw prodRes.e;
+    let data = prodRes.v;
     let list = extractProductsList(data);
 
     if (list.length === 0) {
@@ -1427,6 +1461,7 @@ async function loadProducts() {
     }
 
     state.products = Array.from(dedupMap.values());
+    buildSearchIdx();
     let cartChanged = false;
     let changes = 0;
     for (const pid of Object.keys(state.cart)) {
@@ -1546,12 +1581,11 @@ function startRealtimePolling() {
 }
 
 function getFilteredProducts() {
-  const q = normAr(state.searchQuery).toLowerCase();
+  const q = normAr2(state.searchQuery).toLowerCase();
   return state.products.filter(p => {
     // البحث بيدوّر في كل الأقسام، مش في القسم المفتوح بس (كان العميل يدوّر على صنف وهو في قسم تاني وميلاقيهوش)
     const catMatch = !!q || state.selectedCategory === "الكل" || p.category === state.selectedCategory;
-    const textMatch = !q || normAr(p.name).toLowerCase().includes(q) || normAr(p.description).toLowerCase().includes(q) || normAr(p.category).toLowerCase().includes(q);
-    return catMatch && textMatch;
+    return catMatch && productMatchesQuery(p, q);
   });
 }
 
@@ -1580,6 +1614,7 @@ function renderCategories() {
   bar.querySelectorAll(".cat-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       state.selectedCategory = btn.getAttribute("data-cat") || "الكل";
+      state.renderLimit = 48;
       renderCategories();
       renderProducts();
     });
@@ -1623,6 +1658,8 @@ function renderProducts() {
   const unitOf = u => u.one || u.base;
   const soOf = u => Number((state.sortOrderMap || {})[unitOf(u).id]) || 99999;
   units.sort((a, b) => rank(unitOf(a).category) - rank(unitOf(b).category) || String(unitOf(a).category).localeCompare(String(unitOf(b).category), "ar") || soOf(a) - soOf(b) || famRank(unitOf(a).name) - famRank(unitOf(b).name) || normAr(unitOf(a).name).localeCompare(normAr(unitOf(b).name), "ar"));
+  // بنرسم أول دفعة بس عشان الصفحة تفتح بسرعة، والباقي بزرار
+  const shownUnits = state.renderLimit > 0 ? units.slice(0, state.renderLimit) : units;
 
   let lastCat = null;
   const headingFor = p => {
@@ -1636,8 +1673,8 @@ function renderProducts() {
   const imgHtmlFor = p => {
     const pSrc = imgSrcFor(p);
     return pSrc
-      ? `<img src="${escapeHtml(pSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />`
-      : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.imgFrom || p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />` : PLACEHOLDER_SVG);
+      ? `<img src="${escapeHtml(pSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />`
+      : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.imgFrom || p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" decoding="async" onerror="this.parentElement.innerHTML=window.PLACEHOLDER_SVG" />` : PLACEHOLDER_SVG);
   };
   const qtyBoxFor = p => `
         <div class="qty-box">
@@ -1646,7 +1683,7 @@ function renderProducts() {
           <button type="button" class="btn-primary qty-btn" data-action="inc" data-id="${escapeHtml(p.id)}">+</button>
         </div>`;
 
-  grid.innerHTML = units.map(u => {
+  grid.innerHTML = shownUnits.map(u => {
     if (u.one) {
       const p = u.one;
       const heading = headingFor(p);
@@ -1702,6 +1739,14 @@ function renderProducts() {
     `;
   }).join("");
 
+  if (shownUnits.length < units.length) {
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "load-more-btn";
+    moreBtn.textContent = `شوف باقي المنتجات (${units.length - shownUnits.length})`;
+    moreBtn.addEventListener("click", () => { state.renderLimit += 60; renderProducts(); });
+    grid.appendChild(moreBtn);
+  }
   observeLazyImages(grid);
   grid.querySelectorAll(".qty-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1920,9 +1965,15 @@ document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
   });
 });
 
+let searchDebounce = null;
 document.getElementById("searchInput").addEventListener("input", (e) => {
-  state.searchQuery = e.target.value || "";
-  renderProducts();
+  const v = e.target.value || "";
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    state.searchQuery = v;
+    state.renderLimit = 48;
+    renderProducts();
+  }, 140);
 });
 
 document.getElementById("refreshProductsBtn").addEventListener("click", loadProducts);
