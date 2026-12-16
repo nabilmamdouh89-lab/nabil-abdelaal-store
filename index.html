@@ -1118,7 +1118,12 @@ function getStatusBadgeHtml(statusText) {
 
 // المحل لسه ما أكدش استلام الطلب: الحالة المخزّنة «قيد التجهيز» ولسه مفيش acceptedAt
 function orderAcceptedByStore(order) {
-  return !!(order && (Number(order.acceptedAt) > 0 || order.acceptedBy));
+  if (!order) return false;
+  if (Number(order.acceptedAt) > 0 || order.acceptedBy) return true;
+  const t = Date.parse(order.createdAt || "") || Number(order.timestamp) || 0;
+  if (!t) return false;
+  // طلب من يوم فات مش "جديد" مهما كانت حالته
+  return new Date(t).toDateString() !== new Date().toDateString();
 }
 function canCustomerModifyOrder(statusText, order) {
   const st = String(statusText || "قيد التجهيز").trim();
