@@ -4109,9 +4109,7 @@ function renderTaqfila() {
   html += '<div class="hs-sub">مع كل مندوب</div>';
   html += rowsHtml ? '<div class="hs-days">' + rowsHtml + '</div>'
     : '<div class="hs-list"><div class="hs-empty">لسه مفيش طلبات النهاردة.</div></div>';
-  if (deletedCount) {
-    html += '<div style="font-size:12px;color:var(--muted);font-weight:800;">محذوف النهاردة: ' + fmt(deletedCount) + ' طلب بـ' + fmt(deletedSum) + ' جنيه (مش محسوب فوق).</div>';
-  }
+  // سطر «محذوف النهاردة» اتشال: الملغي والمحذوف مش محسوبين أصلاً ومش محتاجين يظهروا في التقفيلة
   html += '<div><button type="button" class="tq-refresh" id="taqfilaRefreshBtn">تحديث الأرقام</button></div>';
   body.innerHTML = html;
   const b = document.getElementById("taqfilaRefreshBtn");
