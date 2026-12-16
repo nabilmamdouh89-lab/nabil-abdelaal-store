@@ -290,6 +290,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .wa-ctl b{font-size:13px;color:var(--primary);margin-inline-start:auto}
 .wa-in{width:78px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;font-size:12.5px;font-family:inherit;text-align:center}
 .wa-u{font-size:11px;color:var(--muted)}
+.wa-g{font-size:11px;color:#7a5b00;background:#fff8e1;border:1px solid #ffe0a3;border-radius:999px;padding:1px 7px;white-space:nowrap}
 .wa-nm-in{flex:1 1 100%;border:1px solid var(--border);border-radius:10px;padding:7px 9px;font-size:12.5px;font-family:inherit;background:#fff}
 .wa-hint2{display:block;font-size:11px;color:var(--muted);margin-top:4px}
 .wa-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
@@ -4612,6 +4613,18 @@ if ('serviceWorker' in navigator) {
 
   var S = { rows: [], phone: "", name: "", address: "" };
   function money(n) { return String(Math.round((Number(n) || 0) * 100) / 100); }
+  function kgText(w) {
+    var v = Number(w) || 0;
+    if (!(v > 0)) return "";
+    var whole = Math.floor(v + 1e-9);
+    var grams = Math.round((v - whole) * 1000);
+    if (grams === 1000) { whole += 1; grams = 0; }
+    var out = "= ";
+    if (whole) out += whole + " كيلو";
+    if (grams) out += (whole ? " و" : "") + grams + " جرام";
+    if (!whole && !grams) out = "";
+    return out;
+  }
   function rowTotal(r) { if (r.kg) return Math.round((Number(r.price) || 0) * 100) / 100; return Math.round((Number(r.price) || 0) * (Number(r.qty) || 1) * 100) / 100; }
   function totalAll() { return Math.round(S.rows.filter(function (r) { return Number(r.price) > 0; }).reduce(function (s, r) { return s + rowTotal(r); }, 0) * 100) / 100; }
 
@@ -4635,10 +4648,10 @@ if ('serviceWorker' in navigator) {
       var i = S.rows.indexOf(r);
       var priceIn = '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.price) + '" data-wa-price="' + i + '" />';
       var qtyIn = r.kg
-        ? '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.weightKg) + '" data-wa-weight="' + i + '" /> <span class="wa-u">كيلو</span>'
+        ? '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.weightKg) + '" data-wa-weight="' + i + '" /> <span class="wa-u">كيلو</span> <small class="wa-g" data-wa-g="' + i + '">' + kgText(r.weightKg) + '</small>'
         : '<input class="wa-in" type="number" min="1" step="1" value="' + money(r.qty) + '" data-wa-qty="' + i + '" />';
       return '<div class="wa-row"><div class="wa-nm">' + r.name.replace(/</g, "&lt;") + (r.kg ? ' <span class="ao-man-tag">بالكيلو</span>' : '') + '<small>' + (r.raw || '') + '</small></div>'
-        + '<div class="wa-ctl">' + qtyIn + priceIn + '<b>' + money(rowTotal(r)) + '</b><button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
+        + '<div class="wa-ctl">' + qtyIn + priceIn + '<b data-wa-rowtotal="' + i + '">' + money(rowTotal(r)) + '</b><button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
     }).join("");
     if (missing.length) {
       html += '<div class="wa-sec wa-bad">أسطر مش في الكتالوج (' + missing.length + ') — هتفضل زي ما العميل كتبها، اكتب سعرها وهتتحسب في الطلب</div>';
@@ -4691,7 +4704,14 @@ if ('serviceWorker' in navigator) {
         var i = Number(el.getAttribute("data-wa-weight")); var r = S.rows[i];
         r.weightKg = Math.round((Number(el.value) || 0) * 100) / 100;
         r.price = Math.round((Number(r.kilo) || 0) * r.weightKg * 100) / 100;
-        render();
+        var g = document.querySelector('#waResult [data-wa-g="' + i + '"]');
+        if (g) g.textContent = kgText(r.weightKg);
+        var pb = el.parentElement && el.parentElement.querySelector('[data-wa-price="' + i + '"]');
+        if (pb) pb.value = money(r.price);
+        var t = document.querySelector("#waResult .wa-total b");
+        if (t) t.textContent = money(totalAll()) + " جنيه";
+        var tot = document.querySelector('#waResult [data-wa-rowtotal="' + i + '"]');
+        if (tot) tot.textContent = money(rowTotal(r));
       });
     });
     box.querySelectorAll("[data-wa-name]").forEach(function (el) {
