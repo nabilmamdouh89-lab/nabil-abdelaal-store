@@ -3586,6 +3586,7 @@ async function loadAllAdminData() {
       adminState.knownOrderIds = new Set(list.map(o => String(o._key || o.id || "")));
       adminState.ordersLoadedOnce = true;
       adminState.orders = list;
+      try { syncTrackMirror(); } catch (e) {}
     }
 
     if (offRaw.status === "fulfilled" && offRaw.value && typeof offRaw.value === "object") {
@@ -3880,6 +3881,96 @@ function renderTaqfila() {
     if (sec && sec.style.display !== "none") { try { renderTaqfila(); } catch (err) {} }
   }, 15000);
 })();
+
+// ===== تتبع الطلب للعميل: بنكتب نسخة مصغّرة مقروءة من غير تسجيل دخول على /offers/_settings/track =====
+// اللي بيتكتب: كود الطلب، الحالة، جاهز للمندوب، تاريخ الطلب، آخر تحديث، والإجمالي. مفيش اسم ولا عنوان ولا رقم موبايل.
+// المفتاح = أول 32 حرف من SHA-256 لأرقام الموبايل، فمحدش يقدر يقرأ طلبات رقم تاني من غير ما يكون عارفه.
+const TRACK_MIRROR_PATH = "/offers/_settings/track";
+let trackMirrorCache = null;
+let trackSyncLast = 0;
+let trackSyncBusy = false;
+function trackPhoneDigits(v) {
+  return String(v || "")
+    .replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[^\d]/g, "");
+}
+async function trackPatchWrite(data) {
+  // كتابة مباشرة (من غير bumpCatalogVersion) عشان تغيير حالة طلب ميخليش المتجر يعيد تحميل الكتالوج
+  const res = await fetch(await authUrl(`${TRACK_MIRROR_PATH}.json`), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return true;
+}
+async function syncTrackMirror(force) {
+  if (trackSyncBusy) return;
+  if (!force && trackMirrorCache !== null && Date.now() - trackSyncLast < 60000) return;
+  trackSyncBusy = true;
+  trackSyncLast = Date.now();
+  try {
+    const wanted = {};
+    const orders = adminState.orders || [];
+    for (const o of orders) {
+      const phone = trackPhoneDigits(o.customerPhone || o.phone || "");
+      if (phone.length < 10) continue;
+      const id = String(o._key || o.id || "");
+      if (!id) continue;
+      const h = (await sha256Hex(phone)).slice(0, 32);
+      if (!wanted[h]) wanted[h] = {};
+      wanted[h][id] = {
+        c: String(o.orderCode || o.id || id),
+        s: String(o.status || ""),
+        r: o.ready === true,
+        t: Number(o.createdAt) || orderTimeMs(o) || 0,
+        u: Number(o.updatedAt) || 0,
+        a: Math.round(orderTotal(o) * 100) / 100
+      };
+    }
+    if (trackMirrorCache === null) {
+      try { trackMirrorCache = (await fetchJson(TRACK_MIRROR_PATH + ".json")) || {}; } catch (e) { trackMirrorCache = {}; }
+      if (!trackMirrorCache || typeof trackMirrorCache !== "object") trackMirrorCache = {};
+    }
+    const patch = {};
+    let changes = 0;
+    for (const h of Object.keys(wanted)) {
+      for (const id of Object.keys(wanted[h])) {
+        const cur = trackMirrorCache[h] && trackMirrorCache[h][id];
+        const next = wanted[h][id];
+        if (!cur || JSON.stringify(cur) !== JSON.stringify(next)) {
+          if (!patch[h]) patch[h] = {};
+          patch[h][id] = next;
+          changes += 1;
+        }
+      }
+    }
+    for (const h of Object.keys(trackMirrorCache)) {
+      const cur = trackMirrorCache[h] || {};
+      for (const id of Object.keys(cur)) {
+        if (!(wanted[h] && wanted[h][id])) {
+          if (!patch[h]) patch[h] = {};
+          patch[h][id] = null;
+          changes += 1;
+        }
+      }
+    }
+    if (changes) {
+      await trackPatchWrite(patch);
+      for (const h of Object.keys(patch)) {
+        if (!trackMirrorCache[h]) trackMirrorCache[h] = {};
+        for (const id of Object.keys(patch[h])) {
+          if (patch[h][id] === null) delete trackMirrorCache[h][id];
+          else trackMirrorCache[h][id] = patch[h][id];
+        }
+      }
+    }
+  } catch (e) {
+    // مزامنة التتبع مش حرجة: لو فشلت (شبكة/صلاحية) بنحاول تاني في التحديث اللي بعده
+  } finally {
+    trackSyncBusy = false;
+  }
+}
 </script>
 
 <script>
