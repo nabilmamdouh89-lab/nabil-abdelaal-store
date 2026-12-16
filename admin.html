@@ -2662,7 +2662,7 @@ function renderOrdersAdmin() {
     const btn = (st, c) => `<button type="button" class="${c} ${stt === st ? "cur" : ""}" data-st="${escapeHtml(oid)}|${st}">${st}</button>`;
     return `
       <div class="ao-card ${cls}">
-        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}${readyChipHtml(o, stt)}<span class="badge">${escapeHtml(stt)}</span></span></div>
+        <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}<span class="badge">${escapeHtml(stt)}</span></span></div>
         <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         ${orderContactHtml(o, oid)}
         ${customerChangeHtml(o)}
