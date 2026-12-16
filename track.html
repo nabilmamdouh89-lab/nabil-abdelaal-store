@@ -152,7 +152,7 @@
   </div>
   <div id="status" class="status"></div>
   <div id="list"></div>
-  <div class="note">بنسجّل بس حالة الطلب وتاريخه وإجماليه. التعديل والإلغاء متاحين والطلب لسه «قيد التجهيز» بس. لو مش قادر تعدّل، كلّم المحل على <a href="tel:+201288268789">01288268789</a>.</div>
+  <div class="note">بنسجّل بس حالة الطلب وتاريخه وإجماليه. التعديل والإلغاء متاحين والطلب لسه «تم استلام طلبك» (قبل ما المحل يبدأ يجهزه). لو مش قادر تعدّل، كلّم المحل على <a href="tel:+201288268789">01288268789</a>.</div>
 </main>
 
 <div id="editor" class="modal" hidden>
@@ -211,7 +211,7 @@
     if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 4;
     if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 3;
     if (o && o.r === true) return 2;
-    if (s.indexOf("جديد") !== -1) return 0;
+    if (s.indexOf("تم استلام") !== -1) return 0;
     return 1;
   }
   function chipFor(stage, o) {
@@ -219,10 +219,10 @@
     if (stage === 4) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
     if (stage === 3) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
     if (stage === 2) return '<span class="chip prep"><span class="dot"></span>جاهز للمندوب</span>';
-    if (stage === 0) return '<span class="chip neword"><span class="dot"></span>جديد</span>';
+    if (stage === 0) return '<span class="chip neword"><span class="dot"></span>تم استلام طلبك</span>';
     return '<span class="chip prep"><span class="dot"></span>قيد التجهيز</span>';
   }
-  var STEPS = ["جديد", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+  var STEPS = ["تم استلام طلبك", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
   function stepsHtml(stage) {
     if (stage === -1) return "";
     return '<div class="steps">' + STEPS.map(function (label, i) {
@@ -231,7 +231,7 @@
     }).join("") + '</div>';
   }
   // الطلب قابل للتعديل أو الإلغاء وهو «قيد التجهيز» بس، ولسه مش جاهز للمندوب
-  function isEditable(o) { return stageOf(o) === 1 && o.r !== true; }
+  function isEditable(o) { return stageOf(o) === 0 && o.r !== true; }
   function isNewOrder(o) { return stageOf(o) === 0; }
   function cardHtml(id, o) {
     var stage = stageOf(o);
@@ -241,8 +241,8 @@
       ? '<div class="ord-actions"><button type="button" class="btn-edit" data-edit="' + esc(id) + '">تعديل الطلب</button>'
         + '<button type="button" class="btn-cancel" data-cancel="' + esc(id) + '">إلغاء الطلب</button></div>'
       : (stage === -1 ? "" : (isNewOrder(o)
-        ? '<div class="locked new">طلبك وصل المحل وهنأكده حالًا. أول ما المحل يستلمه هتقدر تعدّل منتجاتك أو تلغي.</div>'
-        : '<div class="locked">الطلب اتقدّم في التحضير، فالتعديل والإلغاء بقوا من المحل. كلّم المحل للإلغاء.</div>'));
+        ? '<div class="locked new">طلبك لسه جديد عند المحل. جرّب تحديث الصفحة.</div>'
+        : '<div class="locked">المحل بدأ يجهّز طلبك، فالتعديل والإلغاء بقوا من المحل. كلّم المحل على <a href="tel:+201288268789">01288268789</a>.</div>'));
     return '<article class="ord" data-ord="' + esc(id) + '">'
       + '<div class="ord-top"><span class="ord-code">' + esc(o.c || id) + '</span>'
       + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
