@@ -4501,7 +4501,7 @@ if ('serviceWorker' in navigator) {
       .filter(function (t) { return t && t.length >= 2 && STOP.indexOf(t) === -1 && !/^\d+(\.\d+)?$/.test(t); });
   }
   function catalog() {
-    var list = (window.adminState && adminState.products) || [];
+    var list = (typeof adminState !== "undefined" && adminState && adminState.products) ? adminState.products : ((window.adminState && window.adminState.products) || []);
     return list.filter(function (p) { return p && p.name && p.deleted !== true; }).map(function (p) {
       var kilo = 0;
       if (p.kg === true) {
@@ -4543,20 +4543,25 @@ if ('serviceWorker' in navigator) {
       var n = norm(line);
       var pm = n.replace(/\s/g, "").match(phoneRe);
       if (!phone && pm) { phone = pm[1]; return; }
-      if (!name && /^(الاسم|اسمي|انا|أنا)\b/.test(n)) { name = line.replace(/^(الاسم|اسمي|انا|أنا)\s*[:\-]?\s*/, "").replace(phone, "").trim(); return; }
+      if (!name && /^(الاسم|اسمي|انا|أنا)\s/.test(n)) { name = line.replace(/^(الاسم|اسمي|انا|أنا)\s*[:\-]?\s*/, "").replace(phone, "").trim(); return; }
       if (!address && /(شارع|عنوان|المنزل|برج|عماره|عمارة|دور|الزقازيق)/.test(n)) { address = line.replace(/^(العنوان|عنوان)\s*[:\-]?\s*/, "").trim(); return; }
       if (/^(مرحبا|مرحبًا|السلام|اهلا|أهلا|صباح|مساء|لو سمحت|من فضلك)/.test(n)) return;
-      var wantKg = /كيلو|كجم|كيلوجرام/.test(n);
-      var p = bestMatch(line, prods, wantKg);
-      if (!p) { rows.push({ raw: line, matched: false }); return; }
-      var qty = numFrom(line);
+      var segs = line.split(/\s+و\s+|،|,|\+|\s+ثم\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!segs.length) segs = [line];
+      segs.forEach(function (seg) {
+      var sn = norm(seg);
+      var wantKg = /كيلو|كجم|كيلوجرام/.test(sn);
+      var p = bestMatch(seg, prods, wantKg);
+      if (!p) { rows.push({ raw: seg, matched: false }); return; }
+      var qty = numFrom(seg);
       if (!(qty > 0)) qty = 1;
       if (p.kg && p.kilo > 0) {
         var w = wantKg ? qty : (qty * ((p.kgWeight || 1000) / 1000) || qty);
-        rows.push({ raw: line, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: Math.round(w * 100) / 100, kilo: p.kilo, price: Math.round(p.kilo * w * 100) / 100, qty: 1, kg: true });
+        rows.push({ raw: seg, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: Math.round(w * 100) / 100, kilo: p.kilo, price: Math.round(p.kilo * w * 100) / 100, qty: 1, kg: true });
       } else {
-        rows.push({ raw: line, matched: true, pid: p.id, name: p.name, price: p.price, qty: Math.max(1, Math.round(qty)), kg: false });
+        rows.push({ raw: seg, matched: true, pid: p.id, name: p.name, price: p.price, qty: Math.max(1, Math.round(qty)), kg: false });
       }
+      });
     });
     return { rows: rows, phone: phone, name: name, address: address };
   }
