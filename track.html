@@ -370,7 +370,10 @@
       timestamp: Date.now()
     };
     try {
-      var res = await fetch(DB + "/complaints/" + encodeURIComponent(id) + ".json", {
+      // لازم توكن العميل: القواعد بترفض أي كتابة على /complaints من غير هوية
+      var tok = await ensureToken();
+      if (!tok) throw new Error("NO_IDENTITY");
+      var res = await fetch(DB + "/complaints/" + encodeURIComponent(id) + ".json?auth=" + encodeURIComponent(tok), {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
