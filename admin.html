@@ -2632,6 +2632,7 @@ async function addCourierAdmin() {
   const btn = document.getElementById("addCourierBtn");
   if (btn && !btn.dataset.bound) { btn.dataset.bound = "1"; btn.addEventListener("click", addCourierAdmin); }
 })();
+var stagePending = {};
 var STAGE_TITLES = { new: "تم استلام طلبك", prep: "قيد التجهيز", ready: "جاهز للمندوب", way: "مع المندوب", done: "تم التسليم" };
 function aoToast(msg, kind) {
   let el = document.getElementById("aoToast");
@@ -2785,6 +2786,7 @@ function renderOrdersAdmin() {
       else if (stage === "way") { patch.status = "قيد التوصيل"; patch.ready = true; }
       else if (stage === "done") { patch.status = "تم التسليم"; patch.ready = false; }
       const before = { status: target.status, ready: target.ready, acceptedAt: target.acceptedAt, acceptedBy: target.acceptedBy, updatedAt: target.updatedAt };
+      stagePending[oid] = Object.assign({}, patch);
       // تحديث فوري في الشاشة: الكارت يتلون ويتنقل من غير ما نستنى السيرفر
       Object.assign(target, patch);
       try { renderOrdersAdmin(); } catch (e) {}
@@ -2792,10 +2794,11 @@ function renderOrdersAdmin() {
       (async () => {
         try {
           await patchJson(`/orders/${encodeURIComponent(oid)}.json`, patch);
+          delete stagePending[oid];
           // نظرة العميل بتقرا النسخة المصغّرة، فبنحدّثها فورًا بدل ما نستنى الدقيقة
           try { await syncTrackMirror(true); } catch (e) {}
-          try { await loadAllAdminData(); } catch (e) {}
         } catch (e) {
+          delete stagePending[oid];
           Object.assign(target, before);
           try { renderOrdersAdmin(); } catch (err) {}
           aoToast("ماحفظتش المرحلة: " + ((e && e.message) || "الشبكة وقعت") + " — رجّعت الطلب زي ما كان", "err");
@@ -3719,6 +3722,8 @@ document.getElementById("bcScanBtn").addEventListener("click", async () => {
 
 async function loadAllAdminData() {
   if (!adminState.imagesLoaded) loadAdminImages();
+  // فيه ضغطة مرحلة لسه بتتحفظ: منعملش تحديث كامل دلوقتي عشان ما نضيّعش الضغطة ولا نرجّع الحالة القديمة
+  if (Object.keys(stagePending).length) return;
   loadMinOrderAdmin();
   const genAtStart = writeGen;
   try {
@@ -3764,6 +3769,11 @@ async function loadAllAdminData() {
       adminState.knownOrderIds = new Set(list.map(o => String(o._key || o.id || "")));
       adminState.ordersLoadedOnce = true;
       adminState.orders = list;
+      // أي تعديل مرحلة لسه بيتحفظ: نطبّقه فوق نسخة السيرفر لحد ما يتأكد
+      Object.keys(stagePending).forEach(oid => {
+        const t = adminState.orders.find(o => String(o._key || o.id || o.orderCode) === oid);
+        if (t) Object.assign(t, stagePending[oid]);
+      });
       try { syncTrackMirror(); } catch (e) {}
       try { runCustomerOrderJobs(); } catch (e) {}
     }
@@ -3794,7 +3804,7 @@ async function loadAllAdminData() {
 function startAdminSync() {
   updateRingBadge();
   loadAllAdminData();
-  setInterval(loadAllAdminData, 5000);
+  setInterval(loadAllAdminData, 15000);
 }
 
 try {
