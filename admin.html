@@ -2847,6 +2847,12 @@ function renderOrdersAdmin() {
           try { await patchJson(`/orders/${encodeURIComponent(oid)}/weightLog/w${Date.now()}.json`, { at: Date.now(), line: kgm.base || line.name, from: oldW, to: kgRound2(weight), price }); } catch (e) {}
         }
         await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { total: newTotal, updatedAt: Date.now() });
+        try {
+          const snap = custLoadSnap();
+          const items2 = orderItemsList(target).map(x => String(x.id) === String(lid) ? Object.assign({}, x, patch) : x);
+          snap[oid] = custFingerprintItems(items2, orderBundlesList(target));
+          custSaveSnap(snap);
+        } catch (e) {}
         await loadAllAdminData();
       } catch (err) {
         if (msg) { msg.style.color = "var(--danger)"; msg.textContent = "تعذر الحفظ: " + (err && err.message ? err.message : "خطأ غير معروف"); }
@@ -4160,8 +4166,10 @@ async function recordCustomerEdits() {
     items.forEach(i => {
       if (!i || !i.id) return;
       const p = prods.find(x => String(x.id) === String(i.pid || i.id));
-      const price = p && Number(p.price) > 0 ? Number(p.price) : (Number(i.price) || 0);
-      nextItems[String(i.id)] = Object.assign({}, i, { price: price, qty: Number(i.qty) || 0 });
+      // سطر الكيلو: سعره محسوب من الوزن اللي المحل كتبه، فمينفعش نرجّعه لسعر الكتالوج
+      const isKgLine = Number(i.weightKg) > 0 || !!(p && p.kg === true);
+      const price = isKgLine ? (Number(i.price) || 0) : (p && Number(p.price) > 0 ? Number(p.price) : (Number(i.price) || 0));
+      nextItems[String(i.id)] = Object.assign({}, i, { price: price, qty: isKgLine ? 1 : (Number(i.qty) || 0) });
     });
     const fp2 = custFingerprintItems(Object.values(nextItems), bundles);
     const diff = custDiff(prev, fp2);
