@@ -2787,7 +2787,8 @@ function renderOrdersAdmin() {
       const oid = key.slice(0, sep), lid = key.slice(sep + 1);
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       const line = target ? orderItemsList(target).find(i => String(i.id) === lid) : null;
-      const kilo = kgLineKiloPrice(line);
+      const kgm = lineKgMeta(line);
+      const kilo = kgm && kgm.kilo > 0 ? kgm.kilo : kgLineKiloPrice(line);
       const w = Number(wInput.value);
       if (kilo > 0 && w > 0 && priceInp) priceInp.value = String(kgRound2(kilo * w));
     });
@@ -2799,7 +2800,7 @@ function renderOrdersAdmin() {
       const msg = form.querySelector(".ao-addmsg");
       const priceEl = form.querySelector(".ao-in-price");
       const qtyEl = form.querySelector(".ao-in-qty");
-      const price = Number(priceEl && priceEl.value);
+      let price = Number(priceEl && priceEl.value);
       const qty = Number(qtyEl && qtyEl.value);
       const fail = (t) => { if (msg) { msg.style.color = "var(--danger)"; msg.textContent = t; } };
       if (!Number.isFinite(price) || price <= 0) return fail("سعر الوحدة لازم يكون رقم أكبر من صفر.");
@@ -2816,7 +2817,11 @@ function renderOrdersAdmin() {
         if (!Number.isFinite(weight) || weight <= 0) return fail("اكتب الوزن بالكيلو (مثال 1.3).");
         if (weight > 200) return fail("الوزن كبير أوي. راجع رقم الوزن.");
       }
-      const oldPrice = Number(line.price) || 0, oldQty = Number(line.qty) || 0, oldW = Number(line.weightKg) || 0;
+      const oldPrice = Number(line.price) || 0, oldQty = Number(line.qty) || 0, oldW = Number(line.weightKg) || (isKg ? (Number(line.qty) || 0) : 0);
+      // سطر كيلو: الوزن الجديد بيحسب السعر من سعر الكيلو لو المحل ما كتبش سعر بنفسه
+      if (isKg && kgm && kgm.kilo > 0 && kgRound2(weight) !== oldW && price === oldPrice) {
+        price = kgRound2(kgm.kilo * kgRound2(weight));
+      }
       if (price === oldPrice && qty === oldQty && (!isKg || kgRound2(weight) === oldW)) return fail("مفيش تغيير في السعر أو الكمية.");
       const oldTotal = orderTotal(target);
       const effQty = isKg ? 1 : qty;
