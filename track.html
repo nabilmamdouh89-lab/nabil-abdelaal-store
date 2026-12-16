@@ -211,7 +211,7 @@
     if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 4;
     if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 3;
     if (o && o.r === true) return 2;
-    if (s.indexOf("تم استلام") !== -1) return 0;
+    if (!(o && Number(o.ac) > 0)) return 0; // المحل لسه ما أكدش الاستلام
     return 1;
   }
   function chipFor(stage, o) {
