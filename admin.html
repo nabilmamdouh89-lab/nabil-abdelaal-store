@@ -284,6 +284,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card > .row{display:flex;gap:8px;margin-top:2px}
 .ao-card > .row button{flex:1;padding:9px !important;font-size:11.5px !important;border-radius:11px !important}
 .ao-card > .row [data-print]{background:var(--gold-soft) !important;color:#8a5a06 !important;border:1px solid #f0dcae !important}
+.ao-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:2px}
+.ao-stages .ao-stage{border:1.5px solid var(--border);background:#fff;color:var(--muted);border-radius:11px;
+  font-family:inherit;font-size:10.5px;font-weight:900;padding:8px 3px;cursor:pointer;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.ao-stages .ao-stage.cur{background:var(--primary);border-color:var(--primary);color:#fff}
+.ao-stages .ao-stage.past{background:var(--gold-soft);border-color:#e3cf95;color:#8a5a06}
+.ao-stages-note{font-size:11.5px;font-weight:900;color:var(--danger);background:#fef2f2;border:1px dashed #fca5a5;border-radius:11px;padding:8px 10px}
 .ao-manwrap{margin:6px 0 2px}
 .ao-addbtn{width:100%;padding:8px !important;font-size:11.5px !important;border-radius:11px !important}
 .ao-addwarn{font-size:11px;color:var(--muted);margin-top:6px}
@@ -2627,8 +2633,7 @@ function renderOrdersAdmin() {
           <button type="button" class="btn-outline ao-paidbtn" data-paid="${escapeHtml(oid)}">حفظ</button>
           <span class="ao-paymsg" data-paymsg="${escapeHtml(oid)}">${paidNow > 0 ? (dueNow > 0 ? `متبقي ${escapeHtml(String(dueNow))} جنيه` : "مدفوع بالكامل") : ""}</span>
         </div>
-        ${(!isOrderDelivered(o) && !isCancelledOrder(o)) ? `<button type="button" class="${orderReady(o) ? "ready-btn on" : "ready-btn"}" data-ready="${escapeHtml(oid)}|${orderReady(o) ? "0" : "1"}">${orderReady(o) ? "إلغاء الجاهزية — مش جاهز" : "الطلب جاهز"}</button>` : ""}
-        <div class="ao-stbtns">${btn("قيد التجهيز","btn-outline")}${btn("قيد التوصيل","btn-accent")}${btn("تم التسليم","btn-ok")}</div>
+        ${stageRowHtml(o, oid)}
         <div class="row"><button type="button" class="btn-outline" data-print="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">طباعة الفاتورة</button><button type="button" class="btn-accent" data-printimg="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">اطبع بالصورة</button><button type="button" class="btn-danger${delArmedOrders.has(oid) ? " del-armed" : ""}" data-del-ord="${escapeHtml(oid)}" style="padding:6px 10px;font-size:12px;">${delArmedOrders.has(oid) ? "تأكيد الحذف" : "حذف الطلب"}</button></div>
         ${delArmedOrders.has(oid) ? `<div class="del-confirm-note">${escapeHtml(delNoteForOrder(oid))}</div>` : ""}
       </div>
@@ -2666,6 +2671,29 @@ function renderOrdersAdmin() {
       if (st === "قيد التجهيز" || st === "قيد التوصيل") stPatch.ready = true;
       await patchJson(`/orders/${encodeURIComponent(oid)}.json`, stPatch);
       await loadAllAdminData();
+    });
+  });
+
+  el.querySelectorAll("[data-stage]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const [oid, stage] = btn.getAttribute("data-stage").split("|");
+      const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
+      if (!target) return;
+      const patch = { updatedAt: Date.now() };
+      if (stage === "prep") { patch.status = "قيد التجهيز"; patch.ready = false; }
+      else if (stage === "ready") { patch.status = "قيد التجهيز"; patch.ready = true; }
+      else if (stage === "way") { patch.status = "قيد التوصيل"; patch.ready = true; }
+      else if (stage === "done") { patch.status = "تم التسليم"; patch.ready = false; }
+      btn.disabled = true;
+      try {
+        await patchJson(`/orders/${encodeURIComponent(oid)}.json`, patch);
+        // نظرة العميل بتقرا النسخة المصغّرة، فبنحدّثها فورًا بدل ما نستنى الدقيقة
+        try { await syncTrackMirror(true); } catch (e) {}
+        await loadAllAdminData();
+      } catch (e) {
+        btn.disabled = false;
+        alert("تعذّر تحديث مرحلة الطلب: " + ((e && e.message) || "خطأ"));
+      }
     });
   });
 
@@ -4112,6 +4140,25 @@ async function runCustomerOrderJobs() {
   try { await applyCancelRequests(); } catch (e) {}
   try { await recordCustomerEdits(); } catch (e) {}
   finally { custJobsBusy = false; }
+}
+
+// ===== مراحل الطلب الأربعة زي ما العميل شايفها في صفحة التتبع =====
+function orderStageKey(o) {
+  const s = String((o && o.status) || "");
+  if (s.includes("ملغ")) return "cancel";
+  if (s.includes("تم التسليم") || s === "تم") return "done";
+  if (s.includes("توصيل") || s.includes("المندوب")) return "way";
+  if (orderReady(o)) return "ready";
+  return "prep";
+}
+function stageRowHtml(o, oid) {
+  const cur = orderStageKey(o);
+  if (cur === "cancel") return `<div class="ao-stages-note">الطلب ملغي — مش بيتحسب في المبيعات</div>`;
+  const order = [["prep", "قيد التجهيز"], ["ready", "جاهز للمندوب"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
+  const curIdx = order.findIndex(x => x[0] === cur);
+  return `<div class="ao-stages">` + order.map(([k, label], i) =>
+    `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
+  ).join("") + `</div>`;
 }
 </script>
 
