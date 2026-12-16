@@ -2293,11 +2293,10 @@ function renderTrackedOrderCard(found) {
   const cancelled = stl.includes("ملغ");
   // نفس مراحل صفحة التتبع بالظبط: تم استلام طلبك / قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
   const stage = cancelled ? -1
-    : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 4
-    : stl.includes("توصيل") ? 3
-    : (found && found.ready === true) ? 2
+    : ((stl.includes("تسليم") && !stl.includes("توصيل")) || (stl.includes("تم") && !cancelled)) ? 3
+    : stl.includes("توصيل") ? 2
     : orderAcceptedByStore(found) ? 1 : 0;
-  const STAGE_LABELS = ["تم استلام طلبك", "قيد التجهيز", "جاهز للمندوب", "مع المندوب", "تم التسليم"];
+  const STAGE_LABELS = ["تم استلام طلبك", "قيد التجهيز", "مع المندوب", "تم التسليم"];
   const steps = cancelled ? "" : `<div class="ord-steps">${STAGE_LABELS.map((t, k) => `<div class="ord-step ${k < stage ? "done" : k === stage ? "on" : ""}">${t}</div>`).join("")}</div>`;
   const rows = orderItemsList(found).map(i => { const un = lineIsUnavail(found, "i", i); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(i.name)}<small>${escapeHtml(i.price ?? "?")} جنيه × ${escapeHtml(i.qty)}</small>${un ? `<div class="un-tag">المنتج ده مش متوفر حالياً</div>` : ""}</span><b>${(Number(i.price) || 0) * (Number(i.qty) || 0)} جنيه</b></div>`; }).join("")
     + orderBundlesList(found).map(b => { const un = lineIsUnavail(found, "b", b); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(orderBundlesText({ bundles: { x: b } })[0])}<small>${escapeHtml(b.price)} جنيه × ${escapeHtml(b.qty)}</small>${un ? `<div class="un-tag">العرض ده كله مش متوفر حالياً</div>` : ""}</span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)} جنيه</b></div>`; }).join("");
