@@ -290,6 +290,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .wa-ctl b{font-size:13px;color:var(--primary);margin-inline-start:auto}
 .wa-in{width:78px;border:1px solid var(--border);border-radius:10px;padding:6px 8px;font-size:12.5px;font-family:inherit;text-align:center}
 .wa-u{font-size:11px;color:var(--muted)}
+.wa-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.wa-chip{border:1px solid #cfd9ea;background:#f6f9fe;color:var(--primary);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.wa-chip:active{background:#e8f0fc}
 .wa-sel{flex:1 1 100%;border:1px solid var(--border);border-radius:10px;padding:7px 8px;font-size:12.5px;font-family:inherit;background:#fff}
 .wa-x{border:0;background:#fde8e8;color:#a11f1f;border-radius:9px;width:28px;height:28px;font-size:15px;font-weight:800;cursor:pointer}
 .wa-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);margin-top:6px;padding-top:8px;font-size:13.5px}
@@ -4484,7 +4487,7 @@ if ('serviceWorker' in navigator) {
 /* ===== تبويب «طلب واتساب»: لصق رسالة العميل ومطابقتها مع الكتالوج وإنشاء طلب حقيقي بعد المراجعة ===== */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var STOP = ["كيلو", "كيلوجرام", "كجم", "علب", "علبه", "علبة", "عرض", "جنيه", "جرام", "جم", "عدد", "مع", "و", "في", "من", "على", "لو", "سمحت"];
+  var STOP = ["كيلو", "كيلوجرام", "كجم", "جرام", "جم", "علب", "علبه", "علبة", "عرض", "جنيه", "عدد", "مع", "في", "من", "على", "لو", "سمحت", "سمحتي", "فضلك", "عايز", "عاوز", "محتاج", "حابب", "عندكم", "عندك", "بكام", "كام", "بكره", "النهارده", "دلوقتي", "و", "او", "أو", "برضه", "كمان", "بس", "يعني", "تمام", "شكرا", "شكراً", "بعد", "اذن", "إذن", "ياريت", "ممكن"];
   var NUMWORDS = { "نص": 0.5, "نصف": 0.5, "ربع": 0.25, "واحد": 1, "واحده": 1, "اثنين": 2, "اتنين": 2, "تلاته": 3, "ثلاثه": 3, "تلات": 3, "اربع": 4, "اربعه": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6, "سبعه": 7, "سبع": 7, "تمانيه": 8, "ثمانيه": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10 };
 
   function norm(s) {
@@ -4500,6 +4503,23 @@ if ('serviceWorker' in navigator) {
     return norm(s).split(" ").map(function (t) { return t.replace(/^\.+|\.+$/g, ""); })
       .filter(function (t) { return t && t.length >= 2 && STOP.indexOf(t) === -1 && !/^\d+(\.\d+)?$/.test(t); });
   }
+  function keyOf(seg) { return norm(seg).replace(/\d+(\.\d+)?/g, " ").replace(/\s+/g, " ").trim(); }
+
+  var WA_MAP_PATH = "/offers/_settings/waMap";
+  var MAP = null;
+  async function loadMap() {
+    if (MAP) return MAP;
+    try { MAP = (await fetchJson(WA_MAP_PATH + ".json")) || {}; } catch (e) { MAP = {}; }
+    if (!MAP || typeof MAP !== "object") MAP = {};
+    return MAP;
+  }
+  async function saveMap(key, pid) {
+    try {
+      await patchJson(WA_MAP_PATH + "/" + encodeURIComponent(key) + ".json", { pid: String(pid), at: Date.now() });
+      if (MAP) MAP[key] = { pid: String(pid), at: Date.now() };
+    } catch (e) {}
+  }
+
   function catalog() {
     var list = (typeof adminState !== "undefined" && adminState && adminState.products) ? adminState.products : ((window.adminState && window.adminState.products) || []);
     return list.filter(function (p) { return p && p.name && p.deleted !== true; }).map(function (p) {
@@ -4508,25 +4528,35 @@ if ('serviceWorker' in navigator) {
         var w = Number(p.kgWeight) || 0;
         kilo = w > 0 ? Math.round((Number(p.price) || 0) * 1000 / w * 100) / 100 : (Number(p.price) || 0);
       }
-      return { id: String(p.id), name: String(p.name), price: Number(p.price) || 0, kg: p.kg === true, kilo: kilo, toks: toks(p.name), nname: norm(p.name) };
-    });
+      var t = toks(p.name);
+      return { id: String(p.id), name: String(p.name), price: Number(p.price) || 0, kg: p.kg === true, kilo: kilo, toks: t, core: t[0] || "", nname: norm(p.name) };
+    }).filter(function (p) { return p.price > 0; });
   }
-  function bestMatch(line, prods, wantKg) {
-    var lt = toks(line), ln = norm(line), best = null, bestScore = 0;
-    prods.forEach(function (p) {
-      if (!p.toks.length) return;
-      if (p.price <= 0) return;
-      var hit = 0;
-      p.toks.forEach(function (t) { if (ln.indexOf(t) !== -1) hit += 1; });
-      var score = hit / p.toks.length;
-      if (p.nname && ln.indexOf(p.nname) !== -1) score += 0.4;
-      if (wantKg && p.kg) score += 0.15;
-      if (hit === 0) score = 0;
-      if (score > bestScore) { bestScore = score; best = p; }
-    });
-    if (!best || bestScore < 0.6) return null;
-    return best;
+
+  // مطابقة بالكلمات المفتاحية: الكلمة الأطول وزنها أعلى، والكلمة الأساسية للمنتج (أول كلمة) وزنها كبير
+  function rank(line, prods) {
+    var ln = norm(line);
+    var scored = prods.map(function (p) {
+      var total = 0, hit = 0;
+      p.toks.forEach(function (t) { total += t.length + 1; if (ln.indexOf(t) !== -1) hit += t.length + 1; });
+      var score = total > 0 ? hit / total : 0;
+      if (p.core && ln.indexOf(p.core) !== -1) score += 0.35;
+      if (p.nname && ln.indexOf(p.nname) !== -1) score += 0.5;
+      return { p: p, score: score };
+    }).filter(function (x) { return x.score > 0; });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    return scored;
   }
+
+  function pickFromRank(scored) {
+    if (!scored.length) return { match: null, sug: [] };
+    var best = scored[0].score;
+    if (best < 0.55) return { match: null, sug: scored.slice(0, 3).map(function (x) { return x.p; }) };
+    var ties = scored.filter(function (x) { return x.score >= best - 0.05; });
+    if (ties.length > 1) return { match: null, sug: ties.slice(0, 3).map(function (x) { return x.p; }) };
+    return { match: scored[0].p, sug: [] };
+  }
+
   function numFrom(line) {
     var m = norm(line).match(/(\d+(?:\.\d+)?)/);
     if (m) return Number(m[1]);
@@ -4534,8 +4564,20 @@ if ('serviceWorker' in navigator) {
     for (var i = 0; i < words.length; i++) { if (NUMWORDS[words[i]] != null) return NUMWORDS[words[i]]; }
     return 0;
   }
-  function parseMessage(text) {
+
+  function rowFromProduct(p, seg, qty, wantKg) {
+    if (p.kg && p.kilo > 0) {
+      var w = wantKg ? qty : (qty * ((p.kgWeight || 1000) / 1000) || qty);
+      w = Math.round(w * 100) / 100;
+      return { raw: seg, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: w, kilo: p.kilo, price: Math.round(p.kilo * w * 100) / 100, qty: 1, kg: true };
+    }
+    return { raw: seg, matched: true, pid: p.id, name: p.name, price: p.price, qty: Math.max(1, Math.round(qty)), kg: false };
+  }
+
+  function parseMessage(text, map) {
     var prods = catalog();
+    var byId = {};
+    prods.forEach(function (p) { byId[p.id] = p; });
     var lines = String(text || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     var rows = [], phone = "", name = "", address = "";
     var phoneRe = /(01\d{9})/;
@@ -4549,33 +4591,30 @@ if ('serviceWorker' in navigator) {
       var segs = line.split(/\s+و\s+|،|,|\+|\s+ثم\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
       if (!segs.length) segs = [line];
       segs.forEach(function (seg) {
-      var sn = norm(seg);
-      var wantKg = /كيلو|كجم|كيلوجرام/.test(sn);
-      var p = bestMatch(seg, prods, wantKg);
-      if (!p) { rows.push({ raw: seg, matched: false }); return; }
-      var qty = numFrom(seg);
-      if (!(qty > 0)) qty = 1;
-      if (p.kg && p.kilo > 0) {
-        var w = wantKg ? qty : (qty * ((p.kgWeight || 1000) / 1000) || qty);
-        rows.push({ raw: seg, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: Math.round(w * 100) / 100, kilo: p.kilo, price: Math.round(p.kilo * w * 100) / 100, qty: 1, kg: true });
-      } else {
-        rows.push({ raw: seg, matched: true, pid: p.id, name: p.name, price: p.price, qty: Math.max(1, Math.round(qty)), kg: false });
-      }
+        var sn = norm(seg);
+        if (!toks(seg).length && !/\d/.test(sn)) return;
+        var qty = numFrom(seg);
+        if (!(qty > 0)) qty = 1;
+        var wantKg = /كيلو|كجم|كيلوجرام/.test(sn);
+        var k = keyOf(seg);
+        // 1) الذاكرة: صياغة اتربطت قبل كده بإيد المحل
+        if (map && k && map[k] && map[k].pid && byId[map[k].pid]) { rows.push(rowFromProduct(byId[map[k].pid], seg, qty, wantKg)); return; }
+        // 2) مطابقة بالكلمات المفتاحية
+        var r = pickFromRank(rank(seg, prods));
+        if (r.match) { rows.push(rowFromProduct(r.match, seg, qty, wantKg)); return; }
+        rows.push({ raw: seg, matched: false, sug: r.sug || [] });
       });
     });
     return { rows: rows, phone: phone, name: name, address: address };
   }
 
   var S = { rows: [], phone: "", name: "", address: "" };
-
   function money(n) { return String(Math.round((Number(n) || 0) * 100) / 100); }
   function rowTotal(r) { return r.kg ? Math.round((Number(r.price) || 0) * 100) / 100 : Math.round((Number(r.price) || 0) * (Number(r.qty) || 0) * 100) / 100; }
   function totalAll() { return Math.round(S.rows.filter(function (r) { return r.matched; }).reduce(function (s, r) { return s + rowTotal(r); }, 0) * 100) / 100; }
 
   function optionsHtml(sel) {
-    var prods = catalog().filter(function (p) { return p.price > 0; });
-    var groups = {};
-    prods.forEach(function (p) { var k = "منتجات"; groups[k] = groups[k] || []; groups[k].push(p); });
+    var prods = catalog();
     return '<option value="">اختر منتج…</option>' + prods.map(function (p) {
       return '<option value="' + p.id + '"' + (String(sel) === p.id ? " selected" : "") + '>' + p.name.replace(/</g, "&lt;") + ' — ' + money(p.price) + ' جنيه' + (p.kg ? " / كيلو " + money(p.kilo) : "") + '</option>';
     }).join("");
@@ -4588,11 +4627,9 @@ if ('serviceWorker' in navigator) {
     var matched = S.rows.filter(function (r) { return r.matched; });
     var missing = S.rows.filter(function (r) { return !r.matched; });
     var html = '';
-    if (S.name || S.phone || S.address) {
-      html += '<div class="wa-meta"><b>العميل:</b> ' + (S.name || "من غير اسم") + ' — ' + (S.phone || "من غير رقم") + (S.address ? ' — ' + S.address : '') + '</div>';
-    }
+    if (S.name || S.phone || S.address) html += '<div class="wa-meta"><b>العميل:</b> ' + (S.name || "من غير اسم") + ' — ' + (S.phone || "من غير رقم") + (S.address ? ' — ' + S.address : '') + '</div>';
     html += '<div class="wa-sec">الأصناف المطابقة (' + matched.length + ')</div>';
-    html += matched.map(function (r, idx) {
+    html += matched.map(function (r) {
       var i = S.rows.indexOf(r);
       var priceIn = '<input class="wa-in" type="number" min="0" step="0.01" value="' + money(r.price) + '" data-wa-price="' + i + '" />';
       var qtyIn = r.kg
@@ -4602,20 +4639,37 @@ if ('serviceWorker' in navigator) {
         + '<div class="wa-ctl">' + qtyIn + priceIn + '<b>' + money(rowTotal(r)) + '</b><button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
     }).join("");
     if (missing.length) {
-      html += '<div class="wa-sec wa-bad">مش متطابق (' + missing.length + ') — اظبطه أو اختار المنتج الصح</div>';
+      html += '<div class="wa-sec wa-bad">مش متطابق (' + missing.length + ') — اختار المنتج الصح من الاقتراحات أو من القايمة</div>';
       html += missing.map(function (r) {
         var i = S.rows.indexOf(r);
+        var chips = (r.sug || []).map(function (p) {
+          return '<button type="button" class="wa-chip" data-wa-chip="' + i + '" data-wa-pid="' + p.id + '">' + p.name.replace(/</g, "&lt;") + ' — ' + money(p.price) + '</button>';
+        }).join("");
         return '<div class="wa-row wa-row-bad"><div class="wa-nm">' + (r.raw || '').replace(/</g, "&lt;") + '</div>'
+          + (chips ? '<div class="wa-chips">' + chips + '</div>' : '')
           + '<div class="wa-ctl"><select class="wa-sel" data-wa-pick="' + i + '">' + optionsHtml(r.pid) + '</select>'
-          + '<input class="wa-in" type="number" min="1" step="1" value="1" data-wa-pickqty="' + i + '" />'
+          + '<input class="wa-in" type="number" min="1" step="1" value="' + (r.qty || 1) + '" data-wa-pickqty="' + i + '" />'
           + '<button type="button" class="wa-x" data-wa-del="' + i + '">×</button></div></div>';
       }).join("");
     }
     html += '<div class="wa-total"><span>الإجمالي</span><b>' + money(totalAll()) + ' جنيه</b></div>';
     html += '<div class="row" style="gap:8px;margin-top:10px;"><button type="button" class="btn-primary" id="waCreateBtn">إنشاء الطلب</button>'
-      + '<span class="wa-hint">الأسعار من الكتالوج. الطلب هيتعمل بحالة «تم استلام طلبك» ومش هيغيّر أي سعر في المتجر.</span></div>';
+      + '<span class="wa-hint">الأسعار من الكتالوج. الطلب هيتعمل بحالة «تم استلام طلبك» ومش هيغيّر أي سعر في المتجر. أي سطر تربطه بمنتج بيتحفظ ويتطبق تلقائي بعد كده.</span></div>';
     box.innerHTML = html;
     bind();
+  }
+
+  function assign(i, pid, qty) {
+    var r = S.rows[i];
+    if (!r) return;
+    var p = catalog().filter(function (x) { return x.id === String(pid); })[0];
+    if (!p) return;
+    var q = Math.max(1, Math.round(Number(qty) || 1));
+    var seg = r.raw || "";
+    S.rows[i] = rowFromProduct(p, seg, /كيلو|كجم/.test(norm(seg)) ? (Number(qty) || 1) : q, /كيلو|كجم/.test(norm(seg)));
+    var k = keyOf(seg);
+    if (k) saveMap(k, p.id);
+    render();
   }
 
   function bind() {
@@ -4637,19 +4691,14 @@ if ('serviceWorker' in navigator) {
     box.querySelectorAll("[data-wa-del]").forEach(function (el) {
       el.addEventListener("click", function () { S.rows.splice(Number(el.getAttribute("data-wa-del")), 1); render(); });
     });
+    box.querySelectorAll("[data-wa-chip]").forEach(function (el) {
+      el.addEventListener("click", function () { assign(Number(el.getAttribute("data-wa-chip")), el.getAttribute("data-wa-pid"), 1); });
+    });
     box.querySelectorAll("[data-wa-pick]").forEach(function (el) {
       el.addEventListener("change", function () {
         var i = Number(el.getAttribute("data-wa-pick"));
-        var pid = el.value; if (!pid) return;
-        var p = catalog().filter(function (x) { return x.id === pid; })[0]; if (!p) return;
         var qEl = box.querySelector('[data-wa-pickqty="' + i + '"]');
-        var qty = Math.max(1, Math.round(Number(qEl && qEl.value) || 1));
-        if (p.kg && p.kilo > 0) {
-          S.rows[i] = { raw: S.rows[i].raw, matched: true, pid: p.id, name: p.name, base: p.name.replace(/\s*-\s*(?:\d+(?:\.\d+)?\s*كيلو|كيلو|نص كيلو.*|ربع كيلو.*)$/u, "").trim(), weightKg: qty, kilo: p.kilo, price: Math.round(p.kilo * qty * 100) / 100, qty: 1, kg: true };
-        } else {
-          S.rows[i] = { raw: S.rows[i].raw, matched: true, pid: p.id, name: p.name, price: p.price, qty: qty, kg: false };
-        }
-        render();
+        if (el.value) assign(i, el.value, qEl ? qEl.value : 1);
       });
     });
     var createBtn = box.querySelector("#waCreateBtn");
@@ -4658,15 +4707,15 @@ if ('serviceWorker' in navigator) {
 
   async function createOrder() {
     var btn = $("waCreateBtn");
-    var items = {};
     var rows = S.rows.filter(function (r) { return r.matched && rowTotal(r) > 0; });
     if (!rows.length) { if (window.aoToast) aoToast("مفيش أصناف مطابقة تنفع للطلب", "err"); return; }
+    var items = {};
     rows.forEach(function (r, idx) {
-      var id = r.kg ? "KG-" + (Date.now() + idx) : r.pid;
       if (r.kg) {
+        var id = "KG-" + (Date.now() + idx);
         items[id] = { id: id, name: r.base + " - " + money(r.weightKg) + " كيلو", price: rowTotal(r), qty: 1, weightKg: r.weightKg, pid: r.pid, kgKiloPrice: r.kilo, kgBase: r.base };
       } else {
-        items[id] = { id: r.pid, name: r.name, price: r.price, qty: r.qty };
+        items[r.pid] = { id: r.pid, name: r.name, price: r.price, qty: r.qty };
       }
     });
     var total = Math.round(rows.reduce(function (s, r) { return s + rowTotal(r); }, 0) * 100) / 100;
@@ -4704,8 +4753,9 @@ if ('serviceWorker' in navigator) {
   function init() {
     var parse = $("waParseBtn"), clear = $("waClearBtn"), ta = $("waText");
     if (!parse) return;
-    parse.addEventListener("click", function () {
-      var res = parseMessage(ta.value);
+    parse.addEventListener("click", async function () {
+      var map = await loadMap();
+      var res = parseMessage(ta.value, map);
       S.rows = res.rows; S.phone = res.phone; S.name = res.name; S.address = res.address;
       render();
     });
@@ -4713,7 +4763,6 @@ if ('serviceWorker' in navigator) {
     render();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  window.waParseForTest = function (t) { var r = parseMessage(t); return r; };
 })();
 
 </script>
