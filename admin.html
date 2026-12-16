@@ -288,6 +288,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-stages .ao-stage{border:1.5px solid var(--border);background:#fff;color:var(--muted);border-radius:11px;
   font-family:inherit;font-size:10.5px;font-weight:900;padding:8px 3px;cursor:pointer;line-height:1.2;-webkit-tap-highlight-color:transparent}
 .ao-stages .ao-stage.cur{background:var(--primary);border-color:var(--primary);color:#fff}
+.ao-accept{width:100%;border:0;border-radius:13px;padding:12px;margin-bottom:6px;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:var(--primary);font-family:inherit;
+  font-size:13.5px;font-weight:900;box-shadow:0 6px 14px rgba(212,167,58,.35)}
 .ao-stages .ao-stage.past{background:var(--gold-soft);border-color:#e3cf95;color:#8a5a06}
 .ao-stages-note{font-size:11.5px;font-weight:900;color:var(--danger);background:#fef2f2;border:1px dashed #fca5a5;border-radius:11px;padding:8px 10px}
 .ao-manwrap{margin:6px 0 2px}
@@ -3854,10 +3857,12 @@ function renderTaqfila() {
   if (!body) return;
   const today = repCairoParts(Date.now());
   const orders = (adminState.orders || []).filter(o => { const t = orderTimeMs(o); return t && repCairoParts(t) === today; });
-  let n = 0, cancelled = 0, sales = 0, prepaid = 0, deliveredCash = 0, stillDue = 0;
+  let n = 0, cancelled = 0, sales = 0, prepaid = 0, deliveredCash = 0, stillDue = 0, newCount = 0, newSum = 0;
   const groups = new Map();
   orders.forEach(o => {
     if (orderIsCancelled(o)) { cancelled++; return; }
+    // «جديد» = لسه المحل ما استلمهوش، فمش مبيعات محققة
+    if (String(o.status || "").includes("جديد")) { newCount += 1; newSum += orderTotal(o); return; }
     n += 1;
     const tot = orderTotal(o);
     const paid = orderPaid(o);
@@ -3896,6 +3901,11 @@ function renderTaqfila() {
   html += card('total', 'بعت النهاردة', sales, fmt(n) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : ''), '');
   html += card('cash', 'كاش اتحصّل', cashIn, 'مدفوع مقدمًا ' + fmt(prepaid) + ' + عند التسليم ' + fmt(deliveredCash));
   html += card('due', 'لسه متبقي', stillDue, 'فلوس طلبات لسه ما اتسلّمتش');
+  if (newCount) {
+    html += '<div class="hs-card" style="border-color:#c7d7f5;background:#f5f9ff;"><div class="hs-ttl"><span class="hs-dot"></span>طلبات جديدة لسه ما اتأكدتش</div>'
+      + '<div class="hs-amt" style="font-size:22px;">' + fmt(newSum) + ' <small>جنيه</small></div>'
+      + '<div class="hs-meta">' + fmt(newCount) + ' طلب مستني «تم استلام طلبك» — مش داخلة في المبيعات فوق</div></div>';
+  }
   html += '<div class="hs-sub">مع كل مندوب</div>';
   html += rowsHtml ? '<div class="hs-days">' + rowsHtml + '</div>'
     : '<div class="hs-list"><div class="hs-empty">لسه مفيش طلبات النهاردة.</div></div>';
@@ -4146,6 +4156,7 @@ async function runCustomerOrderJobs() {
 function orderStageKey(o) {
   const s = String((o && o.status) || "");
   if (s.includes("ملغ")) return "cancel";
+  if (s.includes("جديد")) return "new";
   if (s.includes("تم التسليم") || s === "تم") return "done";
   if (s.includes("توصيل") || s.includes("المندوب")) return "way";
   if (orderReady(o)) return "ready";
@@ -4156,7 +4167,10 @@ function stageRowHtml(o, oid) {
   if (cur === "cancel") return `<div class="ao-stages-note">الطلب ملغي — مش بيتحسب في المبيعات</div>`;
   const order = [["prep", "قيد التجهيز"], ["ready", "جاهز للمندوب"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
   const curIdx = order.findIndex(x => x[0] === cur);
-  return `<div class="ao-stages">` + order.map(([k, label], i) =>
+  const acceptBtn = cur === "new"
+    ? `<button type="button" class="ao-accept" data-stage="${escapeHtml(oid)}|prep">تم استلام طلبك</button>`
+    : "";
+  return acceptBtn + `<div class="ao-stages">` + order.map(([k, label], i) =>
     `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
   ).join("") + `</div>`;
 }
