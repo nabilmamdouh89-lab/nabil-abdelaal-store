@@ -2683,7 +2683,8 @@ function renderOrdersAdmin() {
       const target = adminState.orders.find(x => String(x._key || x.id || x.orderCode) === oid);
       if (!target) return;
       const patch = { updatedAt: Date.now() };
-      if (stage === "prep") { patch.status = "قيد التجهيز"; patch.ready = false; }
+      if (stage === "new") { patch.status = "تم استلام طلبك"; patch.ready = false; }
+      else if (stage === "prep") { patch.status = "قيد التجهيز"; patch.ready = false; }
       else if (stage === "ready") { patch.status = "قيد التجهيز"; patch.ready = true; }
       else if (stage === "way") { patch.status = "قيد التوصيل"; patch.ready = true; }
       else if (stage === "done") { patch.status = "تم التسليم"; patch.ready = false; }
@@ -3862,7 +3863,7 @@ function renderTaqfila() {
   orders.forEach(o => {
     if (orderIsCancelled(o)) { cancelled++; return; }
     // «جديد» = لسه المحل ما استلمهوش، فمش مبيعات محققة
-    if (String(o.status || "").includes("جديد")) { newCount += 1; newSum += orderTotal(o); return; }
+    if (String(o.status || "").includes("تم استلام")) { newCount += 1; newSum += orderTotal(o); return; }
     n += 1;
     const tot = orderTotal(o);
     const paid = orderPaid(o);
@@ -3902,9 +3903,9 @@ function renderTaqfila() {
   html += card('cash', 'كاش اتحصّل', cashIn, 'مدفوع مقدمًا ' + fmt(prepaid) + ' + عند التسليم ' + fmt(deliveredCash));
   html += card('due', 'لسه متبقي', stillDue, 'فلوس طلبات لسه ما اتسلّمتش');
   if (newCount) {
-    html += '<div class="hs-card" style="border-color:#c7d7f5;background:#f5f9ff;"><div class="hs-ttl"><span class="hs-dot"></span>طلبات جديدة لسه ما اتأكدتش</div>'
+    html += '<div class="hs-card" style="border-color:#c7d7f5;background:#f5f9ff;"><div class="hs-ttl"><span class="hs-dot"></span>طلبات جديدة لسه المحل ما أكدهاش</div>'
       + '<div class="hs-amt" style="font-size:22px;">' + fmt(newSum) + ' <small>جنيه</small></div>'
-      + '<div class="hs-meta">' + fmt(newCount) + ' طلب مستني «تم استلام طلبك» — مش داخلة في المبيعات فوق</div></div>';
+      + '<div class="hs-meta">' + fmt(newCount) + ' طلب مستني تأكيد المحل، مش داخل في المبيعات فوق</div></div>';
   }
   html += '<div class="hs-sub">مع كل مندوب</div>';
   html += rowsHtml ? '<div class="hs-days">' + rowsHtml + '</div>'
@@ -4156,7 +4157,7 @@ async function runCustomerOrderJobs() {
 function orderStageKey(o) {
   const s = String((o && o.status) || "");
   if (s.includes("ملغ")) return "cancel";
-  if (s.includes("جديد")) return "new";
+  if (s.includes("تم استلام")) return "new";
   if (s.includes("تم التسليم") || s === "تم") return "done";
   if (s.includes("توصيل") || s.includes("المندوب")) return "way";
   if (orderReady(o)) return "ready";
@@ -4165,12 +4166,9 @@ function orderStageKey(o) {
 function stageRowHtml(o, oid) {
   const cur = orderStageKey(o);
   if (cur === "cancel") return `<div class="ao-stages-note">الطلب ملغي — مش بيتحسب في المبيعات</div>`;
-  const order = [["prep", "قيد التجهيز"], ["ready", "جاهز للمندوب"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
+  const order = [["new", "تم استلام طلبك"], ["prep", "قيد التجهيز"], ["ready", "جاهز للمندوب"], ["way", "مع المندوب"], ["done", "تم التسليم"]];
   const curIdx = order.findIndex(x => x[0] === cur);
-  const acceptBtn = cur === "new"
-    ? `<button type="button" class="ao-accept" data-stage="${escapeHtml(oid)}|prep">تم استلام طلبك</button>`
-    : "";
-  return acceptBtn + `<div class="ao-stages">` + order.map(([k, label], i) =>
+  return `<div class="ao-stages">` + order.map(([k, label], i) =>
     `<button type="button" class="ao-stage ${cur === k ? "cur" : (i < curIdx ? "past" : "")}" data-stage="${escapeHtml(oid)}|${k}">${label}</button>`
   ).join("") + `</div>`;
 }
@@ -4192,9 +4190,10 @@ function stageRowHtml(o, oid) {
       var st = String(o.status || "قيد التجهيز");
       if (st.indexOf("ملغ") !== -1) return;
       if (st.indexOf("قيد التجهيز") !== -1) pending++;
+      if (st.indexOf("تم استلام") !== -1) pending++;
       if (st.indexOf("قيد التوصيل") !== -1) deliv++;
       var t = Number(o.timestamp || 0);
-      if (t >= start.getTime()) {
+      if (st.indexOf("تم استلام") === -1 && t >= start.getTime()) {
         sales += (typeof orderTotal === "function") ? Number(orderTotal(o)) || 0 : Number(o.total) || 0;
       }
     });
