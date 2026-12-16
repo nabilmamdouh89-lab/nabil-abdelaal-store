@@ -256,21 +256,30 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:0;width:3px;background:var(--gold);opacity:.85}
 .ao-card.st-cancel::before{background:var(--danger);opacity:.6}
 .ao-card.st-done::before{background:var(--ok);opacity:.6}
-.ao-card::before{width:6px !important;opacity:1 !important}
-.ao-card.st-new{background:#f5f8fd;border-color:#cbd9ef}
-.ao-card.st-new::before{background:#6b8fc9}
-.ao-card.st-prep{background:#fff9ec;border-color:#efd9a4}
-.ao-card.st-prep::before{background:#c99a2e}
-.ao-card.st-way{background:#eff4fd;border-color:#b9cdf0}
-.ao-card.st-way::before{background:#2f5fa8}
-.ao-card.st-done{background:#f2f9f3;border-color:#c3ddc6}
-.ao-card.st-done::before{background:#3f8f4f}
-.ao-card.st-cancel{background:#f6f6f8;border-color:#e3e3e8;opacity:.88}
+.ao-card{border-color:#e7eaf1;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+.ao-card::before{width:4px !important;opacity:1 !important}
+.ao-card.st-new{background:#fbfcfe;border-color:#e7eaf1}
+.ao-card.st-new::before{background:#24476f}
+.ao-card.st-prep{background:#fdfcf8;border-color:#efe8d8}
+.ao-card.st-prep::before{background:#a67c2e}
+.ao-card.st-way{background:#f9fcfc;border-color:#dfeaea}
+.ao-card.st-way::before{background:#1f6f6b}
+.ao-card.st-done{background:#fafcfa;border-color:#e3ece6}
+.ao-card.st-done::before{background:#2e6b45}
+.ao-card.st-cancel{background:#f8f8fa;border-color:#e6e6ea;opacity:.92}
 .ao-card.st-cancel::before{background:#9aa0a6}
-.ao-card.st-new .ao-head .badge{background:#e6eefb;color:#2b4c7e}
-.ao-card.st-prep .ao-head .badge{background:#fbeecb;color:#7a5b00}
-.ao-card.st-way .ao-head .badge{background:#e2ebfa;color:#1f4373}
-.ao-card.st-done .ao-head .badge{background:#e3f2e5;color:#2c6b39}
+.ao-card .ao-head .badge{border-radius:999px;font-weight:800;font-size:11px;padding:3px 10px;border:0}
+.ao-card.st-new .ao-head .badge{background:#24476f;color:#fff}
+.ao-card.st-prep .ao-head .badge{background:#a67c2e;color:#fff}
+.ao-card.st-way .ao-head .badge{background:#1f6f6b;color:#fff}
+.ao-card.st-done .ao-head .badge{background:#2e6b45;color:#fff}
+.ao-card.st-cancel .ao-head .badge{background:#7b8189;color:#fff}
+.ao-toast{position:fixed;inset-inline:0;bottom:74px;margin:auto;width:max-content;max-width:88vw;z-index:9999;
+  padding:10px 16px;border-radius:14px;font-size:12.5px;font-weight:800;color:#fff;background:#24476f;
+  box-shadow:0 10px 26px rgba(15,23,42,.28);opacity:0;transform:translateY(10px);pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;text-align:center;line-height:1.6}
+.ao-toast.show{opacity:1;transform:translateY(0)}
+.ao-toast.err{background:#8c2f2f}
 .ao-card.st-del::before{background:#1d4ed8;opacity:.6}
 .ao-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .ao-code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-size:11px;font-weight:800;
@@ -2621,6 +2630,15 @@ async function addCourierAdmin() {
   const btn = document.getElementById("addCourierBtn");
   if (btn && !btn.dataset.bound) { btn.dataset.bound = "1"; btn.addEventListener("click", addCourierAdmin); }
 })();
+var STAGE_TITLES = { new: "تم استلام طلبك", prep: "قيد التجهيز", ready: "جاهز للمندوب", way: "مع المندوب", done: "تم التسليم" };
+function aoToast(msg, kind) {
+  let el = document.getElementById("aoToast");
+  if (!el) { el = document.createElement("div"); el.id = "aoToast"; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.className = "ao-toast " + (kind === "err" ? "err" : "ok") + " show";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = "ao-toast"; }, kind === "err" ? 5200 : 1900);
+}
 function renderOrdersAdmin() {
   bindOrdersSearch();
   const el = document.getElementById("ordersList");
@@ -2763,16 +2781,23 @@ function renderOrdersAdmin() {
       else if (stage === "ready") { patch.status = "قيد التجهيز"; patch.ready = true; }
       else if (stage === "way") { patch.status = "قيد التوصيل"; patch.ready = true; }
       else if (stage === "done") { patch.status = "تم التسليم"; patch.ready = false; }
-      btn.disabled = true;
-      try {
-        await patchJson(`/orders/${encodeURIComponent(oid)}.json`, patch);
-        // نظرة العميل بتقرا النسخة المصغّرة، فبنحدّثها فورًا بدل ما نستنى الدقيقة
-        try { await syncTrackMirror(true); } catch (e) {}
-        await loadAllAdminData();
-      } catch (e) {
-        btn.disabled = false;
-        alert("تعذّر تحديث مرحلة الطلب: " + ((e && e.message) || "خطأ"));
-      }
+      const before = { status: target.status, ready: target.ready, acceptedAt: target.acceptedAt, acceptedBy: target.acceptedBy, updatedAt: target.updatedAt };
+      // تحديث فوري في الشاشة: الكارت يتلون ويتنقل من غير ما نستنى السيرفر
+      Object.assign(target, patch);
+      try { renderOrdersAdmin(); } catch (e) {}
+      aoToast("الطلب اتنقل لمرحلة: " + (STAGE_TITLES[stage] || stage), "ok");
+      (async () => {
+        try {
+          await patchJson(`/orders/${encodeURIComponent(oid)}.json`, patch);
+          // نظرة العميل بتقرا النسخة المصغّرة، فبنحدّثها فورًا بدل ما نستنى الدقيقة
+          try { await syncTrackMirror(true); } catch (e) {}
+          try { await loadAllAdminData(); } catch (e) {}
+        } catch (e) {
+          Object.assign(target, before);
+          try { renderOrdersAdmin(); } catch (err) {}
+          aoToast("ماحفظتش المرحلة: " + ((e && e.message) || "الشبكة وقعت") + " — رجّعت الطلب زي ما كان", "err");
+        }
+      })();
     });
   });
 
