@@ -256,6 +256,21 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:0;width:3px;background:var(--gold);opacity:.85}
 .ao-card.st-cancel::before{background:var(--danger);opacity:.6}
 .ao-card.st-done::before{background:var(--ok);opacity:.6}
+.ao-card::before{width:6px !important;opacity:1 !important}
+.ao-card.st-new{background:#f5f8fd;border-color:#cbd9ef}
+.ao-card.st-new::before{background:#6b8fc9}
+.ao-card.st-prep{background:#fff9ec;border-color:#efd9a4}
+.ao-card.st-prep::before{background:#c99a2e}
+.ao-card.st-way{background:#eff4fd;border-color:#b9cdf0}
+.ao-card.st-way::before{background:#2f5fa8}
+.ao-card.st-done{background:#f2f9f3;border-color:#c3ddc6}
+.ao-card.st-done::before{background:#3f8f4f}
+.ao-card.st-cancel{background:#f6f6f8;border-color:#e3e3e8;opacity:.88}
+.ao-card.st-cancel::before{background:#9aa0a6}
+.ao-card.st-new .ao-head .badge{background:#e6eefb;color:#2b4c7e}
+.ao-card.st-prep .ao-head .badge{background:#fbeecb;color:#7a5b00}
+.ao-card.st-way .ao-head .badge{background:#e2ebfa;color:#1f4373}
+.ao-card.st-done .ao-head .badge{background:#e3f2e5;color:#2c6b39}
 .ao-card.st-del::before{background:#1d4ed8;opacity:.6}
 .ao-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .ao-code{font-family:ui-monospace,Menlo,monospace;direction:ltr;font-size:11px;font-weight:800;
@@ -2622,7 +2637,8 @@ function renderOrdersAdmin() {
       .map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)} × ${escapeHtml(i.price ?? "?")})`).concat(orderBundlesText(o)).join("، ");
     const stt = String(o.status || "قيد التجهيز");
     const isPending = stt.includes("قيد التجهيز");
-    const cls = stt.includes("ملغ") ? "st-cancel" : (stt.includes("تسليم") && !stt.includes("توصيل")) ? "st-done" : stt.includes("توصيل") ? "st-del" : "";
+    const stageKeyNow = orderStageKey(o);
+    const cls = stageKeyNow === "cancel" ? "st-cancel" : stageKeyNow === "done" ? "st-done" : stageKeyNow === "way" ? "st-way" : stageKeyNow === "new" ? "st-new" : "st-prep";
     const unBtn = (kind, ln, un) => `<button type="button" class="${un ? "btn-outline" : "btn-warn"}" data-un="${escapeHtml(oid)}|${escapeHtml(lineKey(kind, ln))}|${un ? "0" : "1"}">${un ? "إرجاع" : "غير متوفر"}</button>`;
     const lines = orderItemsList(o).map(i => {
       const un = lineIsUnavail(o, "i", i);
