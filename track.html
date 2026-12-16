@@ -286,11 +286,13 @@
   }
 
   // ===== قايمة الطلبات =====
-  async function lookup(phone) {
+  async function lookup(phone, silent) {
     S.phone = phone;
-    setStatus("بندوّر على طلباتك...", "info");
-    listEl.innerHTML = "";
-    goBtn.disabled = true;
+    if (!silent) {
+      setStatus("بندوّر على طلباتك...", "info");
+      listEl.innerHTML = "";
+      goBtn.disabled = true;
+    }
     try {
       var key = (await sha256Hex(phone)).slice(0, 32);
       var res = await fetch(DB + TRACK + "/" + key + ".json", { cache: "no-store" });
@@ -306,13 +308,21 @@
         listEl.innerHTML = '<div class="empty">مفيش طلبات مسجلة على الرقم ده لحد دلوقتي.<br>لو لسه طالب، جرّب تاني بعد شوية.</div>';
         return;
       }
-      setStatus("");
+      if (!silent) setStatus("");
       listEl.innerHTML = rows.map(function (r) { return cardHtml(r.id, r.o); }).join("");
       bindList();
     } catch (e) {
       setStatus("مش قادر أجيب طلباتك دلوقتي. جرّب تاني بعد لحظة.", "err");
     } finally {
       goBtn.disabled = false;
+    }
+    if (!S.timer) {
+      S.timer = setInterval(function () {
+        if (document.hidden) return;
+        if (!S.phone) return;
+        if (editorEl && !editorEl.hidden) return;
+        lookup(S.phone, true);
+      }, 30000);
     }
   }
   function bindList() {
