@@ -2115,7 +2115,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
       saveCart(); renderProducts(); renderCartModal();
       statusEl.style.color = "var(--ok)";
       loadMyOrders();
-      statusEl.innerHTML = `تم تعديل طلبك رقم <strong>${escapeHtml(oid)}</strong> بنجاح. الإجمالي الجديد: ${fmtEGP(total)}.`;
+      statusEl.innerHTML = `تم تعديل طلبك رقم <strong>${escapeHtml(oid)}</strong> بنجاح. الإجمالي الجديد: ${Number(total).toLocaleString("ar-EG")} جنيه.`;
     } catch (err) {
       statusEl.style.color = "var(--danger)";
       statusEl.textContent = "تعذّر حفظ التعديل. غالبًا حالة الطلب اتغيّرت من المحل (بدأ التجهيز) أو سعر اتحدّث. حدّث الصفحة وراجع طلبك، ولو محتاج كلّم المحل.";
