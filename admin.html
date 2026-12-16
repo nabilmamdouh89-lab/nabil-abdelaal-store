@@ -2598,6 +2598,7 @@ function renderOrdersAdmin() {
         <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}${readyChipHtml(o, stt)}<span class="badge">${escapeHtml(stt)}</span></span></div>
         <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         ${orderContactHtml(o, oid)}
+        ${customerChangeHtml(o)}
         <div>${lines}</div>
         <div class="ao-manwrap">
           <button type="button" class="btn-outline ao-addbtn" data-add="${escapeHtml(oid)}">+ إضافة صنف</button>
@@ -3229,11 +3230,13 @@ document.getElementById("offerForm").addEventListener("submit", async (e) => {
 
 function renderSupportAdmin() {
   const el = document.getElementById("supportList");
-  if (!adminState.complaints.length) {
+  // طلبات الإلغاء اللي بتيجي من صفحة التتبع بتتنفذ لوحدها، مش شكاوى
+  const humanComplaints = adminState.complaints.filter(c => !String(c.message || "").startsWith(CANCEL_REQ_MARK));
+  if (!humanComplaints.length) {
     el.innerHTML = `<div style="color:var(--muted);">لا توجد شكاوى أو استفسارات حالياً.</div>`;
     return;
   }
-  el.innerHTML = adminState.complaints.map(c => `
+  el.innerHTML = humanComplaints.map(c => `
     <div class="item-card">
       <strong>${escapeHtml(c.name || "")} — ${escapeHtml(c.phone || "")}</strong>
       <div>${escapeHtml(c.message || "")}</div>
@@ -3587,6 +3590,7 @@ async function loadAllAdminData() {
       adminState.ordersLoadedOnce = true;
       adminState.orders = list;
       try { syncTrackMirror(); } catch (e) {}
+      try { runCustomerOrderJobs(); } catch (e) {}
     }
 
     if (offRaw.status === "fulfilled" && offRaw.value && typeof offRaw.value === "object") {
@@ -3970,6 +3974,144 @@ async function syncTrackMirror(force) {
   } finally {
     trackSyncBusy = false;
   }
+}
+
+// ===== تعديل وإلغاء الطلب من العميل: اللوحة بتنفّذ طلب الإلغاء وبتسجّل التعديل بالفروق =====
+const CANCEL_REQ_MARK = "CANCEL_ORDER:";
+let custSnap = null;          // آخر نسخة شفناها من أصناف كل طلب
+let custJobsLast = 0;
+let custJobsBusy = false;
+function custLoadSnap() {
+  if (custSnap !== null) return custSnap;
+  try { custSnap = JSON.parse(localStorage.getItem("admin_order_snap") || "{}") || {}; } catch (e) { custSnap = {}; }
+  return custSnap;
+}
+function custSaveSnap() {
+  try { localStorage.setItem("admin_order_snap", JSON.stringify(custSnap || {})); } catch (e) {}
+}
+function custFingerprintItems(items, bundles) {
+  const m = {};
+  (items || []).forEach(i => { if (!i || !i.id) return; m[String(i.id)] = { n: String(i.name || ""), q: Number(i.qty) || 0, p: Number(i.price) || 0 }; });
+  (bundles || []).forEach(b => { if (!b || !b.id) return; m["b_" + String(b.id)] = { n: "عرض: " + String(b.title || ""), q: Number(b.qty) || 0, p: Number(b.price) || 0 }; });
+  return m;
+}
+function custTotalOf(fp) {
+  let t = 0;
+  Object.keys(fp || {}).forEach(k => { t += (Number(fp[k].p) || 0) * (Number(fp[k].q) || 0); });
+  return Math.round(t * 100) / 100;
+}
+function custDiff(prev, next) {
+  const added = [], removed = [], changed = [];
+  Object.keys(next).forEach(k => {
+    const n = next[k], p = prev[k];
+    if (!p) { added.push({ name: n.n, qty: n.q, price: n.p }); return; }
+    if ((Number(p.q) || 0) !== (Number(n.q) || 0)) changed.push({ name: n.n, from: Number(p.q) || 0, to: Number(n.q) || 0 });
+  });
+  Object.keys(prev).forEach(k => { if (!next[k]) removed.push({ name: prev[k].n, qty: prev[k].q, price: prev[k].p }); });
+  return { added, removed, changed };
+}
+function customerChangeHtml(o) {
+  if (!o) return "";
+  const log = o.customerEditLog;
+  const parts = [];
+  if (log && typeof log === "object") {
+    const when = Number(log.at) ? new Date(Number(log.at)) : null;
+    const whenText = when ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(when) : "";
+    const line = (arr, cls, verb) => (Array.isArray(arr) && arr.length) ? `<div style="color:${cls};">${verb}: ${arr.map(x => escapeHtml(x.name) + (x.qty ? " × " + escapeHtml(String(x.qty)) : "") + (x.from !== undefined ? ` (${escapeHtml(String(x.from))} → ${escapeHtml(String(x.to))})` : "")).join("، ")}</div>` : "";
+    parts.push(`<div class="ao-cust" style="border:1px dashed #f0dcae;background:var(--gold-soft);border-radius:12px;padding:8px 10px;display:grid;gap:2px;">
+      <div style="font-weight:900;color:#8a5a06;">اتعدّل من العميل${whenText ? " · " + escapeHtml(whenText) : ""}</div>
+      ${line(log.added, "var(--ok)", "اتزود")}
+      ${line(log.removed, "var(--danger)", "اتشال")}
+      ${line(log.changed, "var(--navy2)", "اتغيّر")}
+      <div style="color:var(--muted);font-weight:800;">الإجمالي: ${escapeHtml(String(log.oldTotal ?? "?"))} ← <b style="color:var(--text);">${escapeHtml(String(log.newTotal ?? "?"))}</b> جنيه</div>
+    </div>`);
+  }
+  if (o.cancelledAt || (String(o.status || "").includes("ملغ") && o.cancelledBy)) {
+    const when = o.cancelledAt ? new Date(o.cancelledAt) : null;
+    const whenText = when && !isNaN(when) ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(when) : "";
+    parts.push(`<div class="ao-cust" style="border:1px dashed #fca5a5;background:#fef2f2;border-radius:12px;padding:8px 10px;">
+      <div style="font-weight:900;color:var(--danger);">ألغاه: ${escapeHtml(String(o.cancelledBy || "العميل"))}${whenText ? " · " + escapeHtml(whenText) : ""}</div>
+    </div>`);
+  }
+  return parts.join("");
+}
+async function applyCancelRequests() {
+  const reqs = (adminState.complaints || []).filter(c => String(c.message || "").startsWith(CANCEL_REQ_MARK));
+  for (const c of reqs) {
+    const oid = String(c.message || "").slice(CANCEL_REQ_MARK.length).trim();
+    const order = (adminState.orders || []).find(o => String(o._key || o.id) === oid);
+    let applied = false;
+    if (order) {
+      const samePhone = trackPhoneDigits(c.phone || "") === trackPhoneDigits(order.customerPhone || order.phone || "");
+      const cancellable = !orderIsCancelled(order) && String(order.status || "").includes("تجهيز") && order.ready !== true;
+      if (samePhone && cancellable) {
+        try {
+          await patchJson(`/orders/${encodeURIComponent(oid)}.json`, {
+            status: "ملغي بواسطة العميل",
+            cancelledAt: new Date().toISOString(),
+            cancelledBy: "العميل",
+            updatedAt: Date.now()
+          });
+          applied = true;
+        } catch (e) {}
+      }
+    }
+    if (applied) { try { await deleteJson(`/complaints/${encodeURIComponent(c._key)}.json`); } catch (e) {} }
+  }
+}
+async function recordCustomerEdits() {
+  const snap = custLoadSnap();
+  const prods = adminState.products || [];
+  let dirty = false;
+  for (const o of adminState.orders || []) {
+    const id = String(o._key || o.id || "");
+    if (!id) continue;
+    const items = orderItemsList(o), bundles = orderBundlesList(o);
+    const fp = custFingerprintItems(items, bundles);
+    const prev = snap[id];
+    if (!prev) { snap[id] = fp; dirty = true; continue; }
+    if (JSON.stringify(prev) === JSON.stringify(fp)) continue;
+    // العميل عدّل الطلب: بنصلّح الأسعار من الكتالوج (ممنوع العميل يغيّر سعر) وبنكتب الفروق
+    const nextItems = {};
+    items.forEach(i => {
+      if (!i || !i.id) return;
+      const p = prods.find(x => String(x.id) === String(i.pid || i.id));
+      const price = p && Number(p.price) > 0 ? Number(p.price) : (Number(i.price) || 0);
+      nextItems[String(i.id)] = Object.assign({}, i, { price: price, qty: Number(i.qty) || 0 });
+    });
+    const fp2 = custFingerprintItems(Object.values(nextItems), bundles);
+    const diff = custDiff(prev, fp2);
+    const newTotal = custTotalOf(fp2);
+    const log = {
+      at: Number(o.updatedAt) || Date.now(),
+      oldTotal: custTotalOf(prev),
+      newTotal: newTotal,
+      added: diff.added,
+      removed: diff.removed,
+      changed: diff.changed,
+      by: "العميل"
+    };
+    try {
+      await patchJson(`/orders/${encodeURIComponent(id)}.json`, {
+        items: nextItems,
+        total: newTotal,
+        customerEditLog: log,
+        customerEditedAt: new Date(log.at).toISOString()
+      });
+      snap[id] = fp2;
+      dirty = true;
+    } catch (e) {}
+  }
+  if (dirty) custSaveSnap();
+}
+async function runCustomerOrderJobs() {
+  if (custJobsBusy) return;
+  if (Date.now() - custJobsLast < 20000) return;
+  custJobsBusy = true;
+  custJobsLast = Date.now();
+  try { await applyCancelRequests(); } catch (e) {}
+  try { await recordCustomerEdits(); } catch (e) {}
+  finally { custJobsBusy = false; }
 }
 </script>
 
