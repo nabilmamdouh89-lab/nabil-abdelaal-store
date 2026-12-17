@@ -447,6 +447,38 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 4px;border-radius:12px;cursor:pointer;
   -webkit-tap-highlight-color:transparent}
 .hs-chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* ---------- تبويب المحاسب ---------- */
+.acc-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.acc-chip{flex:1 1 auto;min-width:64px;border:1.5px solid var(--border);background:#fff;color:var(--primary);
+  font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;border-radius:12px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.acc-chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.acc-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.acc-box{border:1px solid var(--border);border-radius:14px;padding:10px 12px;background:#fff;min-width:0}
+.acc-box .k{font-size:11.5px;color:var(--muted);font-weight:800;line-height:1.4}
+.acc-box .v{font-size:19px;font-weight:900;margin-top:3px;direction:ltr;text-align:right;letter-spacing:-.3px}
+.acc-box .s{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
+.acc-box.profit{grid-column:1 / -1;border-color:#c7d7f5;background:#f5f9ff}
+.acc-sec{border:1px solid var(--border);border-radius:16px;background:#fff;margin:0 0 12px;padding:0 12px 12px;box-shadow:var(--shadow-sm)}
+.acc-sec>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 2px;min-height:48px;box-sizing:border-box;font-size:14px;font-weight:900;color:var(--primary)}
+.acc-sec>summary::-webkit-details-marker{display:none}
+.acc-sec>summary .acc-tot{font-size:12px;font-weight:900;color:var(--muted);white-space:nowrap}
+.acc-form{display:grid;gap:8px;background:#f7f9fc;border:1px dashed #c7d7f5;border-radius:14px;padding:10px;margin:0 0 10px}
+.acc-form input{background:#fff}
+.acc-list{display:grid;gap:8px}
+.acc-item{border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff;display:grid;gap:6px}
+.acc-item.editing{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.acc-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.acc-item-ttl{font-size:13.5px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.acc-item-amt{font-size:15px;font-weight:900;white-space:nowrap;color:var(--primary)}
+.acc-item-sub{font-size:11.5px;color:var(--muted);line-height:1.7}
+.acc-item-note{font-size:12px;color:#475569;background:#f8fafc;border-radius:8px;padding:5px 8px;overflow-wrap:anywhere}
+.acc-acts{display:flex;gap:6px;flex-wrap:wrap}
+.acc-acts button{padding:7px 12px;font-size:12px;border-radius:10px;font-weight:800}
+.acc-empty{font-size:12.5px;color:var(--muted);padding:8px 2px;line-height:1.7}
+.acc-more{font-size:11.5px;color:var(--muted);padding:2px}
+.acc-hint{font-size:11.5px;color:var(--muted);line-height:1.9;margin-top:6px}
 .hs-card{border:1px solid var(--border);border-radius:16px;padding:12px;background:#fff;box-shadow:var(--shadow-sm);
   position:relative;overflow:hidden}
 .hs-card.frozen{border-color:#d9c17a;background:linear-gradient(180deg,var(--gold-soft) 0%,#fff 65%)}
@@ -562,6 +594,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="categoriesTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span>الأقسام</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="offersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span><span>العروض</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="reportsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></svg></span><span>التقارير</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="accTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 19h5"/></svg></span><span>المحاسب</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="hisabTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg></span><span>حسابات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="taqfilaTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تقفيلة</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="waTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.9-.8L3 21l1.9-4.9A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg></span><span>طلب واتساب</span></button>
@@ -726,6 +759,80 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <h2 style="margin-top:0;font-size:17px;">تقفيلة اليوم</h2>
       <div id="taqfilaBody" style="display:grid;gap:10px;"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8;">الحساب من طلبات النهاردة بتوقيت القاهرة: «بعت» = إجمالي الطلبات، «كاش اتحصّل» = المدفوع مقدمًا + اللي اتحصّل عند التسليم، «لسه متبقي» = فلوس الطلبات اللي لسه ما اتسلّمتش. الطلبات الملغية والمحذوفة مش محسوبة، والأسطر المعلّمة «غير متوفر» مخصومة. المندوب بيتكتب على الطلب لما يستلمه من صفحة المناديب.</div>
+    </section>
+
+    <!-- تبويب المحاسب: مصروفات كل يوم، البضاعة الداخلة، الدين اللي عليا، والمكسب -->
+    <section id="accTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">المحاسب</h2>
+      <div class="acc-chips" id="accChips">
+        <button type="button" class="acc-chip on" data-range="month">الشهر ده</button>
+        <button type="button" class="acc-chip" data-range="today">النهاردة</button>
+        <button type="button" class="acc-chip" data-range="all">الكل</button>
+        <button type="button" class="acc-chip" data-range="custom">فترة مخصصة</button>
+      </div>
+      <div id="accCustomRow" class="row" style="display:none;margin-bottom:8px;">
+        <input id="accFrom" type="date" style="flex:1;min-width:130px;" />
+        <input id="accTo" type="date" style="flex:1;min-width:130px;" />
+      </div>
+      <div id="accRangeLabel" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></div>
+      <div id="accSummary" class="acc-sum"></div>
+
+      <details class="acc-sec" open id="accSecExpenses">
+        <summary><span>المصروفات اليومية</span><span class="acc-tot" id="accExpTot">—</span></summary>
+        <div class="acc-form">
+          <input id="accExpTitle" type="text" maxlength="80" placeholder="البند (كهربا، إيجار، مواصلات…)" />
+          <div class="row">
+            <input id="accExpAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ بالجنيه" style="flex:1;min-width:110px;" />
+            <input id="accExpDate" type="date" style="flex:1;min-width:130px;" />
+          </div>
+          <input id="accExpNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
+          <div class="row">
+            <button type="button" id="accExpSave" class="btn-accent" style="flex:1;">إضافة مصروف</button>
+            <button type="button" id="accExpCancel" class="btn-outline" style="display:none;">إلغاء</button>
+          </div>
+          <div id="accExpMsg" class="status-msg"></div>
+        </div>
+        <div id="accExpList" class="acc-list"></div>
+      </details>
+
+      <details class="acc-sec" open id="accSecPurchases">
+        <summary><span>البضاعة الداخلة</span><span class="acc-tot" id="accPurTot">—</span></summary>
+        <div class="acc-form">
+          <input id="accPurTitle" type="text" maxlength="80" placeholder="المورد أو الصنف (مثال: تاجر الزيت)" />
+          <div class="row">
+            <input id="accPurAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ بالجنيه" style="flex:1;min-width:110px;" />
+            <input id="accPurDate" type="date" style="flex:1;min-width:130px;" />
+          </div>
+          <input id="accPurNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
+          <div class="row">
+            <button type="button" id="accPurSave" class="btn-accent" style="flex:1;">إضافة بضاعة</button>
+            <button type="button" id="accPurCancel" class="btn-outline" style="display:none;">إلغاء</button>
+          </div>
+          <div id="accPurMsg" class="status-msg"></div>
+        </div>
+        <div id="accPurList" class="acc-list"></div>
+      </details>
+
+      <details class="acc-sec" open id="accSecDebts">
+        <summary><span>الدين اللي عليا</span><span class="acc-tot" id="accDebtTot">—</span></summary>
+        <div class="acc-form">
+          <input id="accDebtTitle" type="text" maxlength="80" placeholder="اسم الشخص أو المورد" />
+          <div class="row">
+            <input id="accDebtAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ الكلي" style="flex:1;min-width:110px;" />
+            <input id="accDebtPaid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المدفوع (اختياري)" style="flex:1;min-width:110px;" />
+          </div>
+          <input id="accDebtDate" type="date" />
+          <input id="accDebtNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
+          <div class="row">
+            <button type="button" id="accDebtSave" class="btn-accent" style="flex:1;">إضافة دين</button>
+            <button type="button" id="accDebtCancel" class="btn-outline" style="display:none;">إلغاء</button>
+          </div>
+          <div id="accDebtMsg" class="status-msg"></div>
+        </div>
+        <div id="accDebtList" class="acc-list"></div>
+      </details>
+
+      <div class="acc-hint">المكسب هنا = مبيعات الفترة من الأوردرات − المصروفات − البضاعة الداخلة. البضاعة بالمبلغ بس من غير جرد، والدين مش محسوب في المكسب (لو دفعته وسجلته في المصروفات يبقى اتحسب). الطلبات الملغية والمحذوفة مش محسوبة، والتواريخ بتوقيت القاهرة.</div>
     </section>
 
     <!-- تبويب طلب واتساب -->
@@ -1650,13 +1757,14 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
     if (targetTab === "hisabTab") { try { renderHisab(); } catch (e) {} }
+    if (targetTab === "accTab") { try { accInit(); } catch (e) {} }
     if (targetTab === "taqfilaTab") { try { renderTaqfila(); } catch (e) {} }
   });
 });
@@ -3766,6 +3874,289 @@ document.getElementById("bcScanBtn").addEventListener("click", async () => {
   }, 350);
 });
 
+// ===== المحاسب: مصروفات كل يوم + البضاعة الداخلة + الدين اللي عليا + المكسب =====
+// البيانات في Firebase تحت /accounting/{expenses,purchases,debts} بنفس تسجيل دخول الأدمن.
+// مفيش أي كتابة في الطلبات ولا الأسعار ولا المنتجات، والقراءة بس من الأوردرات المحمّلة في الأدمن.
+const ACC_KINDS = ["expenses", "purchases", "debts"];
+const ACC_FIELDS = {
+  expenses: { title: "accExpTitle", amount: "accExpAmount", date: "accExpDate", note: "accExpNote", paid: null, save: "accExpSave", cancel: "accExpCancel", msg: "accExpMsg", list: "accExpList", tot: "accExpTot", noun: "البند", addLabel: "إضافة مصروف" },
+  purchases: { title: "accPurTitle", amount: "accPurAmount", date: "accPurDate", note: "accPurNote", paid: null, save: "accPurSave", cancel: "accPurCancel", msg: "accPurMsg", list: "accPurList", tot: "accPurTot", noun: "المورد أو الصنف", addLabel: "إضافة بضاعة" },
+  debts: { title: "accDebtTitle", amount: "accDebtAmount", date: "accDebtDate", note: "accDebtNote", paid: "accDebtPaid", save: "accDebtSave", cancel: "accDebtCancel", msg: "accDebtMsg", list: "accDebtList", tot: "accDebtTot", noun: "اسم الشخص أو المورد", addLabel: "إضافة دين" }
+};
+const accState = { expenses: {}, purchases: {}, debts: {}, loaded: false, busy: false, err: "" };
+let accRange = "month";
+const accEdit = { expenses: null, purchases: null, debts: null };
+
+function accEl(id) { return document.getElementById(id); }
+function accVal(id) { const el = accEl(id); return el ? String(el.value || "").trim() : ""; }
+function accFmt(n) { const v = Number(n); return (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0).toLocaleString("ar-EG"); }
+function accToday() { return repCairoParts(Date.now()); }
+function accBounds() {
+  const today = accToday();
+  if (accRange === "today") return { from: today, to: today, label: "النهاردة " + today };
+  if (accRange === "all") return { from: "0000-01-01", to: "9999-12-31", label: "كل الفترات" };
+  if (accRange === "custom") {
+    const f = accVal("accFrom") || today;
+    const t = accVal("accTo") || today;
+    return { from: f, to: t, label: "من " + f + " لـ " + t };
+  }
+  return { from: today.slice(0, 7) + "-01", to: today, label: "شهر " + today.slice(0, 7) };
+}
+function accItemDate(it) {
+  const d = String((it && it.date) || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const c = Number(it && it.createdAt);
+  return c > 1e12 ? repCairoParts(c) : "";
+}
+function accRows(kind) {
+  const raw = accState[kind] || {};
+  return Object.keys(raw).map(k => Object.assign({}, raw[k] || {}, { _k: k }))
+    .sort((a, b) => (accItemDate(b) + "|" + String(Number(b.createdAt) || 0)).localeCompare(accItemDate(a) + "|" + String(Number(a.createdAt) || 0)));
+}
+function accInRange(it, bnd) { const d = accItemDate(it); return !!d && d >= bnd.from && d <= bnd.to; }
+function accSumRange(kind, bnd) {
+  return accRows(kind).filter(it => accInRange(it, bnd)).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+}
+function accDebtTotals() {
+  let total = 0, paid = 0;
+  accRows("debts").forEach(it => {
+    const a = Number(it.amount) || 0, p = Number(it.paid) || 0;
+    total += a; paid += Math.min(p, a);
+  });
+  return { total: total, paid: paid, rest: Math.round((total - paid) * 100) / 100 };
+}
+function accSales(bnd) {
+  let sales = 0, count = 0;
+  (adminState.orders || []).forEach(o => {
+    if (!o || orderIsCancelled(o)) return;
+    const t = orderTimeMs(o);
+    if (!t) return;
+    const d = repCairoParts(t);
+    if (d < bnd.from || d > bnd.to) return;
+    sales += orderTotal(o);
+    count++;
+  });
+  return { sales: Math.round(sales * 100) / 100, count: count };
+}
+async function accLoad() {
+  if (accState.busy) return;
+  accState.busy = true;
+  try {
+    const got = await Promise.all(ACC_KINDS.map(k => fetchJson("/accounting/" + k + ".json").catch(e => null)));
+    let failed = false;
+    ACC_KINDS.forEach((k, i) => {
+      const v = got[i];
+      if (v === null) { failed = true; return; }
+      accState[k] = (v && typeof v === "object") ? v : {};
+    });
+    if (failed) accState.err = "مش قادر أقرأ بيانات المحاسب من Firebase. لو أول مرة، محتاج صلاحية قراءة وكتابة على /accounting في قواعد Firebase.";
+    else { accState.err = ""; accState.loaded = true; }
+  } catch (e) {
+    accState.err = "مش قادر أقرأ بيانات المحاسب. جرّب تحديث الصفحة.";
+  } finally {
+    accState.busy = false;
+    accRender();
+  }
+}
+function accRender() {
+  const bnd = accBounds();
+  const lbl = accEl("accRangeLabel");
+  if (lbl) lbl.textContent = bnd.label;
+  const sales = accSales(bnd);
+  const exp = accSumRange("expenses", bnd);
+  const pur = accSumRange("purchases", bnd);
+  const profit = Math.round((sales.sales - exp - pur) * 100) / 100;
+  const debt = accDebtTotals();
+  const sum = accEl("accSummary");
+  if (sum) {
+    sum.innerHTML =
+      '<div class="acc-box"><div class="k">مبيعات الفترة</div><div class="v" style="color:var(--ok);">' + accFmt(sales.sales) + '</div><div class="s">جنيه · ' + accFmt(sales.count) + ' طلب من غير الملغي</div></div>' +
+      '<div class="acc-box"><div class="k">المصروفات</div><div class="v" style="color:var(--danger);">' + accFmt(exp) + '</div><div class="s">جنيه في الفترة دي</div></div>' +
+      '<div class="acc-box"><div class="k">البضاعة الداخلة</div><div class="v" style="color:var(--warn);">' + accFmt(pur) + '</div><div class="s">جنيه في الفترة دي</div></div>' +
+      '<div class="acc-box"><div class="k">الدين اللي عليك</div><div class="v" style="color:var(--primary);">' + accFmt(debt.rest) + '</div><div class="s">جنيه الباقي من ' + accFmt(debt.total) + ' (مش مربوط بالفترة)</div></div>' +
+      '<div class="acc-box profit"><div class="k">صافي المكسب</div><div class="v" style="color:' + (profit >= 0 ? "var(--ok)" : "var(--danger)") + ';">' + accFmt(profit) + '</div><div class="s">جنيه = مبيعات ' + accFmt(sales.sales) + ' − مصروفات ' + accFmt(exp) + ' − بضاعة ' + accFmt(pur) + '</div></div>';
+  }
+  ACC_KINDS.forEach(kind => {
+    const f = ACC_FIELDS[kind];
+    const rows = accRows(kind);
+    const inR = rows.filter(it => accInRange(it, bnd));
+    const tot = accEl(f.tot);
+    if (tot) {
+      if (kind === "debts") { const d = accDebtTotals(); tot.textContent = "الباقي " + accFmt(d.rest) + " من " + accFmt(d.total); }
+      else tot.textContent = accFmt(accSumRange(kind, bnd)) + " جنيه";
+    }
+    const list = accEl(f.list);
+    if (!list) return;
+    if (!rows.length) {
+      list.innerHTML = '<div class="acc-empty">' + (accState.err ? escapeHtml(accState.err) : "مفيش بنود لسه. أول بند تكتبه فوق ويظهر هنا.") + '</div>';
+      return;
+    }
+    if (!inR.length) {
+      list.innerHTML = '<div class="acc-empty">مفيش بنود في الفترة دي. فيه ' + accFmt(rows.length) + ' بند في فترات تانية — اختار «الكل» تشوفهم.</div>';
+      return;
+    }
+    list.innerHTML = inR.map(it => {
+      const editing = accEdit[kind] === it._k;
+      const head = '<div class="acc-item-top"><span class="acc-item-ttl">' + escapeHtml(it.title || "—") + '</span><span class="acc-item-amt">' + accFmt(it.amount) + ' ج</span></div>';
+      const note = it.note ? '<div class="acc-item-note">' + escapeHtml(it.note) + '</div>' : '';
+      let sub = '<div class="acc-item-sub">' + escapeHtml(accItemDate(it) || "") + '</div>';
+      let extra = '';
+      if (kind === "debts") {
+        const a = Number(it.amount) || 0, p = Number(it.paid) || 0;
+        const rest = Math.round((a - p) * 100) / 100;
+        sub = '<div class="acc-item-sub">' + escapeHtml(accItemDate(it) || "") + ' · المدفوع ' + accFmt(p) + ' · <b style="color:' + (rest > 0 ? "var(--danger)" : "var(--ok)") + ';">الباقي ' + accFmt(rest) + '</b></div>';
+        if (rest > 0) extra = '<div class="acc-acts"><button type="button" class="btn-ok" data-acc-pay="' + escapeHtml(it._k) + '">دفعت دفعة</button></div>';
+      }
+      return '<div class="acc-item' + (editing ? " editing" : "") + '">' + head + sub + note +
+        '<div class="acc-acts">' +
+        '<button type="button" class="btn-outline" data-acc-edit="' + kind + '" data-acc-key="' + escapeHtml(it._k) + '">تعديل</button>' +
+        '<button type="button" class="btn-danger" data-acc-del="' + kind + '" data-acc-key="' + escapeHtml(it._k) + '">حذف</button>' +
+        '</div>' + extra + '</div>';
+    }).join("");
+  });
+}
+function accSetMsg(kind, text, color) {
+  const el = accEl(ACC_FIELDS[kind].msg);
+  if (!el) return;
+  el.style.color = color || "var(--muted)";
+  el.textContent = text || "";
+}
+function accCancelEdit(kind, keepMsg) {
+  const f = ACC_FIELDS[kind];
+  accEdit[kind] = null;
+  ["title", "amount", "note"].forEach(k => { const el = accEl(f[k]); if (el) el.value = ""; });
+  if (f.paid) { const el = accEl(f.paid); if (el) el.value = ""; }
+  const d = accEl(f.date); if (d && !d.value) d.value = accToday();
+  const btn = accEl(f.save); if (btn) btn.textContent = f.addLabel;
+  const c = accEl(f.cancel); if (c) c.style.display = "none";
+  if (!keepMsg) accSetMsg(kind, "");
+  accRender();
+}
+function accStartEdit(kind, key) {
+  const it = (accState[kind] || {})[key];
+  if (!it) return;
+  const f = ACC_FIELDS[kind];
+  accEdit[kind] = key;
+  const put = (id, v) => { const el = accEl(id); if (el) el.value = (v === null || v === undefined) ? "" : String(v); };
+  put(f.title, it.title || "");
+  put(f.amount, it.amount === 0 ? "0" : (it.amount || ""));
+  put(f.date, accItemDate(it) || accToday());
+  put(f.note, it.note || "");
+  if (f.paid) put(f.paid, it.paid || "");
+  const btn = accEl(f.save); if (btn) btn.textContent = "حفظ التعديل";
+  const c = accEl(f.cancel); if (c) c.style.display = "";
+  const sec = btn ? btn.closest(".acc-sec") : null; if (sec) sec.open = true;
+  accSetMsg(kind, "");
+  accRender();
+  if (btn) { try { btn.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
+}
+async function accSave(kind) {
+  const f = ACC_FIELDS[kind];
+  const title = accVal(f.title);
+  const amount = Number(accVal(f.amount).replace(/,/g, ""));
+  const date = accVal(f.date) || accToday();
+  const note = accVal(f.note);
+  const paid = f.paid ? Number((accVal(f.paid) || "0").replace(/,/g, "")) : 0;
+  if (!title) { accSetMsg(kind, "اكتب " + f.noun + " الأول.", "var(--danger)"); return; }
+  if (!(amount > 0)) { accSetMsg(kind, "اكتب مبلغ أكبر من صفر.", "var(--danger)"); return; }
+  if (kind === "debts" && paid > amount) { accSetMsg(kind, "المدفوع أكبر من المبلغ الكلي. راجع الأرقام.", "var(--danger)"); return; }
+  const key = accEdit[kind] || ("a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  const old = (accState[kind] || {})[key] || {};
+  const rec = { title: title, amount: Math.round(amount * 100) / 100, date: date, note: note, createdAt: Number(old.createdAt) || Date.now(), updatedAt: Date.now() };
+  if (kind === "debts") rec.paid = Math.round((paid || 0) * 100) / 100;
+  accSetMsg(kind, "بيتحفظ...");
+  try {
+    await putJson("/accounting/" + kind + "/" + encodeURIComponent(key) + ".json", rec);
+    accState[kind][key] = rec;
+    accState.loaded = true;
+    accState.err = "";
+    accCancelEdit(kind, true);
+    accSetMsg(kind, "اتحفظ ✓", "var(--ok)");
+  } catch (e) {
+    accSetMsg(kind, "مش قادر أحفظ في Firebase. لو أول مرة، محتاج صلاحية على /accounting في قواعد Firebase.", "var(--danger)");
+  }
+}
+async function accDelete(kind, key) {
+  const it = (accState[kind] || {})[key];
+  const nm = it && it.title ? String(it.title) : "";
+  if (!confirm("تحذف «" + nm + "»؟ مش هيترجع تاني.")) return;
+  try {
+    const res = await fetch(await authUrl("/accounting/" + kind + "/" + encodeURIComponent(key) + ".json"), { method: "DELETE" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    delete accState[kind][key];
+    if (accEdit[kind] === key) accCancelEdit(kind, true);
+    accSetMsg(kind, "اتحذف.", "var(--muted)");
+    accRender();
+  } catch (e) {
+    alert("تعذّر الحذف. جرّب تاني.");
+  }
+}
+async function accPayDebt(key) {
+  const it = (accState.debts || {})[key];
+  if (!it) return;
+  const total = Number(it.amount) || 0, paid = Number(it.paid) || 0;
+  const rest = Math.round((total - paid) * 100) / 100;
+  const answer = prompt("دفعت كام من «" + String(it.title || "") + "»؟ (الباقي " + accFmt(rest) + " جنيه)", rest > 0 ? String(rest) : "");
+  if (answer === null) return;
+  const add = Number(String(answer).replace(/[^\d.]/g, ""));
+  if (!(add > 0)) { alert("اكتب مبلغ صحيح."); return; }
+  const rec = { title: it.title || "", amount: total, date: accItemDate(it) || accToday(), note: it.note || "", createdAt: Number(it.createdAt) || Date.now(), updatedAt: Date.now(), paid: Math.round(Math.min(total, paid + add) * 100) / 100 };
+  try {
+    await putJson("/accounting/debts/" + encodeURIComponent(key) + ".json", rec);
+    accState.debts[key] = rec;
+    accRender();
+  } catch (e) {
+    alert("تعذّر الحفظ. جرّب تاني.");
+  }
+}
+function accInit() {
+  const today = accToday();
+  ACC_KINDS.forEach(kind => { const d = accEl(ACC_FIELDS[kind].date); if (d && !d.value) d.value = today; });
+  const fr = accEl("accFrom"), to = accEl("accTo");
+  if (fr && !fr.value) fr.value = today.slice(0, 7) + "-01";
+  if (to && !to.value) to.value = today;
+  if (!accState.loaded && !accState.busy) accLoad();
+  else accRender();
+}
+function accOnDataRefresh() {
+  const tab = accEl("accTab");
+  if (!tab || tab.style.display === "none") return;
+  accRender();
+}
+ACC_KINDS.forEach(kind => {
+  const f = ACC_FIELDS[kind];
+  const btn = accEl(f.save); if (btn) btn.addEventListener("click", () => { accSave(kind); });
+  const c = accEl(f.cancel); if (c) c.addEventListener("click", () => { accCancelEdit(kind); });
+  const quick = e => { if (e.key === "Enter") { e.preventDefault(); accSave(kind); } };
+  const t1 = accEl(f.title); if (t1) t1.addEventListener("keydown", quick);
+  const t2 = accEl(f.amount); if (t2) t2.addEventListener("keydown", quick);
+});
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const chip = t.closest(".acc-chip");
+  if (chip) {
+    accRange = chip.getAttribute("data-range") || "month";
+    const box = accEl("accChips");
+    if (box) box.querySelectorAll(".acc-chip").forEach(x => x.classList.toggle("on", x === chip));
+    const row = accEl("accCustomRow");
+    if (row) row.style.display = accRange === "custom" ? "flex" : "none";
+    accRender();
+    return;
+  }
+  const eb = t.closest("[data-acc-edit]");
+  if (eb) { accStartEdit(eb.getAttribute("data-acc-edit"), eb.getAttribute("data-acc-key")); return; }
+  const db = t.closest("[data-acc-del]");
+  if (db) { accDelete(db.getAttribute("data-acc-del"), db.getAttribute("data-acc-key")); return; }
+  const pb = t.closest("[data-acc-pay]");
+  if (pb) { accPayDebt(pb.getAttribute("data-acc-pay")); return; }
+});
+(function () {
+  const fr = accEl("accFrom"), to = accEl("accTo");
+  if (fr) fr.addEventListener("change", () => { accRange = "custom"; accRender(); });
+  if (to) to.addEventListener("change", () => { accRange = "custom"; accRender(); });
+})();
+
 async function loadAllAdminData() {
   if (!adminState.imagesLoaded) loadAdminImages();
   // فيه ضغطة مرحلة لسه بتتحفظ: منعملش تحديث كامل دلوقتي عشان ما نضيّعش الضغطة ولا نرجّع الحالة القديمة
@@ -3841,6 +4232,7 @@ async function loadAllAdminData() {
     renderProductsAdmin();
     renderOrdersAdminIfIdle();
     try { renderReports(); } catch {}
+    try { accOnDataRefresh(); } catch {}
     renderOffersAdmin();
     renderSupportAdmin();
     try { loadCouriersAdmin(); } catch {}
