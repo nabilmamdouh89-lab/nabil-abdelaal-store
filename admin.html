@@ -479,6 +479,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .acc-empty{font-size:12.5px;color:var(--muted);padding:8px 2px;line-height:1.7}
 .acc-more{font-size:11.5px;color:var(--muted);padding:2px}
 .acc-hint{font-size:11.5px;color:var(--muted);line-height:1.9;margin-top:6px}
+.acc-modal{position:fixed;inset:0;background:rgba(11,36,71,.45);z-index:9999;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.acc-modal-box{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:430px;display:grid;gap:9px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.acc-modal-ttl{font-size:14px;font-weight:900;color:var(--primary);line-height:1.6}
+.acc-pay-log{display:grid;gap:4px;border-top:1px dashed var(--border);padding-top:7px;margin-top:2px}
+.acc-pay-row{display:flex;align-items:center;gap:6px;font-size:12px;color:#334155;line-height:1.6}
+.acc-pay-row>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.acc-pay-amt{font-weight:900;color:var(--primary);white-space:nowrap}
+.acc-pay-x{border:0;background:#fee2e2;color:#b91c1c;font-weight:900;border-radius:8px;padding:2px 7px;font-size:11px;width:auto;cursor:pointer}
+.acc-pay-row.base{color:var(--muted)}
 .hs-card{border:1px solid var(--border);border-radius:16px;padding:12px;background:#fff;box-shadow:var(--shadow-sm);
   position:relative;overflow:hidden}
 .hs-card.frozen{border-color:#d9c17a;background:linear-gradient(180deg,var(--gold-soft) 0%,#fff 65%)}
@@ -784,6 +793,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
           <div class="row">
             <input id="accExpAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ بالجنيه" style="flex:1;min-width:110px;" />
             <input id="accExpDate" type="date" style="flex:1;min-width:130px;" />
+            <input id="accExpTime" type="time" style="flex:1;min-width:104px;" />
           </div>
           <input id="accExpNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
           <div class="row">
@@ -802,6 +812,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
           <div class="row">
             <input id="accPurAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ بالجنيه" style="flex:1;min-width:110px;" />
             <input id="accPurDate" type="date" style="flex:1;min-width:130px;" />
+            <input id="accPurTime" type="time" style="flex:1;min-width:104px;" />
           </div>
           <input id="accPurNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
           <div class="row">
@@ -831,6 +842,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         </div>
         <div id="accDebtList" class="acc-list"></div>
       </details>
+
+      <div id="accPayModal" class="acc-modal">
+        <div class="acc-modal-box">
+          <div id="accPayTitle" class="acc-modal-ttl">تسجيل دفعة</div>
+          <input id="accPayAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ اللي دفعته" />
+          <div class="row">
+            <input id="accPayDate" type="date" style="flex:1;min-width:130px;" />
+            <input id="accPayTime" type="time" style="flex:1;min-width:104px;" />
+          </div>
+          <input id="accPayNote" type="text" maxlength="120" placeholder="ملاحظة (اختياري)" />
+          <div class="row">
+            <button type="button" id="accPaySave" class="btn-ok" style="flex:1;">حفظ الدفعة</button>
+            <button type="button" id="accPayCancel" class="btn-outline">إلغاء</button>
+          </div>
+          <div id="accPayMsg" class="status-msg"></div>
+        </div>
+      </div>
 
       <div class="acc-hint">المكسب هنا = مبيعات الفترة من الأوردرات − المصروفات − البضاعة الداخلة. البضاعة بالمبلغ بس من غير جرد، والدين مش محسوب في المكسب (لو دفعته وسجلته في المصروفات يبقى اتحسب). الطلبات الملغية والمحذوفة مش محسوبة، والتواريخ بتوقيت القاهرة.</div>
     </section>
@@ -3879,9 +3907,9 @@ document.getElementById("bcScanBtn").addEventListener("click", async () => {
 // مفيش أي كتابة في الطلبات ولا الأسعار ولا المنتجات، والقراءة بس من الأوردرات المحمّلة في الأدمن.
 const ACC_KINDS = ["expenses", "purchases", "debts"];
 const ACC_FIELDS = {
-  expenses: { title: "accExpTitle", amount: "accExpAmount", date: "accExpDate", note: "accExpNote", paid: null, save: "accExpSave", cancel: "accExpCancel", msg: "accExpMsg", list: "accExpList", tot: "accExpTot", noun: "البند", addLabel: "إضافة مصروف" },
-  purchases: { title: "accPurTitle", amount: "accPurAmount", date: "accPurDate", note: "accPurNote", paid: null, save: "accPurSave", cancel: "accPurCancel", msg: "accPurMsg", list: "accPurList", tot: "accPurTot", noun: "المورد أو الصنف", addLabel: "إضافة بضاعة" },
-  debts: { title: "accDebtTitle", amount: "accDebtAmount", date: "accDebtDate", note: "accDebtNote", paid: "accDebtPaid", save: "accDebtSave", cancel: "accDebtCancel", msg: "accDebtMsg", list: "accDebtList", tot: "accDebtTot", noun: "اسم الشخص أو المورد", addLabel: "إضافة دين" }
+  expenses: { title: "accExpTitle", amount: "accExpAmount", date: "accExpDate", time: "accExpTime", note: "accExpNote", paid: null, save: "accExpSave", cancel: "accExpCancel", msg: "accExpMsg", list: "accExpList", tot: "accExpTot", noun: "البند", addLabel: "إضافة مصروف" },
+  purchases: { title: "accPurTitle", amount: "accPurAmount", date: "accPurDate", time: "accPurTime", note: "accPurNote", paid: null, save: "accPurSave", cancel: "accPurCancel", msg: "accPurMsg", list: "accPurList", tot: "accPurTot", noun: "المورد أو الصنف", addLabel: "إضافة بضاعة" },
+  debts: { title: "accDebtTitle", amount: "accDebtAmount", date: "accDebtDate", time: null, note: "accDebtNote", paid: "accDebtPaid", save: "accDebtSave", cancel: "accDebtCancel", msg: "accDebtMsg", list: "accDebtList", tot: "accDebtTot", noun: "اسم الشخص أو المورد", addLabel: "إضافة دين" }
 };
 const accState = { expenses: {}, purchases: {}, debts: {}, loaded: false, busy: false, err: "" };
 let accRange = "month";
@@ -3908,10 +3936,11 @@ function accItemDate(it) {
   const c = Number(it && it.createdAt);
   return c > 1e12 ? repCairoParts(c) : "";
 }
+function accSortKey(it) { return accItemDate(it) + " " + String((it && it.time) || "") + "|" + String(Number(it && it.createdAt) || 0); }
 function accRows(kind) {
   const raw = accState[kind] || {};
   return Object.keys(raw).map(k => Object.assign({}, raw[k] || {}, { _k: k }))
-    .sort((a, b) => (accItemDate(b) + "|" + String(Number(b.createdAt) || 0)).localeCompare(accItemDate(a) + "|" + String(Number(a.createdAt) || 0)));
+    .sort((a, b) => accSortKey(b).localeCompare(accSortKey(a)));
 }
 function accInRange(it, bnd) { const d = accItemDate(it); return !!d && d >= bnd.from && d <= bnd.to; }
 function accSumRange(kind, bnd) {
@@ -3999,13 +4028,21 @@ function accRender() {
       const editing = accEdit[kind] === it._k;
       const head = '<div class="acc-item-top"><span class="acc-item-ttl">' + escapeHtml(it.title || "—") + '</span><span class="acc-item-amt">' + accFmt(it.amount) + ' ج</span></div>';
       const note = it.note ? '<div class="acc-item-note">' + escapeHtml(it.note) + '</div>' : '';
-      let sub = '<div class="acc-item-sub">' + escapeHtml(accItemDate(it) || "") + '</div>';
+      const when = accDateAr(accItemDate(it)) + (it.time ? " · " + accTimeText(it.time) : "");
+      let sub = '<div class="acc-item-sub">' + escapeHtml(when) + '</div>';
       let extra = '';
       if (kind === "debts") {
         const a = Number(it.amount) || 0, p = Number(it.paid) || 0;
         const rest = Math.round((a - p) * 100) / 100;
-        sub = '<div class="acc-item-sub">' + escapeHtml(accItemDate(it) || "") + ' · المدفوع ' + accFmt(p) + ' · <b style="color:' + (rest > 0 ? "var(--danger)" : "var(--ok)") + ';">الباقي ' + accFmt(rest) + '</b></div>';
-        if (rest > 0) extra = '<div class="acc-acts"><button type="button" class="btn-ok" data-acc-pay="' + escapeHtml(it._k) + '">دفعت دفعة</button></div>';
+        sub = '<div class="acc-item-sub">' + escapeHtml(accDateAr(accItemDate(it))) + ' · المدفوع ' + accFmt(p) + ' · <b style="color:' + (rest > 0 ? "var(--danger)" : "var(--ok)") + ';">الباقي ' + accFmt(rest) + '</b></div>';
+        extra = '<div class="acc-acts"><button type="button" class="btn-ok" data-acc-pay="' + escapeHtml(it._k) + '">دفعت دفعة</button></div>';
+        const pays = accPayments(it);
+        const paysSum = pays.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+        const base = Math.round((p - paysSum) * 100) / 100;
+        if (pays.length || base > 0) {
+          const rowsHtml = pays.map(pay => '<div class="acc-pay-row"><span>' + escapeHtml(accDateAr(pay.date) + (pay.time ? " · " + accTimeText(pay.time) : "") + (pay.note ? " · " + pay.note : "")) + '</span><span class="acc-pay-amt">' + accFmt(pay.amount) + ' ج</span><button type="button" class="acc-pay-x" data-acc-paydel="' + escapeHtml(it._k) + '" data-acc-paykey="' + escapeHtml(pay._k) + '">✕</button></div>').join("");
+          extra += '<div class="acc-pay-log">' + (base > 0 ? '<div class="acc-pay-row base"><span>مدفوع مسجل قبل الدفعات</span><span class="acc-pay-amt">' + accFmt(base) + ' ج</span></div>' : '') + rowsHtml + '</div>';
+        }
       }
       return '<div class="acc-item' + (editing ? " editing" : "") + '">' + head + sub + note +
         '<div class="acc-acts">' +
@@ -4055,6 +4092,7 @@ async function accSave(kind) {
   const title = accVal(f.title);
   const amount = Number(accVal(f.amount).replace(/,/g, ""));
   const date = accVal(f.date) || accToday();
+  const time = f.time ? accVal(f.time) : "";
   const note = accVal(f.note);
   const paid = f.paid ? Number((accVal(f.paid) || "0").replace(/,/g, "")) : 0;
   if (!title) { accSetMsg(kind, "اكتب " + f.noun + " الأول.", "var(--danger)"); return; }
@@ -4063,7 +4101,11 @@ async function accSave(kind) {
   const key = accEdit[kind] || ("a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   const old = (accState[kind] || {})[key] || {};
   const rec = { title: title, amount: Math.round(amount * 100) / 100, date: date, note: note, createdAt: Number(old.createdAt) || Date.now(), updatedAt: Date.now() };
-  if (kind === "debts") rec.paid = Math.round((paid || 0) * 100) / 100;
+  if (time) rec.time = time;
+  if (kind === "debts") {
+    rec.paid = Math.round((paid || 0) * 100) / 100;
+    if (old.payments && typeof old.payments === "object") rec.payments = old.payments;
+  }
   accSetMsg(kind, "بيتحفظ...");
   try {
     await putJson("/accounting/" + kind + "/" + encodeURIComponent(key) + ".json", rec);
@@ -4091,27 +4133,108 @@ async function accDelete(kind, key) {
     alert("تعذّر الحذف. جرّب تاني.");
   }
 }
-async function accPayDebt(key) {
+function accNowTime() {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  } catch (e) {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+}
+function accArDigits(v, min) {
+  const n = Number(v) || 0;
+  try { return n.toLocaleString("ar-EG", { minimumIntegerDigits: min || 1, useGrouping: false }); } catch (e) { return String(n); }
+}
+function accTimeText(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+  if (!m) return "";
+  let h = Number(m[1]);
+  const sfx = h < 12 ? "ص" : "م";
+  h = h % 12; if (h === 0) h = 12;
+  return accArDigits(h) + ":" + accArDigits(m[2], 2) + " " + sfx;
+}
+function accDateAr(d) {
+  const p = String(d || "").split("-").map(Number);
+  if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return String(d || "");
+  try {
+    return new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)));
+  } catch (e) { return String(d); }
+}
+function accPayments(it) {
+  const p = (it && it.payments && typeof it.payments === "object") ? it.payments : {};
+  return Object.keys(p).map(k => Object.assign({}, p[k] || {}, { _k: k }))
+    .sort((a, b) => (String(b.date || "") + " " + String(b.time || "")).localeCompare(String(a.date || "") + " " + String(a.time || "")));
+}
+let accPayKey = null;
+function accOpenPay(key) {
   const it = (accState.debts || {})[key];
   if (!it) return;
-  const total = Number(it.amount) || 0, paid = Number(it.paid) || 0;
+  accPayKey = key;
+  const rest = Math.round(((Number(it.amount) || 0) - (Number(it.paid) || 0)) * 100) / 100;
+  const ttl = accEl("accPayTitle");
+  if (ttl) ttl.textContent = "دفعة لـ " + String(it.title || "") + " — الباقي " + accFmt(rest) + " ج";
+  const am = accEl("accPayAmount"); if (am) am.value = rest > 0 ? String(rest) : "";
+  const dt = accEl("accPayDate"); if (dt) dt.value = accToday();
+  const tm = accEl("accPayTime"); if (tm) tm.value = accNowTime();
+  const nt = accEl("accPayNote"); if (nt) nt.value = "";
+  const msg = accEl("accPayMsg"); if (msg) msg.textContent = "";
+  const box = accEl("accPayModal"); if (box) box.style.display = "flex";
+  if (am) { try { am.focus(); } catch (e) {} }
+}
+function accClosePay() {
+  const box = accEl("accPayModal"); if (box) box.style.display = "none";
+  accPayKey = null;
+}
+async function accSavePay() {
+  const key = accPayKey;
+  const it = key ? (accState.debts || {})[key] : null;
+  if (!it) return;
+  const msg = accEl("accPayMsg");
+  const setMsg = (t, c) => { if (msg) { msg.style.color = c || "var(--muted)"; msg.textContent = t || ""; } };
+  const add = Number(String((accEl("accPayAmount") || {}).value || "").replace(/,/g, ""));
+  const date = String((accEl("accPayDate") || {}).value || "") || accToday();
+  const time = String((accEl("accPayTime") || {}).value || "");
+  const note = String((accEl("accPayNote") || {}).value || "").trim();
+  if (!(add > 0)) { setMsg("اكتب مبلغ أكبر من صفر.", "var(--danger)"); return; }
+  const total = Number(it.amount) || 0;
+  const paid = Number(it.paid) || 0;
   const rest = Math.round((total - paid) * 100) / 100;
-  const answer = prompt("دفعت كام من «" + String(it.title || "") + "»؟ (الباقي " + accFmt(rest) + " جنيه)", rest > 0 ? String(rest) : "");
-  if (answer === null) return;
-  const add = Number(String(answer).replace(/[^\d.]/g, ""));
-  if (!(add > 0)) { alert("اكتب مبلغ صحيح."); return; }
-  const rec = { title: it.title || "", amount: total, date: accItemDate(it) || accToday(), note: it.note || "", createdAt: Number(it.createdAt) || Date.now(), updatedAt: Date.now(), paid: Math.round(Math.min(total, paid + add) * 100) / 100 };
+  if (rest > 0 && add > rest + 0.001) { setMsg("المبلغ أكبر من الباقي (" + accFmt(rest) + " ج).", "var(--danger)"); return; }
+  const pkey = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const payments = Object.assign({}, (it.payments && typeof it.payments === "object") ? it.payments : {});
+  payments[pkey] = { amount: Math.round(add * 100) / 100, date: date, time: time, note: note, at: Date.now() };
+  const rec = { title: it.title || "", amount: total, date: accItemDate(it) || accToday(), note: it.note || "", createdAt: Number(it.createdAt) || Date.now(), updatedAt: Date.now(), paid: Math.round((paid + add) * 100) / 100, payments: payments };
+  setMsg("بيتحفظ...");
+  try {
+    await putJson("/accounting/debts/" + encodeURIComponent(key) + ".json", rec);
+    accState.debts[key] = rec;
+    accClosePay();
+    accRender();
+  } catch (e) {
+    setMsg("مش قادر أحفظ الدفعة. جرّب تاني.", "var(--danger)");
+  }
+}
+async function accDeletePay(key, pkey) {
+  const it = (accState.debts || {})[key];
+  if (!it || !it.payments || !it.payments[pkey]) return;
+  const pay = it.payments[pkey];
+  if (!confirm("تحذف الدفعة (" + accFmt(pay.amount) + " ج)؟ هتتشال من المدفوع.")) return;
+  const payments = Object.assign({}, it.payments);
+  delete payments[pkey];
+  const paid = Math.max(0, Math.round(((Number(it.paid) || 0) - (Number(pay.amount) || 0)) * 100) / 100);
+  const rec = { title: it.title || "", amount: Number(it.amount) || 0, date: accItemDate(it) || accToday(), note: it.note || "", createdAt: Number(it.createdAt) || Date.now(), updatedAt: Date.now(), paid: paid, payments: payments };
   try {
     await putJson("/accounting/debts/" + encodeURIComponent(key) + ".json", rec);
     accState.debts[key] = rec;
     accRender();
-  } catch (e) {
-    alert("تعذّر الحفظ. جرّب تاني.");
-  }
+  } catch (e) { alert("تعذّر الحذف. جرّب تاني."); }
 }
 function accInit() {
   const today = accToday();
-  ACC_KINDS.forEach(kind => { const d = accEl(ACC_FIELDS[kind].date); if (d && !d.value) d.value = today; });
+  ACC_KINDS.forEach(kind => {
+    const d = accEl(ACC_FIELDS[kind].date); if (d && !d.value) d.value = today;
+    const tm = ACC_FIELDS[kind].time ? accEl(ACC_FIELDS[kind].time) : null; if (tm && !tm.value) tm.value = accNowTime();
+  });
   const fr = accEl("accFrom"), to = accEl("accTo");
   if (fr && !fr.value) fr.value = today.slice(0, 7) + "-01";
   if (to && !to.value) to.value = today;
@@ -4148,10 +4271,17 @@ document.addEventListener("click", e => {
   if (eb) { accStartEdit(eb.getAttribute("data-acc-edit"), eb.getAttribute("data-acc-key")); return; }
   const db = t.closest("[data-acc-del]");
   if (db) { accDelete(db.getAttribute("data-acc-del"), db.getAttribute("data-acc-key")); return; }
+  const pd = t.closest("[data-acc-paydel]");
+  if (pd) { accDeletePay(pd.getAttribute("data-acc-paydel"), pd.getAttribute("data-acc-paykey")); return; }
   const pb = t.closest("[data-acc-pay]");
-  if (pb) { accPayDebt(pb.getAttribute("data-acc-pay")); return; }
+  if (pb) { accOpenPay(pb.getAttribute("data-acc-pay")); return; }
 });
 (function () {
+  const ps = accEl("accPaySave"); if (ps) ps.addEventListener("click", () => { accSavePay(); });
+  const pc = accEl("accPayCancel"); if (pc) pc.addEventListener("click", () => { accClosePay(); });
+  const pm = accEl("accPayModal");
+  if (pm) pm.addEventListener("click", e => { if (e.target === pm) accClosePay(); });
+  const pa = accEl("accPayAmount"); if (pa) pa.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); accSavePay(); } });
   const fr = accEl("accFrom"), to = accEl("accTo");
   if (fr) fr.addEventListener("change", () => { accRange = "custom"; accRender(); });
   if (to) to.addEventListener("change", () => { accRange = "custom"; accRender(); });
