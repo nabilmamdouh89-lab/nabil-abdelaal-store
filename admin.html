@@ -3942,12 +3942,12 @@ async function accLoad() {
   if (accState.busy) return;
   accState.busy = true;
   try {
-    const got = await Promise.all(ACC_KINDS.map(k => fetchJson("/accounting/" + k + ".json").catch(e => null)));
+    const got = await Promise.all(ACC_KINDS.map(k => fetchJson("/accounting/" + k + ".json").then(v => ({ ok: true, v: v })).catch(e => ({ ok: false }))));
     let failed = false;
     ACC_KINDS.forEach((k, i) => {
-      const v = got[i];
-      if (v === null) { failed = true; return; }
-      accState[k] = (v && typeof v === "object") ? v : {};
+      const r = got[i];
+      if (!r.ok) { failed = true; return; }
+      accState[k] = (r.v && typeof r.v === "object") ? r.v : {};
     });
     if (failed) accState.err = "مش قادر أقرأ بيانات المحاسب من Firebase. لو أول مرة، محتاج صلاحية قراءة وكتابة على /accounting في قواعد Firebase.";
     else { accState.err = ""; accState.loaded = true; }
