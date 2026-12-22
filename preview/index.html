@@ -728,6 +728,8 @@
   .bs-sold { font-size:10.5px; font-weight:800; color:#8a5a06; }
 
   /* ===== كوبون الخصم في السلة ===== */
+  .coupon-open { width:100%; border:1.5px solid #d4a73a; border-radius:13px; background:linear-gradient(135deg,#0b2447,#19376d); color:#ffd98a; font:inherit; font-weight:900; font-size:14.5px; padding:12px 10px; cursor:pointer; box-shadow:0 6px 16px rgba(11,36,71,.22); }
+  .coupon-open:active { transform:translateY(1px); }
   .coupon-box { border:1.5px dashed rgba(25,55,109,.35); border-radius:14px; padding:10px 12px; margin:10px 0; background:#f7faff; }
   .coupon-title { font-size:13px; font-weight:900; color:var(--navy); margin-bottom:7px; }
   .coupon-row { display:flex; gap:8px; }
@@ -927,12 +929,15 @@
       <div id="cartItems"></div>
       <!-- كود الخصم: بيتأكد منه قبل تأكيد الطلب -->
       <div class="coupon-box" id="couponBox">
-        <div class="coupon-title">عندك كود خصم؟</div>
-        <div class="coupon-row">
-          <input id="couponInput" type="text" placeholder="اكتب الكود هنا" maxlength="24" autocomplete="off" />
-          <button type="button" id="couponApplyBtn">تطبيق</button>
+        <button type="button" id="couponOpenBtn" class="coupon-open">🏷️ إضافة كود خصم</button>
+        <div id="couponForm" style="display:none;">
+          <div class="coupon-title">اكتب كود الخصم وطبّقه قبل تأكيد الطلب</div>
+          <div class="coupon-row">
+            <input id="couponInput" type="text" placeholder="اكتب الكود هنا" maxlength="24" autocomplete="off" />
+            <button type="button" id="couponApplyBtn">تطبيق</button>
+          </div>
+          <div id="couponMsg" class="coupon-msg"></div>
         </div>
-        <div id="couponMsg" class="coupon-msg"></div>
         <div id="couponApplied" class="coupon-applied" style="display:none;"></div>
       </div>
       <div id="cartTotal" style="font-weight:800;font-size:16px;color:var(--navy);margin:12px 0;">الإجمالي: 0 جنيه</div>
@@ -1609,6 +1614,7 @@ async function applyCouponFromInput() {
   state.coupon = { code: v.code, discount: v.discount };
   msg.className = "coupon-msg ok";
   msg.textContent = "تم تطبيق الكوبون ✓";
+  updateCartBadge();
   renderCartModal();
 }
 function clearCoupon() {
@@ -1617,12 +1623,19 @@ function clearCoupon() {
   const msg = document.getElementById("couponMsg");
   if (inp) inp.value = "";
   if (msg) { msg.className = "coupon-msg"; msg.textContent = ""; }
+  const openBtn = document.getElementById("couponOpenBtn");
+  const form = document.getElementById("couponForm");
+  if (openBtn && form) { form.style.display = "none"; openBtn.style.display = ""; }
+  updateCartBadge();
   renderCartModal();
 }
 function renderCouponUi() {
   const box = document.getElementById("couponApplied");
   if (!box) return;
   if (!state.coupon) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const openBtn = document.getElementById("couponOpenBtn");
+  const form = document.getElementById("couponForm");
+  if (openBtn && form) { form.style.display = "none"; openBtn.style.display = "none"; }
   const c = couponsCache.map ? couponsCache.map[state.coupon.code] : null;
   const label = c && c.type === "percent" ? `خصم ${c.value}٪` : (c ? `خصم ${c.value} جنيه` : "خصم");
   box.style.display = "flex";
@@ -1674,6 +1687,13 @@ function bindReorderButtons(root) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t && t.id === "couponApplyBtn") applyCouponFromInput();
+  if (t && t.id === "couponOpenBtn") {
+    const f = document.getElementById("couponForm");
+    if (f) f.style.display = "";
+    t.style.display = "none";
+    const inp = document.getElementById("couponInput");
+    if (inp) inp.focus();
+  }
 });
 
 function cartTotalValue() {
