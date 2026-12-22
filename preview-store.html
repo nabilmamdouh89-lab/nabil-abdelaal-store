@@ -80,11 +80,12 @@
   .brand-logo { display: inline-flex; width: 38px; height: 38px; flex: 0 0 auto; }
   .brand-logo svg { width: 100%; height: 100%; display: block; }
   .brand { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: -0.2px; }
-  .head-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+  .slogan-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; }
+  .slogan-row .slogan { flex:1 1 auto; min-width:0; }
   .ws-btn { display:inline-flex; align-items:center; gap:5px; background:linear-gradient(180deg,#f7d97a,#d4a73a); color:#231a00; font-weight:900; font-size:12.5px; padding:7px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.35); text-decoration:none; white-space:nowrap; }
   .ws-btn svg { width:14px; height:14px; }
   .demo-strip { background:#fff3cd; color:#7a5b00; text-align:center; font-size:11.5px; font-weight:800; padding:6px 10px; border-bottom:1px solid #f0d98a; }
-  @media (max-width: 430px) { .ws-btn { padding:6px 9px; font-size:11.5px; } .brand-row { gap:7px; } .brand { min-width:0; overflow:hidden; text-overflow:ellipsis; } }
+  @media (max-width: 430px) { .ws-btn { padding:6px 10px; font-size:11.5px; } .slogan-row { gap:8px; } }
   .slogan { font-size: 13px; color: #dbeafe; }
 
   .container { max-width: 920px; margin: 0 auto; padding: 14px; }
@@ -727,14 +728,16 @@
       <div class="brand-row">
         <span class="brand-logo"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M22,70 H54 L68,106" fill="none" stroke="#d4a73a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#d4a73a" stroke="#d4a73a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#d4a73a"/><circle cx="172" cy="200" r="12.5" fill="#d4a73a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#0b2447"/></svg></span>
         <div class="brand">محلات نبيل عبد العال</div>
-        <a class="ws-btn" href="./wholesale-preview.html" aria-label="قسم الجملة">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 9H5L3 7z"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/></svg>
-          الجملة
-        </a>
       </div>
       <button id="supportFab" type="button" class="support-link">شكاوى واستفسار</button>
     </div>
-    <div class="slogan">مع محلات نبيل عبد العال عمرك ما هتنام جعان</div>
+    <div class="slogan-row">
+      <a class="ws-btn" href="./wholesale-preview.html" aria-label="قسم الجملة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 9H5L3 7z"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/></svg>
+        الجملة
+      </a>
+      <div class="slogan">مع محلات نبيل عبد العال عمرك ما هتنام جعان</div>
+    </div>
   </div>
 </header>
 <section class="hero">
