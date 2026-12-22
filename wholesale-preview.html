@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
+<title>قسم الجملة — نسخة تجريبية | محلات نبيل عبد العال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b2447; --navy-deep:#06152b; --gold:#c9a227; --gold-soft:#e7c86a;
+    --cream:#fbf8f1; --ink:#1b2433; --muted:#6b7280; --line:rgba(11,36,71,.12);
+    --ok:#15803d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--cream); color:var(--ink);
+    font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    padding-bottom:96px; -webkit-font-smoothing:antialiased;
+  }
+  /* ===== شريط النسخة التجريبية ===== */
+  .demo-strip{
+    background:#fff3cd; color:#7a5b00; text-align:center; font-size:12.5px; font-weight:800;
+    padding:7px 12px; border-bottom:1px solid #f0d98a;
+  }
+  /* ===== الهيدر ===== */
+  .top{
+    background:var(--navy-deep); color:#fff; padding:14px 16px 16px;
+    border-bottom:2px solid var(--gold);
+  }
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:720px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px}
+  .brand svg{width:30px;height:30px;flex:0 0 auto}
+  .pill-wholesale{
+    background:linear-gradient(180deg,#e7c86a,#c9a227); color:#231a00; font-weight:900; font-size:12.5px;
+    padding:7px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.35); white-space:nowrap;
+  }
+  /* ===== المقدمة ===== */
+  .hero{padding:26px 16px 18px;text-align:center;max-width:720px;margin:0 auto}
+  .hero .kicker{color:var(--gold);font-weight:900;font-size:12.5px;letter-spacing:.5px}
+  .hero h1{font-size:27px;font-weight:900;color:var(--navy);margin:6px 0 6px;letter-spacing:-.3px}
+  .hero p{color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.7}
+  .rule{width:56px;height:3px;background:var(--gold);border-radius:2px;margin:14px auto 0}
+  .notice{
+    max-width:720px;margin:14px auto 0;padding:11px 13px;border-radius:12px;
+    background:#fff; border:1px solid #f0d98a; color:#7a5b00; font-size:12.5px; font-weight:700; line-height:1.7;
+    display:flex; gap:8px; align-items:flex-start;
+  }
+  .notice b{color:#5a4300}
+  /* ===== الكروت ===== */
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;
+    box-shadow:0 4px 18px rgba(11,36,71,.06); margin-top:16px;
+  }
+  .card h2{font-size:14.5px;font-weight:900;color:var(--navy);margin-bottom:4px}
+  .card .sub{color:var(--muted);font-size:12px;font-weight:600;line-height:1.7}
+  /* ===== محاكاة زر المتجر ===== */
+  .mock-store{
+    margin-top:12px;border:1px dashed rgba(11,36,71,.25);border-radius:14px;padding:10px;background:#f7f9fc;
+  }
+  .mock-head{background:var(--navy-deep);border-radius:11px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff}
+  .mock-head .b{display:flex;align-items:center;gap:7px;font-weight:900;font-size:12.5px}
+  .mock-head .b svg{width:22px;height:22px}
+  .mock-head .acts{display:flex;align-items:center;gap:7px}
+  .mock-cart{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:800}
+  .btn-wholesale{
+    background:linear-gradient(180deg,#e7c86a,#c9a227); color:#231a00; border:none; border-radius:999px;
+    padding:6px 13px; font:inherit; font-weight:900; font-size:11.5px; box-shadow:0 3px 10px rgba(201,162,39,.45);
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .btn-wholesale svg{width:13px;height:13px}
+  .big-btn{display:flex;justify-content:center;margin-top:12px}
+  .big-btn .btn-wholesale{font-size:14px;padding:11px 26px}
+  /* ===== قائمة منتجات الجملة ===== */
+  .list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px}
+  .list-head h2{font-size:16px;font-weight:900;color:var(--navy)}
+  .chip-demo{background:#fff3cd;color:#7a5b00;border:1px solid #f0d98a;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900}
+  .item{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px;
+    display:grid;grid-template-columns:64px 1fr;gap:11px;box-shadow:0 2px 10px rgba(11,36,71,.05);
+  }
+  .thumb{width:64px;height:64px;border-radius:11px;background:#f2f4f8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb span{font-size:10px;color:var(--muted);font-weight:700}
+  .it-name{font-size:13.5px;font-weight:800;color:var(--navy);line-height:1.45}
+  .it-cat{font-size:11px;color:var(--muted);font-weight:700;margin-top:1px}
+  .it-prices{display:flex;align-items:baseline;gap:9px;margin-top:7px;flex-wrap:wrap}
+  .it-ws{font-size:16px;font-weight:900;color:var(--navy)}
+  .it-ws small{font-size:10.5px;font-weight:800;color:var(--muted)}
+  .it-rt{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .it-meta{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
+  .it-qty{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .step{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:16px;font-weight:900;line-height:1}
+  .qty-val{min-width:64px;text-align:center;font-weight:900;font-size:13px;color:var(--navy)}
+  .qty-val small{display:block;font-size:10px;color:var(--muted);font-weight:700}
+  .it-sum{margin-inline-start:auto;font-size:12.5px;font-weight:900;color:var(--navy)}
+  .it-sum small{display:block;font-size:10px;color:var(--muted);font-weight:700;text-align:end}
+  /* ===== محاكاة الأدمن ===== */
+  .admin-mock{margin-top:12px;border:1px dashed rgba(11,36,71,.25);border-radius:14px;padding:12px;background:#f7f9fc}
+  .admin-mock .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .field{flex:1 1 44%;min-width:140px}
+  .field label{display:block;font-size:11.5px;font-weight:800;color:var(--navy);margin-bottom:4px}
+  .field .inp{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--ink)}
+  .field .inp.ph{color:#9aa3b2}
+  .field .hint{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:3px}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+  .toggle i{width:34px;height:19px;border-radius:999px;background:var(--gold);position:relative;display:inline-block;flex:0 0 auto}
+  .toggle i::after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+  /* ===== الشريط السفلي ===== */
+  .bar{
+    position:fixed;bottom:0;left:0;right:0;background:var(--navy-deep);color:#fff;
+    padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border-top:2px solid var(--gold);box-shadow:0 -6px 18px rgba(0,0,0,.18);z-index:20;
+  }
+  .bar .tot{font-size:12px;font-weight:800;line-height:1.4}
+  .bar .tot b{display:block;font-size:17px;font-weight:900;color:var(--gold-soft)}
+  .bar .go{background:linear-gradient(180deg,#e7c86a,#c9a227);color:#231a00;border:none;border-radius:999px;padding:10px 18px;font:inherit;font-weight:900;font-size:13px}
+  .foot{max-width:720px;margin:22px auto 0;padding:0 16px;color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.9;text-align:center}
+  .toast{
+    position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;
+    padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;
+  }
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="demo-strip">نسخة تجريبية للعرض فقط — مفيش أي طلب حقيقي بيتسجل من الصفحة دي</div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
+      <span>محلات نبيل عبد العال</span>
+    </div>
+    <span class="pill-wholesale">الجملة</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="kicker">قسم الجملة</div>
+  <h1>أسعار الجملة للتجار</h1>
+  <p>بالكرتونة أو بالكمية — أسعار مخصصة لأصحاب المحلات والتجار</p>
+  <div class="rule"></div>
+</section>
+
+<div class="wrap">
+  <div class="notice">
+    <span>⚠️</span>
+    <div><b>الأسعار اللي في الصفحة دي تجريبية</b> ومحسوبة كنسبة من سعر التجزئة عشان تشوف الشكل بس. أسعار الجملة الحقيقية ممدوح هو اللي هيحددها لكل منتج من الأدمن.</div>
+  </div>
+
+  <section class="card">
+    <h2>شكل الزر في المتجر</h2>
+    <div class="sub">زر لوحده جانب السلة، بيفتح صفحة الجملة. لسه <b>مش منشور</b> على المتجر — ده شكله المقترح.</div>
+    <div class="mock-store">
+      <div class="mock-head">
+        <div class="b">
+          <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
+          <span>محلات نبيل عبد العال</span>
+        </div>
+        <div class="acts">
+          <button type="button" class="btn-wholesale">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 12H5L3 7z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>
+            الجملة
+          </button>
+          <span class="mock-cart">السلة ٠</span>
+        </div>
+      </div>
+    </div>
+    <div class="big-btn"><button type="button" class="btn-wholesale" onclick="demoToast()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 12H5L3 7z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>
+      الجملة
+    </button></div>
+  </section>
+
+  <div class="list-head">
+    <h2>منتجات الجملة</h2>
+    <span class="chip-demo">أسعار تجريبية</span>
+  </div>
+  <div id="items"><div class="card" style="text-align:center;color:#6b7280;font-size:12.5px;font-weight:700">بنجهّز المنتجات…</div></div>
+
+  <section class="card">
+    <h2>خانة سعر الجملة في الأدمن</h2>
+    <div class="sub">لكل منتج في الأدمن: سعر جملة (اختياري) وأقل كمية ووحدات الكرتونة. لو سعر الجملة فاضي، المنتج مش بيظهر في قسم الجملة.</div>
+    <div class="admin-mock">
+      <div class="row">
+        <div class="field"><label>سعر البيع (تجزئة)</label><div class="inp">195</div></div>
+        <div class="field"><label>سعر الجملة</label><div class="inp ph">فاضي = مش في الجملة</div><div class="hint">مثال: 172</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>أقل كمية للجملة</label><div class="inp ph">مثال: 6</div></div>
+        <div class="field"><label>وحدات الكرتونة</label><div class="inp ph">مثال: 12</div></div>
+      </div>
+      <div class="toggle"><i></i> يظهر في قسم الجملة</div>
+    </div>
+  </section>
+
+  <p class="foot">الصفحة دي عيّنة شكل بس. بعد موافقة ممدوح هنضيف الزر وقسم الجملة على المتجر، والأسعار هتتحدد من الأدمن لكل منتج.</p>
+</div>
+
+<div class="bar">
+  <div class="tot">إجمالي الطلب (تجريبي)<b id="barTotal">0 جنيه</b></div>
+  <button type="button" class="go" onclick="demoToast()">إرسال طلب الجملة</button>
+</div>
+<div class="toast" id="toast">دي نسخة تجريبية — الطلب مش بيتبعت</div>
+
+<script>
+  var DB = "https://nabil-store-35485-default-rtdb.firebaseio.com";
+  // منتجات حقيقية من الكتالوج (الاسم والسعر والصورة زي ما هما في المتجر)
+  var DEMO = [
+    { id: "PRD-1795669738709", cat: "الزيوت والسمنات" },
+    { id: "PRD-1797043126077", cat: "المكرونة" },
+    { id: "PRD-1795670141983", cat: "ألبان وجبن" },
+    { id: "PRD-1795669886424", cat: "معلبات" },
+    { id: "PRD-1795669940786", cat: "مربة وحلاوه" },
+    { id: "PRD-1795662608203", cat: "مشروبات ساخنة" },
+    { id: "PRD-1795669861901", cat: "الانشون" },
+    { id: "PRD-1796687097555", cat: "البسكويت" },
+    { id: "PRD-1796672855343", cat: "مشروبات غازية" }
+  ];
+  var CARTON = 12, MINQTY = 6;
+  var products = {};
+
+  function money(n) { return Number(n).toLocaleString("en-US"); }
+  function roundHalf(n) { return Math.round(n * 2) / 2; }
+  // سعر الجملة التجريبي = 88% من سعر التجزئة (تقريب لنص جنيه)
+  function wsPrice(retail) { return roundHalf(Number(retail) * 0.88); }
+
+  function rowHtml(p, qty) {
+    var ws = wsPrice(p.price);
+    var line = ws * qty;
+    return '<div class="item" data-pid="' + p.id + '">'
+      + '<div class="thumb"><span>صورة</span></div>'
+      + '<div>'
+      +   '<div class="it-name">' + p.name + '</div>'
+      +   '<div class="it-cat">' + p.cat + '</div>'
+      +   '<div class="it-prices"><span class="it-ws">' + money(ws) + ' <small>ج / وحدة</small></span>'
+      +     '<span class="it-rt">تجزئة: ' + money(p.price) + ' ج</span></div>'
+      +   '<div class="it-meta">الحد الأدنى ' + MINQTY + ' وحدات · الكرتونة ' + CARTON + ' وحدة</div>'
+      +   '<div class="it-qty">'
+      +     '<button type="button" class="step" data-act="minus">−</button>'
+      +     '<span class="qty-val">' + qty + '<small>وحدة</small></span>'
+      +     '<button type="button" class="step" data-act="plus">+</button>'
+      +     '<span class="it-sum">' + money(line) + ' جنيه<small>إجمالي السطر</small></span>'
+      +   '</div>'
+      + '</div></div>';
+  }
+
+  function render() {
+    var box = document.getElementById("items");
+    var total = 0, html = "";
+    DEMO.forEach(function (d) {
+      var p = products[d.id];
+      if (!p) return;
+      p.cat = d.cat;
+      var qty = qtyOf(p.id);
+      total += wsPrice(p.price) * qty;
+      html += rowHtml(p, qty);
+    });
+    box.innerHTML = html || '<div class="card" style="text-align:center;color:#6b7280;font-size:12.5px;font-weight:700">تعذر تحميل المنتجات دلوقتي. افتح الصفحة تاني.</div>';
+    document.getElementById("barTotal").textContent = money(total) + " جنيه";
+    loadImages();
+    bindSteps();
+  }
+
+  var QTY = {};
+  function qtyOf(id) { return QTY[id] === undefined ? MINQTY : QTY[id]; }
+
+  function bindSteps() {
+    document.querySelectorAll(".item").forEach(function (row) {
+      var pid = row.getAttribute("data-pid");
+      row.querySelectorAll(".step").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var cur = qtyOf(pid);
+          var next = b.getAttribute("data-act") === "plus" ? cur + CARTON : Math.max(MINQTY, cur - CARTON);
+          QTY[pid] = next;
+          render();
+        });
+      });
+    });
+  }
+
+  function loadImages() {
+    document.querySelectorAll(".item").forEach(function (row) {
+      var img = row.querySelector(".thumb img");
+      if (img) return;
+      var pid = row.getAttribute("data-pid");
+      var th = row.querySelector(".thumb");
+      fetch(DB + "/product_images/" + encodeURIComponent(pid) + ".json", { cache: "force-cache" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (typeof d === "string" && d.indexOf("data:image/") === 0) {
+            th.innerHTML = '<img src="' + d + '" alt="" />';
+          } else { th.innerHTML = '<span>بدون صورة</span>'; }
+        })
+        .catch(function () { th.innerHTML = '<span>بدون صورة</span>'; });
+    });
+  }
+
+  function demoToast() {
+    var t = document.getElementById("toast");
+    t.classList.add("on");
+    clearTimeout(demoToast._t);
+    demoToast._t = setTimeout(function () { t.classList.remove("on"); }, 2200);
+  }
+
+  fetch(DB + "/products.json")
+    .then(function (r) { return r.json(); })
+    .then(function (all) {
+      DEMO.forEach(function (d) {
+        var p = all && all[d.id];
+        if (p && p.name && p.price) products[d.id] = { id: d.id, name: p.name, price: Number(p.price) };
+      });
+      render();
+    })
+    .catch(function () { render(); });
+</script>
+</body>
+</html>
