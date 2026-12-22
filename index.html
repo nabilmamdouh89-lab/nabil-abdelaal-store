@@ -678,12 +678,13 @@
   .ps-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: center; min-height: 1em; }
 
   /* ===== يوم التوصيل اللي العميل بيختاره ===== */
-  .deliv-box { border:1px solid rgba(11,36,71,.16); background:#f6f8fd; border-radius:14px; padding:10px 12px; }
+  .deliv-box { border:1px solid rgba(11,36,71,.16); background:#f6f8fd; border-radius:14px; padding:10px 12px; min-width:0; }
   .deliv-title { font-weight:800; color:var(--navy); font-size:13.5px; margin-bottom:8px; }
   .deliv-title span { font-weight:700; color:var(--muted); font-size:12px; }
   /* شريط أيام التوصيل: أزرار ملوّنة بتتسحب أفقي بسلاسة زي شريط الأقسام */
   .deliv-days {
     display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; overflow-y:hidden;
+    width:100%; min-width:0; max-width:100%;
     padding:2px 2px 8px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
     overscroll-behavior-x:contain; touch-action:pan-x; scrollbar-width:none; -ms-overflow-style:none;
   }
