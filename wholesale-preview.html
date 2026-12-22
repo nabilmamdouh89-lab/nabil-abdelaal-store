@@ -2,323 +2,567 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="robots" content="noindex,nofollow" />
 <title>قسم الجملة — نسخة تجريبية | محلات نبيل عبد العال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
-    --navy:#0b2447; --navy-deep:#06152b; --gold:#c9a227; --gold-soft:#e7c86a;
-    --cream:#fbf8f1; --ink:#1b2433; --muted:#6b7280; --line:rgba(11,36,71,.12);
-    --ok:#15803d;
+    --navy:#0b2447; --navy-deep:#06152b; --gold:#c9a227; --gold-soft:#e7c86a; --gold-pale:#fff7e6;
+    --cream:#f7f5f0; --card:#fff; --ink:#1b2433; --muted:#6b7280; --line:rgba(11,36,71,.10);
   }
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{max-width:100%;overflow-x:hidden}
   body{
     background:var(--cream); color:var(--ink);
     font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
-    padding-bottom:96px; -webkit-font-smoothing:antialiased;
+    padding-bottom:78px;
   }
-  /* ===== شريط النسخة التجريبية ===== */
-  .demo-strip{
-    background:#fff3cd; color:#7a5b00; text-align:center; font-size:12.5px; font-weight:800;
-    padding:7px 12px; border-bottom:1px solid #f0d98a;
-  }
+  button{font:inherit;cursor:pointer}
+  img{display:block}
+  .hidden{display:none !important}
+
+  /* شريط النسخة التجريبية */
+  .demo-strip{background:#fff3cd;color:#7a5b00;text-align:center;font-size:11.5px;font-weight:800;padding:6px 10px;border-bottom:1px solid #f0d98a}
+
   /* ===== الهيدر ===== */
-  .top{
-    background:var(--navy-deep); color:#fff; padding:14px 16px 16px;
-    border-bottom:2px solid var(--gold);
+  .top{background:var(--navy-deep);color:#fff;padding:12px 14px 14px;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:30}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;white-space:nowrap}
+  .brand svg{width:28px;height:28px;flex:0 0 auto}
+  .head-pill{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#231a00;font-weight:900;font-size:11.5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+  .search{margin:10px auto 0;max-width:760px;position:relative}
+  .search input{
+    width:100%;background:#fff;border:none;border-radius:12px;padding:11px 40px 11px 14px;
+    font:inherit;font-size:13px;font-weight:700;color:var(--ink);
   }
-  .top-in{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:720px;margin:0 auto}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px}
-  .brand svg{width:30px;height:30px;flex:0 0 auto}
-  .pill-wholesale{
-    background:linear-gradient(180deg,#e7c86a,#c9a227); color:#231a00; font-weight:900; font-size:12.5px;
-    padding:7px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.35); white-space:nowrap;
+  .search svg{position:absolute;top:50%;left:12px;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+
+  /* هيدر صفحة القسم */
+  .cat-top .top-row{gap:8px}
+  .back{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .back svg{width:16px;height:16px}
+  .cat-name{font-weight:900;font-size:16px;flex:1 1 auto;text-align:center}
+  .cat-logo{width:28px;height:28px;flex:0 0 auto}
+
+  /* ===== البانر ===== */
+  .banner-wrap{max-width:760px;margin:14px auto 0;padding:0 14px}
+  .banner{
+    position:relative;overflow:hidden;border-radius:18px;color:#fff;
+    background:
+      radial-gradient(120% 120% at 100% 0%, rgba(201,162,39,.45) 0%, rgba(201,162,39,0) 55%),
+      linear-gradient(135deg,#12315c 0%, #0b2447 45%, #06152b 100%);
+    border:1px solid rgba(201,162,39,.45);
+    padding:16px 16px 16px 12px;display:flex;align-items:center;gap:10px;min-height:132px;
+    box-shadow:0 10px 24px rgba(6,21,43,.18);
   }
-  /* ===== المقدمة ===== */
-  .hero{padding:26px 16px 18px;text-align:center;max-width:720px;margin:0 auto}
-  .hero .kicker{color:var(--gold);font-weight:900;font-size:12.5px;letter-spacing:.5px}
-  .hero h1{font-size:27px;font-weight:900;color:var(--navy);margin:6px 0 6px;letter-spacing:-.3px}
-  .hero p{color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.7}
-  .rule{width:56px;height:3px;background:var(--gold);border-radius:2px;margin:14px auto 0}
-  .notice{
-    max-width:720px;margin:14px auto 0;padding:11px 13px;border-radius:12px;
-    background:#fff; border:1px solid #f0d98a; color:#7a5b00; font-size:12.5px; font-weight:700; line-height:1.7;
-    display:flex; gap:8px; align-items:flex-start;
-  }
-  .notice b{color:#5a4300}
-  /* ===== الكروت ===== */
-  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
-  .card{
-    background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;
-    box-shadow:0 4px 18px rgba(11,36,71,.06); margin-top:16px;
-  }
-  .card h2{font-size:14.5px;font-weight:900;color:var(--navy);margin-bottom:4px}
-  .card .sub{color:var(--muted);font-size:12px;font-weight:600;line-height:1.7}
-  /* ===== محاكاة زر المتجر ===== */
-  .mock-store{
-    margin-top:12px;border:1px dashed rgba(11,36,71,.25);border-radius:14px;padding:10px;background:#f7f9fc;
-  }
-  .mock-head{background:var(--navy-deep);border-radius:11px;padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;color:#fff}
-  .mock-head .b{display:flex;align-items:center;gap:6px;font-weight:900;font-size:10.5px;min-width:0;flex:1 1 auto}
-  .mock-head .b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mock-head .acts{flex:0 0 auto}
-  .mock-head .b svg{width:22px;height:22px}
-  .mock-head .acts{display:flex;align-items:center;gap:7px}
-  .mock-cart{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800;white-space:nowrap}
-  .btn-wholesale{
-    background:linear-gradient(180deg,#e7c86a,#c9a227); color:#231a00; border:none; border-radius:999px;
-    padding:6px 13px; font:inherit; font-weight:900; font-size:11.5px; box-shadow:0 3px 10px rgba(201,162,39,.45);
-    display:inline-flex; align-items:center; gap:5px;
-  }
-  .btn-wholesale svg{width:13px;height:13px}
-  .big-btn{display:flex;justify-content:center;margin-top:12px}
-  .big-btn .btn-wholesale{font-size:14px;padding:11px 26px}
-  /* ===== قائمة منتجات الجملة ===== */
-  .list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px}
-  .list-head h2{font-size:16px;font-weight:900;color:var(--navy)}
-  .chip-demo{background:#fff3cd;color:#7a5b00;border:1px solid #f0d98a;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900}
-  .item{
-    background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px;
-    display:grid;grid-template-columns:64px 1fr;gap:11px;box-shadow:0 2px 10px rgba(11,36,71,.05);
-  }
-  .thumb{width:64px;height:64px;border-radius:11px;background:#f2f4f8;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .thumb img{width:100%;height:100%;object-fit:cover}
-  .thumb span{font-size:10px;color:var(--muted);font-weight:700}
-  .it-name{font-size:13.5px;font-weight:800;color:var(--navy);line-height:1.45}
-  .it-cat{font-size:11px;color:var(--muted);font-weight:700;margin-top:1px}
-  .it-prices{display:flex;align-items:baseline;gap:9px;margin-top:7px;flex-wrap:wrap}
-  .it-ws{font-size:16px;font-weight:900;color:var(--navy)}
-  .it-ws small{font-size:10.5px;font-weight:800;color:var(--muted)}
-  .it-rt{font-size:11.5px;font-weight:700;color:var(--muted)}
-  .it-meta{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
-  .it-qty{display:flex;align-items:center;gap:8px;margin-top:9px}
-  .step{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:16px;font-weight:900;line-height:1}
-  .qty-val{min-width:64px;text-align:center;font-weight:900;font-size:13px;color:var(--navy)}
-  .qty-val small{display:block;font-size:10px;color:var(--muted);font-weight:700}
-  .it-sum{margin-inline-start:auto;font-size:12.5px;font-weight:900;color:var(--navy)}
-  .it-sum small{display:block;font-size:10px;color:var(--muted);font-weight:700;text-align:end}
-  /* ===== محاكاة الأدمن ===== */
-  .admin-mock{margin-top:12px;border:1px dashed rgba(11,36,71,.25);border-radius:14px;padding:12px;background:#f7f9fc}
-  .admin-mock .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
-  .field{flex:1 1 44%;min-width:140px}
-  .field label{display:block;font-size:11.5px;font-weight:800;color:var(--navy);margin-bottom:4px}
-  .field .inp{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--ink)}
-  .field .inp.ph{color:#9aa3b2}
-  .field .hint{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:3px}
-  .toggle{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
-  .toggle i{width:34px;height:19px;border-radius:999px;background:var(--gold);position:relative;display:inline-block;flex:0 0 auto}
-  .toggle i::after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff}
-  /* ===== الشريط السفلي ===== */
-  .bar{
-    position:fixed;bottom:0;left:0;right:0;background:var(--navy-deep);color:#fff;
-    padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
-    border-top:2px solid var(--gold);box-shadow:0 -6px 18px rgba(0,0,0,.18);z-index:20;
-  }
-  .bar .tot{font-size:12px;font-weight:800;line-height:1.4}
-  .bar .tot b{display:block;font-size:17px;font-weight:900;color:var(--gold-soft)}
-  .bar .go{background:linear-gradient(180deg,#e7c86a,#c9a227);color:#231a00;border:none;border-radius:999px;padding:10px 18px;font:inherit;font-weight:900;font-size:13px}
-  .foot{max-width:720px;margin:22px auto 0;padding:0 16px;color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.9;text-align:center}
-  .toast{
-    position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;
-    padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;
-  }
-  .toast.on{opacity:1}
+  .banner-txt{flex:1 1 auto;min-width:0}
+  .banner-kicker{font-size:11px;font-weight:900;color:var(--gold-soft);letter-spacing:.5px}
+  .banner-title{font-size:20px;font-weight:900;margin:4px 0 3px;line-height:1.25}
+  .banner-sub{font-size:11.5px;font-weight:700;color:#cfd8e6;line-height:1.6}
+  .banner-btn{margin-top:10px;background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#231a00;border:none;border-radius:999px;padding:8px 14px;font-weight:900;font-size:12px}
+  .banner-art{flex:0 0 84px;width:84px;height:84px;border-radius:16px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .banner-art img{width:100%;height:100%;object-fit:cover}
+
+  /* ===== عناوين الأقسام ===== */
+  .sec-head{max-width:760px;margin:18px auto 8px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sec-head h2{font-size:16px;font-weight:900;color:var(--navy)}
+  .sec-link{font-size:12px;font-weight:900;color:var(--gold);background:none;border:none;padding:0}
+  .chip-demo{background:#fff3cd;color:#7a5b00;border:1px solid #f0d98a;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:900}
+
+  /* ===== شبكة الأقسام ===== */
+  .cat-grid{max-width:760px;margin:0 auto;padding:0 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .cat-tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:9px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 2px 10px rgba(11,36,71,.05)}
+  .cat-tile .ph{width:64px;height:64px;border-radius:12px;background:#f2f4f8;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .cat-tile .ph img{width:100%;height:100%;object-fit:cover}
+  .cat-tile .nm{font-size:11.5px;font-weight:900;color:var(--navy);text-align:center;line-height:1.3}
+  .cat-tile .ct{font-size:10px;font-weight:700;color:var(--muted)}
+
+  /* ===== شريط البراندات ===== */
+  .brand-strip{display:flex;gap:9px;overflow-x:auto;padding:12px 14px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .brand-strip::-webkit-scrollbar{display:none}
+  .brand-chip{flex:0 0 auto;width:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:900;font-size:12px;color:var(--navy);white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}
+  .brand-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .brand-chip.offers{background:var(--gold-pale);border-color:#f0c14b;color:#7a5b00}
+  .brand-chip.offers.on{background:var(--gold);border-color:var(--gold);color:#231a00}
+
+  /* ===== سطر المنتج ===== */
+  .prod-list{max-width:760px;margin:0 auto;padding:4px 14px 10px;display:flex;flex-direction:column;gap:10px}
+  .prod{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px;display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(11,36,71,.05)}
+  .prod .pic{width:76px;height:76px;border-radius:13px;background:#f2f4f8;overflow:hidden;display:flex;align-items:center;justify-content:center;order:1}
+  .prod .pic img{width:100%;height:100%;object-fit:cover}
+  .prod .info{order:2;min-width:0}
+  .prod .nm{font-size:13px;font-weight:800;color:var(--navy);line-height:1.4}
+  .prod .price-row{display:flex;align-items:baseline;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .prod .price{font-size:17px;font-weight:900;color:var(--navy)}
+  .prod .price small{font-size:10.5px;font-weight:800;color:var(--muted)}
+  .prod .old{font-size:12px;font-weight:700;color:#9aa3b2;text-decoration:line-through}
+  .prod .carton{margin-top:6px;display:inline-block;background:#f1f3f7;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:10.5px;font-weight:800;color:#4b5563}
+  .prod .acts{order:3;display:flex;flex-direction:column;gap:7px;align-items:center}
+  .add-btn{width:40px;height:40px;border-radius:12px;border:none;background:linear-gradient(180deg,#1c3f70,var(--navy));color:var(--gold-soft);font-size:20px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(11,36,71,.22)}
+  .fav-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:#fff;color:#c2c8d2;display:flex;align-items:center;justify-content:center}
+  .fav-btn.on{color:#d64545;border-color:#f3c9c9;background:#fff6f6}
+  .fav-btn svg,.add-btn svg{width:17px;height:17px}
+  .ribbon{position:absolute;top:10px;left:10px;background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#231a00;font-size:10px;font-weight:900;padding:3px 8px;border-radius:999px}
+
+  /* ===== سلة عايمة + شريط سفلي ===== */
+  .cart-fab{position:fixed;bottom:86px;left:14px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(231,200,106,.7);background:linear-gradient(135deg,var(--navy-deep),var(--navy));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(6,21,43,.35);z-index:45}
+  .cart-fab svg{width:24px;height:24px;color:var(--gold-soft)}
+  .cart-badge{position:absolute;top:-6px;right:-6px;min-width:23px;height:23px;border-radius:999px;background:linear-gradient(180deg,#ffd964,#e0a90d);color:#231a00;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 6px;border:2px solid #fff;box-shadow:0 3px 8px rgba(6,21,43,.3)}
+  .tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 -4px 16px rgba(11,36,71,.07)}
+  .tab{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8b93a1;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:10px}
+  .tab svg{width:21px;height:21px}
+  .tab.on{color:var(--navy)}
+  .tab.on svg{color:var(--gold)}
+
+  /* ===== شيت السلة ===== */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(6,21,43,.55);display:none;align-items:flex-end;z-index:60}
+  .sheet-backdrop.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:760px;margin:0 auto;border-radius:20px 20px 0 0;padding:14px;max-height:78vh;overflow:auto;border-top:4px solid var(--gold)}
+  .sheet h3{font-size:15px;font-weight:900;color:var(--navy);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .sheet .x{background:#f1f3f7;border:none;border-radius:10px;padding:6px 10px;font-weight:900;font-size:12px;color:var(--navy)}
+  .cart-line{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:var(--ink);padding:7px 0;border-bottom:1px dashed var(--line)}
+  .cart-total{display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:var(--navy);margin-top:10px}
+  .demo-note{background:#fff3cd;color:#7a5b00;border:1px solid #f0d98a;border-radius:12px;padding:9px 11px;font-size:11.5px;font-weight:800;line-height:1.7;margin-top:10px}
+  .empty{color:var(--muted);font-size:12.5px;font-weight:700;padding:14px 0;text-align:center}
+  .foot-note{max-width:760px;margin:16px auto 0;padding:0 14px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.9;text-align:center}
 </style>
 </head>
 <body>
 
-<div class="demo-strip">نسخة تجريبية للعرض فقط — مفيش أي طلب حقيقي بيتسجل من الصفحة دي</div>
+<div class="demo-strip">نسخة تجريبية للعرض — الأسعار وأرقام الكرتونة تجريبية لحد ما تتحدد من المحل</div>
 
-<header class="top">
-  <div class="top-in">
-    <div class="brand">
-      <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
-      <span>محلات نبيل عبد العال</span>
-    </div>
-    <span class="pill-wholesale">الجملة</span>
-  </div>
-</header>
-
-<section class="hero">
-  <div class="kicker">قسم الجملة</div>
-  <h1>أسعار الجملة للتجار</h1>
-  <p>بالكرتونة أو بالكمية — أسعار مخصصة لأصحاب المحلات والتجار</p>
-  <div class="rule"></div>
-</section>
-
-<div class="wrap">
-  <div class="notice">
-    <span>⚠️</span>
-    <div><b>الأسعار اللي في الصفحة دي تجريبية</b> ومحسوبة كنسبة من سعر التجزئة عشان تشوف الشكل بس. أسعار الجملة الحقيقية ممدوح هو اللي هيحددها لكل منتج من الأدمن.</div>
-  </div>
-
-  <section class="card">
-    <h2>شكل الزر في المتجر</h2>
-    <div class="sub">زر لوحده جانب السلة، بيفتح صفحة الجملة. لسه <b>مش منشور</b> على المتجر — ده شكله المقترح.</div>
-    <div class="mock-store">
-      <div class="mock-head">
-        <div class="b">
-          <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
-          <span>محلات نبيل عبد العال</span>
-        </div>
-        <div class="acts">
-          <button type="button" class="btn-wholesale">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 12H5L3 7z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>
-            الجملة
-          </button>
-          <span class="mock-cart">السلة</span>
-        </div>
+<!-- ================= الهوم ================= -->
+<section id="view-home" class="view">
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
+        <span>محلات نبيل عبد العال</span>
       </div>
+      <span class="head-pill">الجملة</span>
     </div>
-    <div class="big-btn"><button type="button" class="btn-wholesale" onclick="demoToast()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-2 12H5L3 7z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg>
-      الجملة
-    </button></div>
-  </section>
+    <div class="search">
+      <input id="searchHome" type="search" placeholder="بتدور على منتج معين؟" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </div>
+  </header>
 
-  <div class="list-head">
-    <h2>منتجات الجملة</h2>
+  <div class="banner-wrap">
+    <div class="banner">
+      <div class="banner-txt">
+        <div class="banner-kicker">قسم الجملة</div>
+        <div class="banner-title">أسعار الجملة للتجار</div>
+        <div class="banner-sub">بالكرتونة أو بالكمية — كل ما تزود، السعر يخف</div>
+        <button type="button" class="banner-btn" id="bannerBtn">اتفرج على المنتجات</button>
+      </div>
+      <div class="banner-art" id="bannerArt"></div>
+    </div>
+  </div>
+
+  <div class="sec-head">
+    <h2>أقسام الجملة</h2>
+    <button type="button" class="sec-link" data-go="offers">عرض الكل</button>
+  </div>
+  <div class="cat-grid" id="catGrid"></div>
+
+  <div class="sec-head">
+    <h2>عروض التوفير</h2>
     <span class="chip-demo">أسعار تجريبية</span>
   </div>
-  <div id="items"><div class="card" style="text-align:center;color:#6b7280;font-size:12.5px;font-weight:700">بنجهّز المنتجات…</div></div>
+  <div class="prod-list" id="offersPreview"></div>
 
-  <section class="card">
-    <h2>خانة سعر الجملة في الأدمن</h2>
-    <div class="sub">لكل منتج في الأدمن: سعر جملة (اختياري) وأقل كمية ووحدات الكرتونة. لو سعر الجملة فاضي، المنتج مش بيظهر في قسم الجملة.</div>
-    <div class="admin-mock">
-      <div class="row">
-        <div class="field"><label>سعر البيع (تجزئة)</label><div class="inp">195</div></div>
-        <div class="field"><label>سعر الجملة</label><div class="inp ph">فاضي = مش في الجملة</div><div class="hint">مثال: 172</div></div>
-      </div>
-      <div class="row">
-        <div class="field"><label>أقل كمية للجملة</label><div class="inp ph">مثال: 6</div></div>
-        <div class="field"><label>وحدات الكرتونة</label><div class="inp ph">مثال: 12</div></div>
-      </div>
-      <div class="toggle"><i></i> يظهر في قسم الجملة</div>
+  <p class="foot-note">الصفحة دي عيّنة شكل بس — مفيش أي طلب حقيقي بيتسجل منها. أسعار الجملة ووحدات الكرتونة الحقيقية ممدوح هو اللي هيحددها من الأدمن.</p>
+</section>
+
+<!-- ================= صفحة القسم ================= -->
+<section id="view-cat" class="view hidden">
+  <header class="top cat-top">
+    <div class="top-row">
+      <button type="button" class="back" id="catBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <div class="cat-name" id="catTitle">—</div>
+      <svg class="cat-logo" viewBox="0 0 240 240" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
     </div>
-  </section>
+    <div class="search">
+      <input id="searchCat" type="search" placeholder="بتدور على منتج معين؟" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </div>
+  </header>
+  <div class="brand-strip" id="brandStrip"></div>
+  <div class="prod-list" id="prodList"></div>
+</section>
 
-  <p class="foot">الصفحة دي عيّنة شكل بس. بعد موافقة ممدوح هنضيف الزر وقسم الجملة على المتجر، والأسعار هتتحدد من الأدمن لكل منتج.</p>
-</div>
+<!-- ================= العروض ================= -->
+<section id="view-offers" class="view hidden">
+  <header class="top">
+    <div class="top-row">
+      <button type="button" class="back" data-go="home" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <div class="cat-name">عروض التوفير</div>
+      <span class="cat-logo"></span>
+    </div>
+  </header>
+  <div class="prod-list" id="offersList" style="padding-top:12px"></div>
+</section>
 
-<div class="bar">
-  <div class="tot">إجمالي الطلب (تجريبي)<b id="barTotal">0 جنيه</b></div>
-  <button type="button" class="go" onclick="demoToast()">إرسال طلب الجملة</button>
+<!-- ================= المفضلة ================= -->
+<section id="view-favs" class="view hidden">
+  <header class="top">
+    <div class="top-row">
+      <button type="button" class="back" data-go="home" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <div class="cat-name">المفضلة</div>
+      <span class="cat-logo"></span>
+    </div>
+  </header>
+  <div class="prod-list" id="favsList" style="padding-top:12px"></div>
+</section>
+
+<!-- ================= المزيد ================= -->
+<section id="view-more" class="view hidden">
+  <header class="top">
+    <div class="top-row">
+      <button type="button" class="back" data-go="home" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <div class="cat-name">المزيد</div>
+      <span class="cat-logo"></span>
+    </div>
+  </header>
+  <div class="prod-list" style="padding-top:14px">
+    <div class="demo-note" style="margin:0">
+      دي نسخة تجريبية من قسم الجملة على المتجر. الأسعار وأرقام الكرتونة أرقام تجريبية (٨٨٪ من سعر التجزئة، كرتونة ١٢ أو ٦) عشان تشوف الشكل بس —
+      ممدوح هو اللي هيحدد سعر الجملة وأقل كمية ووحدات الكرتونة لكل منتج من لوحة الإدارة.
+    </div>
+    <div class="demo-note" style="margin:0;background:#f1f3f7;border-color:var(--line);color:var(--navy)">
+      للتواصل: محلات نبيل عبد العال — 01288268789
+    </div>
+  </div>
+</section>
+
+<!-- سلة عايمة -->
+<button type="button" class="cart-fab" id="cartFab" aria-label="سلة الجملة">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg>
+  <span class="cart-badge" id="cartBadge">0</span>
+</button>
+
+<!-- شريط سفلي -->
+<nav class="tabbar">
+  <button type="button" class="tab on" data-go="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button type="button" class="tab" data-go="cats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>الاقسام</span>
+  </button>
+  <button type="button" class="tab" data-go="offers">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s4 4 4 8a4 4 0 0 1-8 0c0-4 4-8 4-8z"/><path d="M6 21h12"/></svg>
+    <span>العروض</span>
+  </button>
+  <button type="button" class="tab" data-go="favs">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.5A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>
+    <span>المفضلة</span>
+  </button>
+  <button type="button" class="tab" data-go="more">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <span>المزيد</span>
+  </button>
+</nav>
+
+<!-- شيت السلة -->
+<div class="sheet-backdrop" id="cartSheet">
+  <div class="sheet">
+    <h3><span>سلة الجملة</span><button type="button" class="x" id="cartClose">إغلاق</button></h3>
+    <div id="cartBody"></div>
+  </div>
 </div>
-<div class="toast" id="toast">دي نسخة تجريبية — الطلب مش بيتبعت</div>
 
 <script>
   var DB = "https://nabil-store-35485-default-rtdb.firebaseio.com";
-  // منتجات حقيقية من الكتالوج (الاسم والسعر والصورة زي ما هما في المتجر)
-  var DEMO = [
-    { id: "PRD-1795669738709", cat: "الزيوت والسمنات" },
-    { id: "PRD-1797043126077", cat: "المكرونة" },
-    { id: "PRD-1795670141983", cat: "ألبان وجبن" },
-    { id: "PRD-1795669886424", cat: "معلبات" },
-    { id: "PRD-1795669940786", cat: "مربة وحلاوه" },
-    { id: "PRD-1795662608203", cat: "مشروبات ساخنة" },
-    { id: "PRD-1795669861901", cat: "الانشون" },
-    { id: "PRD-1796687097555", cat: "البسكويت" },
-    { id: "PRD-1796672855343", cat: "مشروبات غازية" }
-  ];
-  var CARTON = 12, MINQTY = 6;
-  var products = {};
+  var WS_RATIO = 0.88;       // نسبة تجريبية لسعر الجملة من سعر التجزئة
+  var all = {};              // كل المنتجات
+  var cats = [];             // [{name, items:[ids], imageId}]
+  var cart = {};             // id -> qty
+  var favs = {};
+  var curCat = null, curBrand = "all", curQuery = "";
+  var imgCache = {};
 
-  function money(n) { return Number(n).toLocaleString("en-US"); }
-  function roundHalf(n) { return Math.round(n * 2) / 2; }
-  // سعر الجملة التجريبي = 88% من سعر التجزئة (تقريب لنص جنيه)
-  function wsPrice(retail) { return roundHalf(Number(retail) * 0.88); }
+  var STOP = ["سمنه","سمنة","زيت","زيتون","جبنه","جبنة","تونه","تونة","مكرونه","مكرونة","بسكويت","شاى","شاي","لبن","لحمه","لحمة","صابون","مسحوق","عصير","مياه","ماء","مربى","مربه","عسل","حلاوه","حلاوة","دقيق","ارز","أرز","سكر","ملح","خل","شعريه","شعرية","كاكاو","نسكافيه","قهوه","قهوة","بن","كركم","فلفل","كمون","شطه","شطة","كاتشب","مايونيز","مرقه","مرقة","شوربه","شوربة","جمبرى","جمبري","سمك","فراخ","لانشون","لنشون","بيض","زبده","زبدة","قشطه","قشطة","جبن","طحينه","طحينة","حلاوة","مخلل","زيتون"];
 
-  function rowHtml(p, qty) {
-    var ws = wsPrice(p.price);
-    var line = ws * qty;
-    return '<div class="item" data-pid="' + p.id + '">'
-      + '<div class="thumb"><span>صورة</span></div>'
-      + '<div>'
-      +   '<div class="it-name">' + p.name + '</div>'
-      +   '<div class="it-cat">' + p.cat + '</div>'
-      +   '<div class="it-prices"><span class="it-ws">' + money(ws) + ' <small>ج / وحدة</small></span>'
-      +     '<span class="it-rt">تجزئة: ' + money(p.price) + ' ج</span></div>'
-      +   '<div class="it-meta">الحد الأدنى ' + MINQTY + ' وحدات · الكرتونة ' + CARTON + ' وحدة</div>'
-      +   '<div class="it-qty">'
-      +     '<button type="button" class="step" data-act="minus">−</button>'
-      +     '<span class="qty-val">' + qty + '<small>وحدة</small></span>'
-      +     '<button type="button" class="step" data-act="plus">+</button>'
-      +     '<span class="it-sum">' + money(line) + ' جنيه<small>إجمالي السطر</small></span>'
-      +   '</div>'
-      + '</div></div>';
+  function money(n){ return Number(n).toLocaleString("en-US"); }
+  function ws(retail){ return Math.round(Number(retail) * WS_RATIO * 2) / 2; }
+  function unitInfo(name){
+    var n = String(name||"");
+    if (/زجاج|لتر|مل/.test(n)) return { unit:"زجاجة", carton:12 };
+    if (/كيلو|كجم|كيس/.test(n)) return { unit:"كيس", carton:6 };
+    if (/علب|علبة/.test(n)) return { unit:"علبة", carton:12 };
+    return { unit:"وحدة", carton:12 };
+  }
+  function brandOf(name){
+    var parts = String(name||"").trim().split(/\s+/);
+    if (!parts.length) return "منتجات";
+    if (parts.length > 1 && STOP.indexOf(parts[0]) !== -1) return parts[1];
+    return parts[0];
   }
 
-  function render() {
-    var box = document.getElementById("items");
-    var total = 0, html = "";
-    DEMO.forEach(function (d) {
-      var p = products[d.id];
-      if (!p) return;
-      p.cat = d.cat;
-      var qty = qtyOf(p.id);
-      total += wsPrice(p.price) * qty;
-      html += rowHtml(p, qty);
+  /* ===== تحميل الصور ===== */
+  function loadImg(el){
+    var pid = el.getAttribute("data-pid");
+    if (!pid) return;
+    if (imgCache[pid]) { el.innerHTML = '<img src="' + imgCache[pid] + '" alt="" />'; return; }
+    el.innerHTML = '<span style="font-size:10px;color:#9aa3b2">…</span>';
+    fetch(DB + "/product_images/" + encodeURIComponent(pid) + ".json", { cache: "force-cache" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (typeof d === "string" && d.indexOf("data:image/") === 0) {
+          imgCache[pid] = d;
+          el.innerHTML = '<img src="' + d + '" alt="" />';
+        } else { el.innerHTML = ''; }
+      })
+      .catch(function(){ el.innerHTML = ''; });
+  }
+  function hydrateImages(root){
+    root.querySelectorAll("[data-pid]").forEach(function(el){ loadImg(el); });
+  }
+
+  /* ===== بناء البيانات ===== */
+  function build(){
+    all = {};
+    var byCat = {};
+    Object.keys(window.__raw || {}).forEach(function(k){
+      var p = window.__raw[k];
+      if (!p || p.deleted || p.hidden || p.active === false || p.available === false) return;
+      if (!(Number(p.price) > 0)) return;
+      all[k] = { id:k, name:String(p.name||""), price:Number(p.price), oldPrice:Number(p.oldPrice)||0, category:String(p.category||"") };
+      (byCat[all[k].category] = byCat[all[k].category] || []).push(k);
     });
-    box.innerHTML = html || '<div class="card" style="text-align:center;color:#6b7280;font-size:12.5px;font-weight:700">تعذر تحميل المنتجات دلوقتي. افتح الصفحة تاني.</div>';
-    document.getElementById("barTotal").textContent = money(total) + " جنيه";
-    loadImages();
-    bindSteps();
+    cats = Object.keys(byCat).map(function(c){
+      return { name:c, items:byCat[c], imageId:byCat[c][0] };
+    }).sort(function(a,b){ return b.items.length - a.items.length; });
   }
 
-  var QTY = {};
-  function qtyOf(id) { return QTY[id] === undefined ? MINQTY : QTY[id]; }
+  /* ===== سطر منتج ===== */
+  function prodHtml(p){
+    var w = ws(p.price);
+    var u = unitInfo(p.name);
+    var isFav = !!favs[p.id];
+    return '<article class="prod" data-id="' + p.id + '">'
+      + '<div class="acts">'
+      +   '<button type="button" class="add-btn" data-add="' + p.id + '" aria-label="أضف للسلة">+</button>'
+      +   '<button type="button" class="fav-btn' + (isFav ? ' on' : '') + '" data-fav="' + p.id + '" aria-label="المفضلة">'
+      +     '<svg viewBox="0 0 24 24" fill="' + (isFav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.5A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>'
+      +   '</button>'
+      + '</div>'
+      + '<div class="info">'
+      +   '<div class="nm">' + p.name + '</div>'
+      +   '<div class="price-row"><span class="price">' + money(w) + ' <small>ج</small></span>'
+      +     '<span class="old">' + money(p.price) + ' ج</span></div>'
+      +   '<div class="carton">كرتونة = ' + u.carton + ' ' + u.unit + '</div>'
+      + '</div>'
+      + '<div class="pic" data-pid="' + p.id + '"></div>'
+      + (p.oldPrice ? '<span class="ribbon">عرض سعر</span>' : '')
+      + '</article>';
+  }
 
-  function bindSteps() {
-    document.querySelectorAll(".item").forEach(function (row) {
-      var pid = row.getAttribute("data-pid");
-      row.querySelectorAll(".step").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var cur = qtyOf(pid);
-          var next = b.getAttribute("data-act") === "plus" ? cur + CARTON : Math.max(MINQTY, cur - CARTON);
-          QTY[pid] = next;
-          render();
-        });
+  function renderList(el, ids){
+    if (!ids.length) { el.innerHTML = '<div class="empty">مفيش منتجات هنا.</div>'; return; }
+    el.innerHTML = ids.map(function(id){ return prodHtml(all[id]); }).join("");
+    hydrateImages(el);
+    bindCards(el);
+  }
+
+  function bindCards(root){
+    root.querySelectorAll("[data-add]").forEach(function(b){
+      b.addEventListener("click", function(){ addToCart(b.getAttribute("data-add")); });
+    });
+    root.querySelectorAll("[data-fav]").forEach(function(b){
+      b.addEventListener("click", function(){ toggleFav(b.getAttribute("data-fav")); });
+    });
+  }
+
+  /* ===== الهوم ===== */
+  function renderHome(){
+    var grid = document.getElementById("catGrid");
+    grid.innerHTML = cats.map(function(c){
+      return '<button type="button" class="cat-tile" data-cat="' + c.name + '">'
+        + '<span class="ph" data-pid="' + c.imageId + '"></span>'
+        + '<span class="nm">' + c.name + '</span>'
+        + '<span class="ct">' + c.items.length + ' منتج</span>'
+        + '</button>';
+    }).join("");
+    hydrateImages(grid);
+    grid.querySelectorAll("[data-cat]").forEach(function(b){
+      b.addEventListener("click", function(){ openCat(b.getAttribute("data-cat")); });
+    });
+
+    // صورة البانر: أول منتج بصورة من قسم الزيوت والسمنات
+    var art = document.getElementById("bannerArt");
+    var pick = cats.find(function(c){ return c.name.indexOf("زيوت") !== -1; }) || cats[0];
+    if (pick) { art.setAttribute("data-pid", pick.imageId); loadImg(art); }
+
+    // عروض التوفير: منتجات عليها عرض حقيقي في المتجر
+    var offers = Object.keys(all).filter(function(k){ return all[k].oldPrice > 0; }).slice(0, 6);
+    renderList(document.getElementById("offersPreview"), offers);
+  }
+
+  /* ===== صفحة القسم ===== */
+  function openCat(name){
+    curCat = name; curBrand = "all"; curQuery = "";
+    var inp = document.getElementById("searchCat"); if (inp) inp.value = "";
+    document.getElementById("catTitle").textContent = name;
+    renderBrandStrip();
+    renderCatProducts();
+    go("cat");
+  }
+  function catItems(){
+    var c = cats.find(function(x){ return x.name === curCat; });
+    return c ? c.items.slice() : [];
+  }
+  function brandCounts(ids){
+    var m = {};
+    ids.forEach(function(id){ var b = brandOf(all[id].name); m[b] = (m[b]||0)+1; });
+    return Object.keys(m).map(function(b){ return {b:b, n:m[b]}; }).sort(function(a,b){ return b.n - a.n; }).slice(0, 8);
+  }
+  function renderBrandStrip(){
+    var ids = catItems();
+    var list = brandCounts(ids);
+    var hasOffers = ids.some(function(id){ return all[id].oldPrice > 0; });
+    var html = '<button type="button" class="brand-chip' + (curBrand === "all" ? " on" : "") + '" data-brand="all">الكل</button>';
+    if (hasOffers) html += '<button type="button" class="brand-chip offers' + (curBrand === "offers" ? " on" : "") + '" data-brand="offers">عروض</button>';
+    html += list.map(function(x){
+      return '<button type="button" class="brand-chip' + (curBrand === x.b ? " on" : "") + '" data-brand="' + x.b + '">' + x.b + '</button>';
+    }).join("");
+    var strip = document.getElementById("brandStrip");
+    strip.innerHTML = html;
+    strip.querySelectorAll("[data-brand]").forEach(function(b){
+      b.addEventListener("click", function(){ curBrand = b.getAttribute("data-brand"); renderBrandStrip(); renderCatProducts(); });
+    });
+  }
+  function renderCatProducts(){
+    var ids = catItems();
+    if (curBrand === "offers") ids = ids.filter(function(id){ return all[id].oldPrice > 0; });
+    else if (curBrand !== "all") ids = ids.filter(function(id){ return brandOf(all[id].name) === curBrand; });
+    if (curQuery) {
+      var q = curQuery.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+      ids = ids.filter(function(id){
+        var n = all[id].name.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+        return n.indexOf(q) !== -1;
       });
+    }
+    renderList(document.getElementById("prodList"), ids);
+  }
+
+  /* ===== العروض / المفضلة ===== */
+  function renderOffers(){
+    var ids = Object.keys(all).filter(function(k){ return all[k].oldPrice > 0; });
+    renderList(document.getElementById("offersList"), ids);
+  }
+  function renderFavs(){
+    var ids = Object.keys(favs).filter(function(k){ return all[k]; });
+    renderList(document.getElementById("favsList"), ids);
+  }
+  function toggleFav(id){
+    if (favs[id]) delete favs[id]; else favs[id] = 1;
+    try { localStorage.setItem("nabil_ws_favs", JSON.stringify(favs)); } catch(e){}
+    if (curCat) renderCatProducts();
+    renderOffers();
+    if (!document.getElementById("view-favs").classList.contains("hidden")) renderFavs();
+  }
+
+  /* ===== السلة ===== */
+  function addToCart(id){
+    var u = unitInfo(all[id] && all[id].name);
+    cart[id] = (cart[id] || 0) + u.carton;
+    paintBadge();
+  }
+  function paintBadge(){
+    var n = Object.keys(cart).reduce(function(s,k){ return s + cart[k]; }, 0);
+    var b = document.getElementById("cartBadge");
+    b.textContent = n;
+    b.style.display = n > 0 ? "flex" : "none";
+  }
+  function renderCart(){
+    var body = document.getElementById("cartBody");
+    var ids = Object.keys(cart);
+    if (!ids.length) { body.innerHTML = '<div class="empty">السلة فاضية — ضيف منتجات بالزرار +.</div>'; return; }
+    var total = 0;
+    body.innerHTML = ids.map(function(id){
+      var p = all[id]; if (!p) return "";
+      var line = ws(p.price) * cart[id];
+      total += line;
+      return '<div class="cart-line"><span>' + p.name + ' × ' + cart[id] + '</span><b>' + money(line) + ' ج</b></div>';
+    }).join("")
+      + '<div class="cart-total"><span>الإجمالي</span><span>' + money(total) + ' ج</span></div>'
+      + '<div class="demo-note">دي نسخة تجريبية — مفيش طلب بيتبعت. الكميات هنا بالكرتونة.</div>';
+  }
+  document.getElementById("cartFab").addEventListener("click", function(){
+    renderCart();
+    document.getElementById("cartSheet").classList.add("open");
+  });
+  document.getElementById("cartClose").addEventListener("click", function(){
+    document.getElementById("cartSheet").classList.remove("open");
+  });
+
+  /* ===== التنقل ===== */
+  function go(view){
+    ["home","cat","offers","favs","more"].forEach(function(v){
+      var el = document.getElementById("view-" + v);
+      if (el) el.classList.toggle("hidden", v !== view);
     });
-  }
-
-  function loadImages() {
-    document.querySelectorAll(".item").forEach(function (row) {
-      var img = row.querySelector(".thumb img");
-      if (img) return;
-      var pid = row.getAttribute("data-pid");
-      var th = row.querySelector(".thumb");
-      fetch(DB + "/product_images/" + encodeURIComponent(pid) + ".json", { cache: "force-cache" })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (typeof d === "string" && d.indexOf("data:image/") === 0) {
-            th.innerHTML = '<img src="' + d + '" alt="" />';
-          } else { th.innerHTML = '<span>بدون صورة</span>'; }
-        })
-        .catch(function () { th.innerHTML = '<span>بدون صورة</span>'; });
+    document.querySelectorAll(".tab").forEach(function(t){
+      var v = t.getAttribute("data-go");
+      t.classList.toggle("on", v === view || (view === "cat" && v === "cats"));
     });
+    window.scrollTo(0, 0);
+    if (view === "offers") renderOffers();
+    if (view === "favs") renderFavs();
   }
+  document.querySelectorAll("[data-go]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var v = b.getAttribute("data-go");
+      if (v === "cats") { go("home"); document.getElementById("catGrid").scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+      go(v);
+    });
+  });
+  document.getElementById("catBack").addEventListener("click", function(){ go("home"); });
+  document.getElementById("bannerBtn").addEventListener("click", function(){
+    var first = cats[0];
+    if (first) openCat(first.name);
+  });
+  document.getElementById("searchHome").addEventListener("input", function(e){
+    var q = String(e.target.value||"").trim();
+    if (!q) { renderHome(); return; }
+    var norm = function(s){ return String(s).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي"); };
+    var ids = Object.keys(all).filter(function(k){ return norm(all[k].name).indexOf(norm(q)) !== -1; }).slice(0, 30);
+    document.getElementById("catGrid").innerHTML = "";
+    var box = document.getElementById("offersPreview");
+    box.innerHTML = ids.length ? "" : '<div class="empty">مفيش منتج بالاسم ده.</div>';
+    if (ids.length) renderList(box, ids);
+  });
+  document.getElementById("searchCat").addEventListener("input", function(e){
+    curQuery = String(e.target.value||"").trim();
+    renderCatProducts();
+  });
 
-  function demoToast() {
-    var t = document.getElementById("toast");
-    t.classList.add("on");
-    clearTimeout(demoToast._t);
-    demoToast._t = setTimeout(function () { t.classList.remove("on"); }, 2200);
-  }
-
+  /* ===== تشغيل ===== */
   fetch(DB + "/products.json")
-    .then(function (r) { return r.json(); })
-    .then(function (all) {
-      DEMO.forEach(function (d) {
-        var p = all && all[d.id];
-        if (p && p.name && p.price) products[d.id] = { id: d.id, name: p.name, price: Number(p.price) };
-      });
-      render();
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      window.__raw = data || {};
+      try { favs = JSON.parse(localStorage.getItem("nabil_ws_favs") || "{}") || {}; } catch(e){ favs = {}; }
+      build();
+      renderHome();
+      paintBadge();
     })
-    .catch(function () { render(); });
+    .catch(function(){
+      document.getElementById("catGrid").innerHTML = '<div class="empty" style="grid-column:1/-1">تعذر تحميل المنتجات. افتح الصفحة تاني.</div>';
+    });
 </script>
 </body>
 </html>
