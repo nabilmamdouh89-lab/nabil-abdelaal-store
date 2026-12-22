@@ -1034,11 +1034,15 @@ function productMatchesQuery(p, q) {
   return q.split(" ").every(t => hay.includes(t));
 }
 function famRank(name) {
+  // نوع المنتج = أول كلمة نوع بتظهر في الاسم (مش أول كلمة في القايمة)، عشان "سمنة بطعم القشطة" تتحسب سمنة
   const n = normAr(name);
+  let best = 999, bestPos = Infinity;
   for (let i = 0; i < FAMILY_KEYWORDS.length; i++) {
-    if (n.indexOf(FAMILY_KEYWORDS[i]) !== -1) return i;
+    const p = n.indexOf(FAMILY_KEYWORDS[i]);
+    if (p === -1) continue;
+    if (p < bestPos || (p === bestPos && i < best)) { bestPos = p; best = i; }
   }
-  return 999;
+  return best;
 }
 
 let state = {
