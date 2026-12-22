@@ -712,9 +712,10 @@
   .confirm-sum b { color:var(--navy); }
   .ord-deliv { margin-top:6px; font-weight:800; color:var(--navy); font-size:12.5px; }
   /* ===== الأكثر مبيعًا ===== */
-  #bestSellersSection { border: 1.5px solid rgba(212,167,58,.55); background: linear-gradient(180deg,#fffdf6 0%,#ffffff 60%); }
+  #bestSellersSection { border: 1.5px solid rgba(245,158,11,.65); background: linear-gradient(180deg,#fff8ec 0%,#ffffff 65%); box-shadow: 0 8px 22px rgba(245,158,11,.10); }
   .bs-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
-  .bs-title { font-size:17px; font-weight:900; color:var(--navy); margin:0; }
+  .bs-title { font-size:17px; font-weight:900; margin:0; background:linear-gradient(135deg,#f59e0b,#d97706); -webkit-background-clip:text; background-clip:text; color:#b45309; -webkit-text-fill-color:transparent; }
+  @supports not ((-webkit-background-clip:text) or (background-clip:text)) { .bs-title { -webkit-text-fill-color:currentColor; color:#b45309; } }
   .bs-sub { font-size:11.5px; font-weight:700; color:var(--muted); }
   .bs-row { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; }
   .bs-card { flex:0 0 132px; width:132px; scroll-snap-align:start; background:#fff; border:1px solid rgba(11,36,71,.14); border-radius:14px; padding:8px; position:relative; display:flex; flex-direction:column; gap:4px; }
@@ -724,7 +725,12 @@
   .bs-name { font-size:12px; font-weight:800; color:var(--navy); line-height:1.35; min-height:32px; }
   .bs-price { font-size:13px; font-weight:900; color:var(--navy); }
   .bs-price s { color:var(--muted); font-weight:700; font-size:11px; }
-  .bs-add { border:0; border-radius:10px; background:linear-gradient(135deg,var(--navy),var(--royal)); color:#fff; font:inherit; font-weight:900; font-size:12.5px; padding:7px 6px; cursor:pointer; }
+  .bs-add { position:relative; overflow:hidden; border:0; border-radius:10px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; font:inherit; font-weight:900; font-size:12.5px; padding:7px 6px; cursor:pointer; box-shadow:0 4px 12px rgba(217,119,6,.28); animation:bsPulse 3.2s ease-in-out infinite; }
+  .bs-add::after { content:""; position:absolute; top:0; bottom:0; width:38%; left:-45%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform:skewX(-18deg); animation:bsShine 4.6s ease-in-out infinite; }
+  .bs-add:active { transform:translateY(1px); }
+  @keyframes bsShine { 0%,72% { left:-45%; } 92%,100% { left:120%; } }
+  @keyframes bsPulse { 0%,100% { box-shadow:0 4px 12px rgba(217,119,6,.24); } 50% { box-shadow:0 6px 18px rgba(217,119,6,.42); } }
+  @media (prefers-reduced-motion: reduce) { .bs-add, .bs-add::after { animation:none; } }
   .bs-sold { font-size:10.5px; font-weight:800; color:#8a5a06; }
 
   /* ===== كوبون الخصم في السلة ===== */
