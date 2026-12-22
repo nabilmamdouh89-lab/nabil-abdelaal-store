@@ -619,6 +619,66 @@
   .kg-row .qty-box { width: 100%; }
   .kg-side { align-items: stretch; gap: 2px; }
   .kg-line { font-size: 9px; white-space: normal; text-align: center; }
+  /* ===== شيت تفاصيل المنتج (bottom sheet) ===== */
+  .sheet-detail { padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
+  .ps-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px;
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 60%, var(--royal) 100%); color: #fff;
+    border-bottom: 2px solid var(--accent-bright);
+  }
+  .ps-head h3 { margin: 0; font-size: 15px; font-weight: 900; color: #fff; }
+  .ps-close {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(251, 191, 36, 0.65);
+    background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 16px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto;
+  }
+  .ps-close:hover { background: rgba(255, 255, 255, 0.24); }
+  .ps-body { padding: 12px 14px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .ps-img {
+    position: relative; width: 100%; max-width: 250px; margin: 0 auto; aspect-ratio: 1 / 1;
+    border-radius: 14px; overflow: hidden; background: linear-gradient(145deg, #dbe7f3, #f4f9fe);
+    display: flex; align-items: center; justify-content: center; font-size: 34px; color: var(--muted);
+  }
+  .ps-img img { width: 100%; height: 100%; object-fit: cover; }
+  .ps-img .unavail-ribbon { top: 10px; right: 10px; }
+  .ps-ribbon {
+    position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+    color: #06152b; font-size: 12px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35);
+  }
+  .ps-name { margin: 12px 0 7px; font-size: 18px; font-weight: 900; color: var(--navy); line-height: 1.45; }
+  .ps-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ps-chip { font-size: 11.5px; font-weight: 800; border-radius: 6px; padding: 3px 8px; background: var(--gold-soft); color: var(--navy); border: 1px solid #fde68a; }
+  .ps-chip.on { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .ps-chip.off { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .ps-price { display: flex; align-items: baseline; gap: 9px; margin: 11px 0 2px; }
+  .ps-now { font-size: 24px; font-weight: 900; color: var(--navy); }
+  .ps-old { font-size: 14px; color: var(--muted); }
+  .ps-desc {
+    margin-top: 11px; font-size: 13.5px; line-height: 1.8; color: var(--text); background: #fff;
+    border: 1px solid var(--border); border-right: 3px solid var(--accent-bright); border-radius: 10px; padding: 9px 12px;
+  }
+  .ps-sec-title { margin: 15px 0 7px; font-size: 13px; font-weight: 900; color: var(--navy); }
+  .ps-weights { display: grid; gap: 7px; }
+  .ps-w {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    padding: 10px 12px; border-radius: 11px; border: 1.5px solid var(--border); background: #fff;
+    color: var(--text); font-weight: 800; font-size: 13.5px; cursor: pointer; text-align: right;
+  }
+  .ps-w.sel { border-color: var(--accent-bright); background: #fffbeb; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18); }
+  .ps-w-price { color: var(--muted); font-size: 13px; font-weight: 800; }
+  .ps-w-av { color: #991b1b; font-size: 11px; font-weight: 800; }
+  .ps-buy { display: flex; align-items: stretch; gap: 9px; margin-top: 15px; }
+  .ps-qty { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
+  .ps-qty button { width: 38px; height: 42px; border: none; background: #eef4fc; color: var(--navy); font-size: 19px; font-weight: 900; cursor: pointer; }
+  .ps-qty span { min-width: 38px; text-align: center; font-weight: 900; font-size: 15px; }
+  .ps-add {
+    flex: 1; min-height: 44px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #06152b;
+    font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 5px 14px rgba(217, 119, 6, 0.28);
+  }
+  .ps-add[disabled] { background: #e5e7eb; color: #9ca3af; box-shadow: none; cursor: not-allowed; }
+  .ps-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: center; min-height: 1em; }
 </style>
 </head>
 <body>
@@ -771,6 +831,11 @@
   <span id="cartBarTotal" class="cart-total-label">0 جنيه</span>
 </button>
 
+
+<!-- شيت تفاصيل المنتج: بيفتح بالضغط على صورة المنتج أو اسمه -->
+<div id="productSheetModal" class="modal-backdrop">
+  <div class="modal-sheet sheet-detail" id="productSheet"></div>
+</div>
 
 <!-- نافذة تفاصيل عرض الباكدج -->
 <div id="bundleModal" class="modal-backdrop">
@@ -1721,8 +1786,8 @@ function renderProducts() {
       return heading + `
       <article class="p-card ${isAvail ? "" : "unavailable-card"}">
         <div>
-          <div class="p-img">${imgHtmlFor(p)}${ribbonHtml}</div>
-          <div class="p-name">${escapeHtml(p.name)}</div>
+          <div class="p-img" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${imgHtmlFor(p)}${ribbonHtml}</div>
+          <div class="p-name" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${escapeHtml(p.name)}</div>
           <div class="p-cat">${escapeHtml(p.category)}</div>
           ${p.description ? `<div class="p-desc">${escapeHtml(p.description)}</div>` : ""}
           <div class="p-price">${p.offerPrice ? `<span class="p-offer-now">${p.price} جنيه</span><s class="p-offer-old">${p.basePrice} جنيه</s>` : `${p.price} جنيه`}</div>
@@ -1756,8 +1821,8 @@ function renderProducts() {
     return heading + `
       <article class="p-card">
         <div>
-          <div class="p-img">${imgHtmlFor(base)}</div>
-          <div class="p-name">${escapeHtml(name)}</div>
+          <div class="p-img" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${imgHtmlFor(base)}</div>
+          <div class="p-name" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${escapeHtml(name)}</div>
           <div class="p-cat">${escapeHtml(base.category)}</div>
           ${base.description ? `<div class="p-desc">${escapeHtml(base.description)}</div>` : ""}
           ${priceLine ? `<div class="p-price">${priceLine}</div>` : ""}
@@ -1782,6 +1847,11 @@ function renderProducts() {
       const action = btn.getAttribute("data-action");
       changeQty(id, action === "inc" ? 1 : -1);
     });
+  });
+  // الضغط على صورة المنتج أو اسمه بيفتح شيت التفاصيل
+  grid.querySelectorAll("[data-open]").forEach(el => {
+    el.addEventListener("click", () => openProductSheet(el.getAttribute("data-open")));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProductSheet(el.getAttribute("data-open")); } });
   });
 }
 
@@ -1970,6 +2040,159 @@ function openModal(id) {
 function closeModal(id) {
   document.getElementById(id).classList.remove("open");
 }
+
+// ===== شيت تفاصيل المنتج: بيفتح بالضغط على صورة المنتج أو اسمه =====
+// ملاحظة: الصورة هنا هي نفس صورة الكارت (من الكاش)، مفيش أي تحميل صور زيادة.
+const sheetState = { unit: null, selId: null, qty: 1 };
+
+function sheetUnitFor(id) {
+  const prod = state.products.find(p => p.id === id);
+  if (!prod) return null;
+  if (!isKgVariant(prod)) return { base: prod, variants: [] };
+  const gid = kgGroupId(prod);
+  const variants = state.products
+    .filter(p => isKgVariant(p) && kgGroupId(p) === gid && p.hidden !== true && Number(p.price) > 0)
+    .sort((a, b) => Number(a.kgWeight) - Number(b.kgWeight));
+  const base = variants.find(v => String(v.id) === gid) || variants[0] || prod;
+  return { base, variants };
+}
+
+function sheetDescFor(unit) {
+  const list = [unit.base].concat(unit.variants || []);
+  for (let i = 0; i < list.length; i++) {
+    const d = String((list[i] && list[i].description) || "").trim();
+    if (d) return d;
+  }
+  return "";
+}
+
+function openProductSheet(id) {
+  const unit = sheetUnitFor(id);
+  if (!unit) return;
+  const opts = unit.variants.length ? unit.variants : [unit.base];
+  const pick = opts.find(v => v.available !== false) || opts[0];
+  sheetState.unit = unit;
+  sheetState.selId = String(pick.id);
+  sheetState.qty = 1;
+  renderProductSheet();
+  openModal("productSheetModal");
+}
+
+function renderProductSheet() {
+  const unit = sheetState.unit;
+  const box = document.getElementById("productSheet");
+  if (!unit || !box) return;
+  const isKg = unit.variants.length > 0;
+  const opts = isKg ? unit.variants : [unit.base];
+  const sel = opts.find(v => String(v.id) === sheetState.selId) || opts[0];
+  const base = unit.base;
+  const title = isKg ? (base.kgName || base.name) : base.name;
+  const desc = sheetDescFor(unit);
+  const avail = sel.available !== false;
+  const offerPrice = Number(sel.offerPrice || 0);
+  const oldPrice = Number(sel.basePrice || sel.price);
+  const nowPrice = Number(sel.price);
+  const imgPid = String(base.imgFrom || base.id);
+  const src = imgSrcFor(base);
+  const imgHtml = src
+    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)}" />`
+    : (base.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(imgPid)}" data-v="${escapeHtml(base.imgv)}" alt="${escapeHtml(title)}" />` : PLACEHOLDER_SVG);
+  const maxCap = Math.min(50, Number(sel.maxPerCustomer || 50) || 50);
+  const qty = Math.min(maxCap, Math.max(1, Number(sheetState.qty) || 1));
+  const weightRows = isKg ? `
+      <div class="ps-sec-title">الوزن</div>
+      <div class="ps-weights">
+        ${opts.map(v => {
+          const av = v.available !== false;
+          return `<button type="button" class="ps-w ${String(v.id) === String(sel.id) ? "sel" : ""}" data-w="${escapeHtml(v.id)}">
+            <span>${escapeHtml(kgWeightShort(v.kgWeight))}${av ? "" : ` <span class="ps-w-av">غير متاح</span>`}</span>
+            <span class="ps-w-price">${escapeHtml(String(v.price))} جنيه</span>
+          </button>`;
+        }).join("")}
+      </div>` : "";
+  box.innerHTML = `
+    <div class="ps-head">
+      <h3>تفاصيل المنتج</h3>
+      <button type="button" class="ps-close" id="psClose" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="ps-body">
+      <div class="ps-img">${imgHtml}${!avail ? `<span class="unavail-ribbon">غير متاح</span>` : (offerPrice ? `<span class="ps-ribbon">عرض خاص</span>` : "")}</div>
+      <h2 class="ps-name">${escapeHtml(title)}</h2>
+      <div class="ps-chips">
+        <span class="ps-chip">${escapeHtml(base.category || "")}</span>
+        <span class="ps-chip ${avail ? "on" : "off"}">${avail ? "متاح" : "غير متاح"}</span>
+      </div>
+      <div class="ps-price">
+        <span class="ps-now">${escapeHtml(String(nowPrice))} جنيه</span>
+        ${offerPrice && oldPrice > nowPrice ? `<s class="ps-old">${escapeHtml(String(oldPrice))} جنيه</s>` : ""}
+      </div>
+      ${desc ? `<div class="ps-desc">${escapeHtml(desc)}</div>` : ""}
+      ${weightRows}
+      <div class="ps-buy">
+        <div class="ps-qty">
+          <button type="button" id="psMinus" aria-label="تقليل">-</button>
+          <span id="psQty">${qty}</span>
+          <button type="button" id="psPlus" aria-label="زيادة">+</button>
+        </div>
+        <button type="button" class="ps-add" id="psAdd" ${avail ? "" : "disabled"}>${avail ? "أضف للسلة" : "غير متاح حالياً"}</button>
+      </div>
+      <div class="ps-note">${Number(sel.maxPerCustomer) ? `الحد الأقصى ${escapeHtml(String(sel.maxPerCustomer))} في الطلب الواحد` : ""}</div>
+    </div>`;
+  if (!src && base.imgv) requestProductImage(imgPid, base.imgv);
+  const closeBtn = box.querySelector("#psClose");
+  if (closeBtn) closeBtn.addEventListener("click", () => closeModal("productSheetModal"));
+  box.querySelectorAll("[data-w]").forEach(btn => btn.addEventListener("click", () => {
+    sheetState.selId = btn.getAttribute("data-w");
+    sheetState.qty = 1;
+    renderProductSheet();
+  }));
+  const minus = box.querySelector("#psMinus");
+  const plus = box.querySelector("#psPlus");
+  const add = box.querySelector("#psAdd");
+  if (minus) minus.addEventListener("click", () => { sheetState.qty = Math.max(1, qty - 1); renderProductSheet(); });
+  if (plus) plus.addEventListener("click", () => {
+    if (qty >= maxCap) { showLimitToast(`الحد الأقصى ${maxCap} في الطلب الواحد.`); return; }
+    sheetState.qty = qty + 1;
+    renderProductSheet();
+  });
+  if (add) add.addEventListener("click", addFromSheet);
+}
+
+function addFromSheet() {
+  const unit = sheetState.unit;
+  if (!unit) return;
+  const id = String(sheetState.selId);
+  const target = state.products.find(p => p.id === id);
+  if (!target || target.available === false) return;
+  const before = Number(state.cart[id]?.qty || 0);
+  const want = Math.max(1, Number(sheetState.qty) || 1);
+  for (let i = 0; i < want; i++) changeQty(id, 1);
+  const after = Number(state.cart[id]?.qty || 0);
+  if (after > before) {
+    const label = unit.variants.length ? `${unit.base.kgName || unit.base.name} - ${kgWeightShort(target.kgWeight)}` : target.name;
+    showSheetToast(`تمت إضافة «${label}» للسلة (${after - before})`);
+    closeModal("productSheetModal");
+  }
+}
+
+function showSheetToast(msg) {
+  let t = document.getElementById("sheetToast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "sheetToast";
+    t.setAttribute("role", "status");
+    t.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#15803d;color:#fff;padding:11px 16px;border-radius:12px;font-weight:800;font-size:13.5px;z-index:99999;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(6,21,43,.28);";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(showSheetToast._t);
+  showSheetToast._t = setTimeout(() => { t.style.display = "none"; }, 2600);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal("productSheetModal");
+});
 
 document.getElementById("cartFab").addEventListener("click", () => {
   renderCartModal();
