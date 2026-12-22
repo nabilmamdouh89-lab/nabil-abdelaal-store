@@ -738,10 +738,17 @@
   .coupon-open:active { transform:translateY(1px); }
   .coupon-box { border:1.5px dashed rgba(25,55,109,.35); border-radius:14px; padding:10px 12px; margin:10px 0; background:#f7faff; }
   .coupon-title { font-size:13px; font-weight:900; color:var(--navy); margin-bottom:7px; }
-  .coupon-row { display:flex; gap:8px; }
-  .coupon-row input { flex:1; min-width:0; height:42px; border-radius:11px; border:1.5px solid var(--border); padding:0 12px; font:inherit; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
-  .coupon-row button { border:0; border-radius:11px; padding:0 16px; background:linear-gradient(135deg,var(--navy),var(--royal)); color:#fff; font:inherit; font-weight:900; cursor:pointer; }
-  .coupon-msg { font-size:12px; font-weight:800; margin-top:6px; min-height:16px; color:var(--muted); }
+  .coupon-field { position:relative; }
+  .coupon-field input { width:100%; height:50px; border-radius:12px; border:2px solid var(--border); padding:0 40px 0 14px; font:inherit; font-size:16px; font-weight:900; letter-spacing:1px; text-transform:uppercase; background:#fff; color:var(--navy); }
+  .coupon-field input::placeholder { font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:#94a3b8; }
+  .coupon-field input:focus { outline:none; border-color:var(--accent-bright); box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+  .coupon-field input.ok { border-color:var(--ok); background:#f2fdf6; }
+  .coupon-field input.err { border-color:var(--danger); background:#fff7f7; }
+  .coupon-check { position:absolute; inset-inline-start:10px; top:50%; transform:translateY(-50%) scale(.6); opacity:0; transition:opacity .15s ease, transform .15s ease; width:26px; height:26px; border-radius:50%; background:var(--ok); color:#fff; font-size:15px; font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .coupon-check.show { opacity:1; transform:translateY(-50%) scale(1); }
+  .coupon-box button#couponApplyBtn { width:100%; margin-top:8px; border:0; border-radius:12px; height:46px; background:linear-gradient(135deg,var(--navy),var(--royal)); color:#fff; font:inherit; font-weight:900; font-size:15px; cursor:pointer; }
+  .coupon-box button#couponApplyBtn:disabled { opacity:.65; }
+  .coupon-msg { font-size:14px; font-weight:900; margin-top:8px; min-height:18px; color:var(--muted); line-height:1.6; }
   .coupon-msg.err { color:var(--danger); }
   .coupon-msg.ok { color:var(--ok); }
   .coupon-applied { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; background:#eefbf3; border:1px solid #b7e3c6; border-radius:11px; padding:7px 10px; font-size:12.5px; font-weight:900; color:var(--ok); }
@@ -952,10 +959,11 @@
         <button type="button" id="couponOpenBtn" class="coupon-open">🏷️ إضافة كود خصم</button>
         <div id="couponForm" style="display:none;">
           <div class="coupon-title">اكتب كود الخصم وطبّقه قبل تأكيد الطلب</div>
-          <div class="coupon-row">
+          <div class="coupon-field">
             <input id="couponInput" type="text" placeholder="اكتب الكود هنا" maxlength="24" autocomplete="off" />
-            <button type="button" id="couponApplyBtn">تطبيق</button>
+            <span id="couponCheck" class="coupon-check" aria-hidden="true">✓</span>
           </div>
+          <button type="button" id="couponApplyBtn">تطبيق الكود</button>
           <div id="couponMsg" class="coupon-msg"></div>
         </div>
         <div id="couponApplied" class="coupon-applied" style="display:none;"></div>
@@ -1628,17 +1636,25 @@ async function applyCouponFromInput() {
   if (!code) { msg.className = "coupon-msg err"; msg.textContent = "اكتب كود الخصم الأول."; return; }
   msg.className = "coupon-msg";
   msg.textContent = "بنتأكد من الكود...";
+  const inpEl = document.getElementById("couponInput");
+  const checkEl = document.getElementById("couponCheck");
+  if (inpEl) inpEl.classList.remove("ok", "err");
+  if (checkEl) checkEl.classList.remove("show");
   const v = await validateCoupon(code, cartTotalValue(), "");
   if (!v.ok) {
     state.coupon = null;
     msg.className = "coupon-msg err";
     msg.textContent = v.msg;
+    if (inpEl) { inpEl.classList.remove("ok"); inpEl.classList.add("err"); }
+    if (checkEl) checkEl.classList.remove("show");
     renderCartModal();
     return;
   }
   state.coupon = { code: v.code, discount: v.discount };
   msg.className = "coupon-msg ok";
-  msg.textContent = "تم تطبيق الكوبون ✓";
+  msg.textContent = `تم تطبيق الكوبون ✓ — الخصم ${v.discount} جنيه`;
+  if (inpEl) { inpEl.classList.remove("err"); inpEl.classList.add("ok"); }
+  if (checkEl) checkEl.classList.add("show");
   updateCartBadge();
   renderCartModal();
 }
@@ -1651,6 +1667,10 @@ function clearCoupon() {
   const openBtn = document.getElementById("couponOpenBtn");
   const form = document.getElementById("couponForm");
   if (openBtn && form) { form.style.display = "none"; openBtn.style.display = ""; }
+  const inpC = document.getElementById("couponInput");
+  const chkC = document.getElementById("couponCheck");
+  if (inpC) inpC.classList.remove("ok", "err");
+  if (chkC) chkC.classList.remove("show");
   updateCartBadge();
   renderCartModal();
 }
