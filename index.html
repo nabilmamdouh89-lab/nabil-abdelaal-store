@@ -682,10 +682,21 @@
   .deliv-box { border:1px solid rgba(11,36,71,.16); background:#f6f8fd; border-radius:14px; padding:10px 12px; }
   .deliv-title { font-weight:800; color:var(--navy); font-size:13.5px; margin-bottom:8px; }
   .deliv-title span { font-weight:700; color:var(--muted); font-size:12px; }
-  .deliv-days { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .deliv-day { border:1.5px solid rgba(11,36,71,.22); background:#fff; color:var(--navy); border-radius:12px; padding:8px 4px; font:inherit; font-weight:800; font-size:13px; line-height:1.3; cursor:pointer; text-align:center; }
-  .deliv-day small { display:block; font-weight:700; font-size:11.5px; color:var(--muted); margin-top:2px; }
-  .deliv-day.on { background:var(--navy); border-color:var(--navy); color:#fff; box-shadow:0 3px 10px rgba(11,36,71,.22); }
+  /* شريط أيام التوصيل: أزرار ملوّنة بتتسحب أفقي بسلاسة زي شريط الأقسام */
+  .deliv-days {
+    display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; overflow-y:hidden;
+    padding:2px 2px 8px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain; touch-action:pan-x; scrollbar-width:none; -ms-overflow-style:none;
+  }
+  .deliv-days::-webkit-scrollbar { display:none; height:0; }
+  .deliv-day {
+    flex:0 0 auto; min-width:116px; scroll-snap-align:center; -webkit-tap-highlight-color:transparent;
+    border:1.5px solid rgba(11,36,71,.22); background:#fff; color:var(--navy); border-radius:12px;
+    padding:9px 12px; font:inherit; font-weight:800; font-size:13.5px; line-height:1.25; cursor:pointer; text-align:center;
+    transition:background-color .15s ease, color .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .deliv-day small { display:block; font-weight:700; font-size:11.5px; color:var(--muted); margin-top:2px; transition:color .15s ease; }
+  .deliv-day.on { background:var(--navy); border-color:var(--navy); color:#fff; box-shadow:0 4px 12px rgba(11,36,71,.28); }
   .deliv-day.on small { color:#ffd98a; }
   .confirm-head { background:#f6f8fd; border:1px solid rgba(11,36,71,.14); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
   .confirm-title { font-weight:900; color:var(--navy); font-size:14px; }
@@ -1212,19 +1223,33 @@ function buildDeliveryDays() {
   const days = [];
   for (let i = 1; i <= 3; i++) days.push(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
   const options = days.map(d => deliveryIsoFor(d));
-  // لو الاختيار القديم بقى بره الـ٣ أيام (عدّى يوم)، بنلغيه عشان ما نبعتش يوم غلط
-  if (deliveryChoice && options.indexOf(deliveryChoice) === -1) deliveryChoice = "";
+  // لو الاختيار القديم بقى بره الـ٣ أيام (عدّى يوم) بنرجعه لأقرب يوم
+  if (options.indexOf(deliveryChoice) === -1) deliveryChoice = options[0];
+  // نفس الاختيار الحالي؟ الشريط متبني زي ما هو — مش بنعيد بناءه عشان السحب ما يتلخبطش
+  if (box.getAttribute("data-built") === options.join("|")) { paintDeliveryDays(); return; }
   box.innerHTML = days.map(d => {
     const iso = deliveryIsoFor(d);
-    const on = deliveryChoice === iso;
-    return `<button type="button" class="deliv-day${on ? " on" : ""}" data-deliv="${iso}" role="radio" aria-checked="${on ? "true" : "false"}"><span>${DELIVERY_DAY_NAMES[d.getDay()]}</span><small>${deliveryShortDate(d)}</small></button>`;
+    return `<button type="button" class="deliv-day" data-deliv="${iso}" role="radio" aria-checked="false"><span>${DELIVERY_DAY_NAMES[d.getDay()]}</span><small>${deliveryShortDate(d)}</small></button>`;
   }).join("");
+  box.setAttribute("data-built", options.join("|"));
+  paintDeliveryDays();
+}
+// بنغيّر اللون بس (من غير إعادة بناء) عشان الضغط يبقى فوري والسحب سلس
+function paintDeliveryDays() {
+  const box = document.getElementById("delivDays");
+  if (!box) return;
+  box.querySelectorAll("[data-deliv]").forEach(b => {
+    const on = b.getAttribute("data-deliv") === deliveryChoice;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
 }
 document.getElementById("delivDays").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-deliv]");
   if (!btn) return;
   deliveryChoice = btn.getAttribute("data-deliv");
-  buildDeliveryDays();
+  paintDeliveryDays();
+  try { btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch (err) {}
   // رسالة «اختار يوم التوصيل» بتتشال أول ما يختار
   const st = document.getElementById("orderStatus");
   if (st && String(st.textContent || "").indexOf("اختار يوم التوصيل") !== -1) { st.textContent = ""; st.style.color = ""; }
@@ -2055,7 +2080,6 @@ function updateCartBadge() {
 }
 
 function renderCartModal() {
-  buildDeliveryDays();
   const container = document.getElementById("cartItems");
   const totalEl = document.getElementById("cartTotal");
   const items = Object.values(state.cart);
