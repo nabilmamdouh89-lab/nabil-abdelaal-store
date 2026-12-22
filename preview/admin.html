@@ -1286,7 +1286,13 @@ function orderDeducted(o) {
   return orderItemsList(o).filter(i => lineIsUnavail(o, "i", i)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0)
     + orderBundlesList(o).filter(b => lineIsUnavail(o, "b", b)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
 }
-function orderTotal(o) { return orderGross(o) - orderDeducted(o); }
+function orderCouponDiscount(o) {
+  const c = o && o.coupon;
+  const d = Number(c && c.discount) || 0;
+  if (!(d > 0)) return 0;
+  return Math.min(d, orderGross(o));
+}
+function orderTotal(o) { return Math.max(0, Math.round((orderGross(o) - orderDeducted(o) - orderCouponDiscount(o)) * 100) / 100); }
 // المدفوع كاش: رقم محفوظ على الطلب نفسه، مش خصم — الإجمالي بيفضل زي ما هو والمتبقي هو الفرق
 function orderPaid(o) { const v = Number(o && o.paid); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
 function orderDue(o) { const p = orderPaid(o); return p > 0 ? Math.round((orderTotal(o) - p) * 100) / 100 : 0; }
@@ -1467,6 +1473,7 @@ function invoiceHtmlFor(o) {
       <tbody>${rowsI.concat(rowsB).join("")}</tbody>
     </table>
     ${ded > 0 ? `<div class="pr-disc">إجمالي الأصناف ${money(orderGross(o))} جنيه — خصم غير المتوفر ${money(ded)} جنيه</div>` : ""}
+    ${orderCouponDiscount(o) > 0 ? `<div class="pr-paid" style="color:#b45309;"><span>كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${money(orderCouponDiscount(o))} جنيه</span></div>` : ""}
     <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
     ${paidNow > 0 ? `<div class="pr-paid"><span>المدفوع كاش</span><span>${money(paidNow)} جنيه</span></div><div class="pr-due"><span>المتبقي</span><span class="val">${money(dueNow)} جنيه</span></div>` : `<div class="pr-pay">الدفع عند الاستلام</div>`}
     <div class="pr-notes">
@@ -2972,6 +2979,7 @@ function renderOrdersAdmin() {
           ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
+        ${orderCouponDiscount(o) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;color:#b45309;margin-top:2px;"><span>🏷️ كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${escapeHtml(orderCouponDiscount(o))} جنيه</span></div>` : ""}
         <div class="ao-pay">
           <label>المدفوع كاش</label>
           <input class="ao-in-paid" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(paidShown)}" placeholder="0" data-paidin="${escapeHtml(oid)}" />
