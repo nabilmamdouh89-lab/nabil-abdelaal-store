@@ -486,15 +486,13 @@
   .kg-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
   .kg-line { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; }
   .cat-heading { grid-column:1/-1; margin:8px 0 0; font-size:15px; font-weight:800; color:var(--navy); border-bottom:2px solid var(--gold-soft); padding-bottom:4px; }
+  /* زر السلة: دايرة عايمة لوحدها تحت شمال، مش شريط عريض */
   .cart-fab {
-    left:12px; right:12px; bottom:12px; width:auto; height:auto; border-radius:14px; padding:12px 16px;
-    justify-content:space-between; gap:10px; font-size:15px; font-weight:800;
+    left:14px; right:auto; bottom:16px; width:62px; height:62px; border-radius:50%;
+    padding:0; justify-content:center; gap:0; font-size:15px; font-weight:800;
   }
-  .cart-fab .cart-label { display:flex; align-items:center; gap:8px; }
-  .cart-fab .cart-total-label { color:#fcd34d; font-weight:900; }
-  .cart-badge { position:static; border:none; }
+  .cart-fab .cart-hide { display:none; }
   .support-fab { display:none; }
-  @media (min-width: 680px) { .cart-fab { left:50%; right:auto; transform:translateX(-50%); width:min(560px, calc(100% - 24px)); } }
 
   /* كارد تتبع الطلب الملوّن أعلى الصفحة */
   .track-panel {
@@ -689,6 +687,10 @@
   .deliv-day small { display:block; font-weight:700; font-size:11.5px; color:var(--muted); margin-top:2px; }
   .deliv-day.on { background:var(--navy); border-color:var(--navy); color:#fff; box-shadow:0 3px 10px rgba(11,36,71,.22); }
   .deliv-day.on small { color:#ffd98a; }
+  .confirm-head { background:#f6f8fd; border:1px solid rgba(11,36,71,.14); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+  .confirm-title { font-weight:900; color:var(--navy); font-size:14px; }
+  .confirm-sum { font-weight:700; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.7; }
+  .confirm-sum b { color:var(--navy); }
   .ord-deliv { margin-top:6px; font-weight:800; color:var(--navy); font-size:12.5px; }
 </style>
 </head>
@@ -838,8 +840,9 @@
 </footer>
 
 <button id="cartFab" type="button" class="cart-fab" aria-label="السلة">
-  <span class="cart-label"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg> <span>السلة</span> <span id="cartBadge" class="cart-badge">0</span> <span id="cartCountText">وحدة</span></span>
-  <span id="cartBarTotal" class="cart-total-label">0 جنيه</span>
+  <svg class="ico" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg>
+  <span id="cartBadge" class="cart-badge">0</span>
+  <span class="cart-hide"><span id="cartCountText">وحدة</span> <span id="cartBarTotal" class="cart-total-label">0 جنيه</span></span>
 </button>
 
 
@@ -860,21 +863,34 @@
       <h3>سلة المشتريات</h3>
       <button type="button" class="close-btn" data-close="cartModal">إغلاق</button>
     </div>
-    <div id="cartItems"></div>
-    <div id="cartTotal" style="font-weight:800;font-size:16px;color:var(--navy);margin:12px 0;">الإجمالي: 0 جنيه</div>
-    <div class="order-box" style="margin:0 0 10px;">التوصيل داخل الزقازيق والمناطق المجاورة فقط.</div>
-    <div class="order-box" style="margin:0 0 10px;">الدفع كاش عند الاستلام.</div>
-    <form id="orderForm" style="display:grid;gap:10px;">
-      <input id="custName" type="text" placeholder="الاسم بالكامل" required />
-      <input id="custPhone" type="tel" placeholder="رقم الموبايل" required />
-      <input id="custAddress" type="text" placeholder="العنوان بالتفصيل (داخل الزقازيق والمناطق المجاورة)" required />
-      <div class="deliv-box" id="delivBox">
-        <div class="deliv-title">يوم التوصيل <span>(اختار اليوم اللي يناسبك)</span></div>
-        <div class="deliv-days" id="delivDays" role="radiogroup" aria-label="يوم التوصيل"></div>
+    <!-- الخطوة ١: السلة -->
+    <div id="cartStep1">
+      <div id="cartItems"></div>
+      <div id="cartTotal" style="font-weight:800;font-size:16px;color:var(--navy);margin:12px 0;">الإجمالي: 0 جنيه</div>
+      <div class="order-box" style="margin:0 0 10px;">التوصيل داخل الزقازيق والمناطق المجاورة فقط.</div>
+      <div class="order-box" style="margin:0 0 10px;">الدفع كاش عند الاستلام.</div>
+      <button type="button" id="cartNextBtn" class="btn-accent" style="width:100%;">تأكيد</button>
+    </div>
+
+    <!-- الخطوة ٢: شاشة التأكيد — الاسم ويوم التوصيل والعنوان في مكان واحد -->
+    <div id="cartStep2" style="display:none;">
+      <div class="confirm-head">
+        <div class="confirm-title">راجع بياناتك قبل تأكيد الطلب</div>
+        <div class="confirm-sum" id="confirmSummary"></div>
       </div>
-      <textarea id="custNotes" rows="2" placeholder="ملاحظات إضافية (اختياري)"></textarea>
-      <button type="submit" class="btn-accent">تأكيد الطلب</button>
-    </form>
+      <form id="orderForm" style="display:grid;gap:10px;">
+        <input id="custName" type="text" placeholder="الاسم بالكامل" required />
+        <input id="custPhone" type="tel" placeholder="رقم الموبايل" required />
+        <input id="custAddress" type="text" placeholder="العنوان بالتفصيل (داخل الزقازيق والمناطق المجاورة)" required />
+        <div class="deliv-box" id="delivBox">
+          <div class="deliv-title">يوم التوصيل <span>(اختار اليوم اللي يناسبك)</span></div>
+          <div class="deliv-days" id="delivDays" role="radiogroup" aria-label="يوم التوصيل"></div>
+        </div>
+        <textarea id="custNotes" rows="2" placeholder="ملاحظات إضافية (اختياري)"></textarea>
+        <button type="submit" class="btn-accent">تأكيد طلبك</button>
+        <button type="button" id="cartBackBtn" class="btn-outline" style="width:100%;">رجوع للسلة</button>
+      </form>
+    </div>
     <div id="orderStatus" class="status-msg"></div>
   </div>
 </div>
@@ -2260,9 +2276,46 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeModal("productSheetModal");
 });
 
+// خطوتين بس: السلة، وبعدين شاشة تأكيد فيها الاسم ويوم التوصيل والعنوان
+function showCartStep(n) {
+  const s1 = document.getElementById("cartStep1");
+  const s2 = document.getElementById("cartStep2");
+  if (!s1 || !s2) return;
+  s1.style.display = n === 2 ? "none" : "";
+  s2.style.display = n === 2 ? "" : "none";
+  const sheet = document.querySelector("#cartModal .modal-sheet");
+  if (sheet && n === 2) { try { sheet.scrollTop = 0; } catch (e) {} }
+}
+function updateConfirmSummary() {
+  const box = document.getElementById("confirmSummary");
+  if (!box) return;
+  const items = Object.values(state.cart || {});
+  const qty = items.reduce((s, it) => s + Number(it.qty || 0), 0);
+  const total = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 0), 0);
+  box.innerHTML = `عدد الأصناف: <b>${qty.toLocaleString("ar-EG")}</b> · الإجمالي: <b>${total.toLocaleString("ar-EG")} جنيه</b>`;
+}
+document.getElementById("cartNextBtn").addEventListener("click", () => {
+  const statusEl = document.getElementById("orderStatus");
+  if (Object.keys(state.cart || {}).length === 0) {
+    showOrderStatus(statusEl, false, "أضف منتجاً واحداً على الأقل قبل تأكيد الطلب.");
+    return;
+  }
+  if (statusEl) statusEl.textContent = "";
+  updateConfirmSummary();
+  buildDeliveryDays();
+  prefillCustomerForm();
+  showCartStep(2);
+});
+document.getElementById("cartBackBtn").addEventListener("click", () => {
+  const statusEl = document.getElementById("orderStatus");
+  if (statusEl) statusEl.textContent = "";
+  showCartStep(1);
+});
+
 document.getElementById("cartFab").addEventListener("click", () => {
   renderCartModal();
   document.getElementById("orderStatus").textContent = ""; showEditBanner();
+  if (state.editingOrderId) { updateConfirmSummary(); showCartStep(2); } else { showCartStep(1); }
   openModal("cartModal");
 });
 
@@ -2470,6 +2523,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     document.getElementById("orderForm").reset();
     deliveryChoice = "";
     buildDeliveryDays();
+    showCartStep(1);
     saveCustomerForm(orderPayload.customerName, orderPayload.customerPhone, orderPayload.address);
     prefillCustomerForm();
     loadMyOrders();
@@ -2555,6 +2609,8 @@ function startEditOrder(target, oid) {
   if (delivBoxEdit) delivBoxEdit.style.display = "none";
   document.querySelector("#orderForm button[type=submit]").textContent = "حفظ تعديل الطلب";
   showEditBanner();
+  updateConfirmSummary();
+  showCartStep(2);
   openModal("cartModal");
 }
 
