@@ -133,6 +133,9 @@
   .review { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-top: 10px; font-size: 13px; font-weight: 800; line-height: 1.9; }
   .review .plus { color: var(--ok); }
   .review .minus { color: var(--danger); }
+  .ord-deliv { margin:8px 0 0; font-weight:800; color:var(--navy); font-size:13px; }
+  .ord-deliv b { color:var(--navy); }
+
 </style>
 </head>
 <body>
@@ -258,6 +261,7 @@
       + '<div class="ord-top"><span class="ord-code">' + esc(o.c || id) + '</span>'
       + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
       + chipFor(stage, o)
+      + (o.d ? '<div class="ord-deliv">التوصيل: <b>' + esc(o.d) + '</b></div>' : '')
       + stepsHtml(stage)
       + linesHtml(o)
       + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'

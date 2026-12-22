@@ -545,6 +545,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .tq-head span{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
 .tq-refresh{border:1.5px solid var(--border);background:#fff;color:var(--primary);font-family:inherit;font-weight:900;
   font-size:11.5px;padding:7px 12px;border-radius:12px;cursor:pointer}
+  /* ===== يوم التوصيل اللي العميل اختاره ===== */
+  .ao-deliv { display:inline-block; margin-top:6px; padding:3px 9px; border-radius:999px; background:#fff7e6; border:1px solid #f0c14b; color:var(--navy); font-weight:800; font-size:12px; }
+  .ao-deliv b { color:var(--navy); }
+
 </style>
 <link rel="manifest" href="./admin-manifest.json" />
 <link rel="apple-touch-icon" href="./admin-192.png" />
@@ -1358,6 +1362,27 @@ function orderBundlesText(o) {
 
 // الفاتورة نص بس: مفيش أي صور منتجات ولا مربعات حرف N جنب الأصناف
 
+// ===== يوم التوصيل: بنعرض اليوم اللي العميل اختاره (بنحسبه من التاريخ لو النص مش محفوظ) =====
+const ADMIN_DAY_NAMES = ["الحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+function adminDeliveryLabel(o) {
+  const lbl = String((o && o.deliveryLabel) || "").trim();
+  if (lbl) return lbl;
+  const iso = String((o && o.deliveryDay) || "").trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (isNaN(d.getTime())) return "";
+  let short = "";
+  try { short = d.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" }); } catch (e) {}
+  short = String(short || "").replace(/[\u200e\u200f]/g, "").trim();
+  if (!short) short = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+  return ADMIN_DAY_NAMES[d.getDay()] + " " + short;
+}
+function deliveryLineHtml(o) {
+  const t = adminDeliveryLabel(o);
+  return t ? `<div class="ao-deliv">التوصيل: <b>${escapeHtml(t)}</b></div>` : "";
+}
+
 // ===== بناء فاتورة الطلب كـ HTML (مصدر واحد للطباعة وللصورة) =====
 function invoiceHtmlFor(o) {
   const money = n => String(Number(n) || 0);
@@ -1396,6 +1421,7 @@ function invoiceHtmlFor(o) {
       ${when ? row("التاريخ", escapeHtml(when)) : ""}
       ${row("العميل", `<b>${escapeHtml(o.customerName || "")}</b> · <span class="pr-code">${escapeHtml(o.customerPhone || o.phone || "")}</span>`)}
       ${row("العنوان", escapeHtml(o.address || ""))}
+      ${adminDeliveryLabel(o) ? row("التوصيل", `<b>${escapeHtml(adminDeliveryLabel(o))}</b>`) : ""}
       ${o.notes ? row("ملاحظات", escapeHtml(o.notes)) : ""}
       ${o.courierName ? row("المندوب", `${escapeHtml(o.courierName)}${courierWhenText(o) ? ` · ${escapeHtml(courierWhenText(o))}` : ""}`) : ""}
     </div>
@@ -2626,7 +2652,7 @@ function deletedOrderCardHtml(o) {
   return `
     <div class="ao-card st-cancel">
       <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">محذوف</span></div>
-      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
+      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
       <div>${lines}</div>
       ${deletedLineHtml(o)}
       <div class="ao-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(o))} جنيه</span></div>
@@ -2882,7 +2908,7 @@ function renderOrdersAdmin() {
     return `
       <div class="ao-card ${cls}">
         <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="row" style="gap:6px;flex-wrap:nowrap;">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}<span class="badge">${escapeHtml(orderAccepted(o) ? stt : (stt.includes("قيد التجهيز") ? "تم استلام طلبك" : stt))}</span></span></div>
-        <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
+        <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${o.notes ? `<div style="color:var(--muted);">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         ${orderContactHtml(o, oid)}
         ${customerChangeHtml(o)}
         <div>${lines}</div>
@@ -4690,6 +4716,7 @@ async function syncTrackMirror(force) {
         u: Number(o.updatedAt) || 0,
         a: Math.round(orderTotal(o) * 100) / 100,
         it: orderItemsList(o).slice(0, 20).map(i => ({ n: String(i.name || ""), q: Number(i.qty) || 0, p: Number(i.price) || 0, w: Number(i.weightKg) || 0 })),
+        d: adminDeliveryLabel(o),
         wl: lastWeightEditAt(o)
       };
     }

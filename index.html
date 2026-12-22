@@ -679,6 +679,17 @@
   }
   .ps-add[disabled] { background: #e5e7eb; color: #9ca3af; box-shadow: none; cursor: not-allowed; }
   .ps-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: center; min-height: 1em; }
+
+  /* ===== يوم التوصيل اللي العميل بيختاره ===== */
+  .deliv-box { border:1px solid rgba(11,36,71,.16); background:#f6f8fd; border-radius:14px; padding:10px 12px; }
+  .deliv-title { font-weight:800; color:var(--navy); font-size:13.5px; margin-bottom:8px; }
+  .deliv-title span { font-weight:700; color:var(--muted); font-size:12px; }
+  .deliv-days { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .deliv-day { border:1.5px solid rgba(11,36,71,.22); background:#fff; color:var(--navy); border-radius:12px; padding:8px 4px; font:inherit; font-weight:800; font-size:13px; line-height:1.3; cursor:pointer; text-align:center; }
+  .deliv-day small { display:block; font-weight:700; font-size:11.5px; color:var(--muted); margin-top:2px; }
+  .deliv-day.on { background:var(--navy); border-color:var(--navy); color:#fff; box-shadow:0 3px 10px rgba(11,36,71,.22); }
+  .deliv-day.on small { color:#ffd98a; }
+  .ord-deliv { margin-top:6px; font-weight:800; color:var(--navy); font-size:12.5px; }
 </style>
 </head>
 <body>
@@ -857,6 +868,10 @@
       <input id="custName" type="text" placeholder="الاسم بالكامل" required />
       <input id="custPhone" type="tel" placeholder="رقم الموبايل" required />
       <input id="custAddress" type="text" placeholder="العنوان بالتفصيل (داخل الزقازيق والمناطق المجاورة)" required />
+      <div class="deliv-box" id="delivBox">
+        <div class="deliv-title">يوم التوصيل <span>(اختار اليوم اللي يناسبك)</span></div>
+        <div class="deliv-days" id="delivDays" role="radiogroup" aria-label="يوم التوصيل"></div>
+      </div>
       <textarea id="custNotes" rows="2" placeholder="ملاحظات إضافية (اختياري)"></textarea>
       <button type="submit" class="btn-accent">تأكيد الطلب</button>
     </form>
@@ -1153,6 +1168,48 @@ function prefillCustomerForm() {
 function saveCustomerForm(name, phone, address) {
   try { localStorage.setItem("nabil_customer_v1", JSON.stringify({ name: name || "", phone: phone || "", address: address || "" })); } catch (e) {}
 }
+
+// ===== يوم التوصيل: العميل بيختار من الـ٣ أيام اللي بعد يوم الطلب (يوم الطلب نفسه مش منهم) =====
+const DELIVERY_DAY_NAMES = ["الحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+let deliveryChoice = ""; // تاريخ اليوم المختار بالشكل YYYY-MM-DD
+function deliveryShortDate(d) {
+  let out = "";
+  try { out = d.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" }); } catch (e) {}
+  out = String(out || "").replace(/[\u200e\u200f]/g, "").trim();
+  if (!out) out = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+  return out;
+}
+function deliveryLabelForIso(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!m) return "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (isNaN(d.getTime())) return "";
+  return DELIVERY_DAY_NAMES[d.getDay()] + " " + deliveryShortDate(d);
+}
+function deliveryIsoFor(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function buildDeliveryDays() {
+  const box = document.getElementById("delivDays");
+  if (!box) return;
+  const today = new Date();
+  const days = [];
+  for (let i = 1; i <= 3; i++) days.push(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+  const options = days.map(d => deliveryIsoFor(d));
+  // لو الاختيار القديم بقى بره الـ٣ أيام (عدّى يوم)، بنلغيه عشان ما نبعتش يوم غلط
+  if (deliveryChoice && options.indexOf(deliveryChoice) === -1) deliveryChoice = "";
+  box.innerHTML = days.map(d => {
+    const iso = deliveryIsoFor(d);
+    const on = deliveryChoice === iso;
+    return `<button type="button" class="deliv-day${on ? " on" : ""}" data-deliv="${iso}" role="radio" aria-checked="${on ? "true" : "false"}"><span>${DELIVERY_DAY_NAMES[d.getDay()]}</span><small>${deliveryShortDate(d)}</small></button>`;
+  }).join("");
+}
+document.getElementById("delivDays").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-deliv]");
+  if (!btn) return;
+  deliveryChoice = btn.getAttribute("data-deliv");
+  buildDeliveryDays();
+});
 function saveCart() {
   localStorage.setItem("nabil_store_cart_v1", JSON.stringify(state.cart));
   updateCartBadge();
@@ -1979,6 +2036,7 @@ function updateCartBadge() {
 }
 
 function renderCartModal() {
+  buildDeliveryDays();
   const container = document.getElementById("cartItems");
   const totalEl = document.getElementById("cartTotal");
   const items = Object.values(state.cart);
@@ -2275,6 +2333,15 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   }
   addrEl.value = custAddr;
 
+  // يوم التوصيل إجباري: العميل بيختاره بنفسه من الـ٣ أيام اللي بعد يوم الطلب
+  if (!deliveryChoice || !deliveryLabelForIso(deliveryChoice)) {
+    statusEl.style.color = "var(--danger)";
+    statusEl.textContent = "اختار يوم التوصيل الأول من الـ٣ أيام اللي فوق.";
+    const dbox = document.getElementById("delivBox");
+    if (dbox) { try { dbox.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
+    return;
+  }
+
   // أرقام محظورة: الطلب ما يتسجلش، والرسالة محايدة من غير ما نقول إنه محظور.
   if (await isPhoneBlocked(phoneRaw)) {
     statusEl.style.color = "var(--danger)";
@@ -2376,6 +2443,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     phone: phoneClean,
     address: document.getElementById("custAddress").value.trim(),
     notes: document.getElementById("custNotes").value.trim(),
+    deliveryDay: deliveryChoice,
+    deliveryLabel: deliveryLabelForIso(deliveryChoice),
     total,
     status: "قيد التجهيز",
     createdAt: new Date().toISOString(),
@@ -2396,6 +2465,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     renderProducts();
     renderCartModal();
     document.getElementById("orderForm").reset();
+    deliveryChoice = "";
+    buildDeliveryDays();
     saveCustomerForm(orderPayload.customerName, orderPayload.customerPhone, orderPayload.address);
     prefillCustomerForm();
     loadMyOrders();
@@ -2477,6 +2548,8 @@ function startEditOrder(target, oid) {
   document.getElementById("custAddress").value = target.address || "";
   document.getElementById("custNotes").value = target.notes || "";
   ["custName","custPhone","custAddress","custNotes"].forEach(id => { document.getElementById(id).readOnly = true; });
+  const delivBoxEdit = document.getElementById("delivBox");
+  if (delivBoxEdit) delivBoxEdit.style.display = "none";
   document.querySelector("#orderForm button[type=submit]").textContent = "حفظ تعديل الطلب";
   showEditBanner();
   openModal("cartModal");
@@ -2492,6 +2565,8 @@ function showEditBanner() {
 function endEditMode() {
   state.editingOrderId = null;
   ["custName","custPhone","custAddress","custNotes"].forEach(id => { const el = document.getElementById(id); if (el) el.readOnly = false; });
+  const delivBoxBack = document.getElementById("delivBox");
+  if (delivBoxBack) delivBoxBack.style.display = "";
   const b = document.querySelector("#orderForm button[type=submit]"); if (b) b.textContent = "تأكيد الطلب";
   const st = document.getElementById("orderStatus"); if (st) st.innerHTML = "";
 }
@@ -2537,6 +2612,7 @@ function renderTrackedOrderCard(found) {
     <div class="ord-card">
       <div class="ord-head"><span class="ord-code">${escapeHtml(orderKey)}</span>${getStatusBadgeHtml(displayStatus)}</div>
       ${steps}
+      ${found.deliveryLabel || found.deliveryDay ? `<div class="ord-deliv">التوصيل: <b>${escapeHtml(found.deliveryLabel || deliveryLabelForIso(found.deliveryDay))}</b></div>` : ""}
       ${rows}
       ${unNote}
       <div class="ord-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(found))} جنيه</span></div>
@@ -2651,6 +2727,7 @@ document.getElementById("oldOrdersBtn").addEventListener("click", async () => {
 if (!authEnabled()) document.getElementById("setupBanner").style.display = "block";
 updateCartBadge();
 prefillCustomerForm();
+buildDeliveryDays();
 startRealtimePolling();
 if (getMyOrderIds().length) loadMyOrders({ silent: true });
 </script>
