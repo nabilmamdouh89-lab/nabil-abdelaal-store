@@ -548,6 +548,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   /* ===== يوم التوصيل اللي العميل اختاره ===== */
   .ao-deliv { display:inline-block; margin-top:6px; padding:3px 9px; border-radius:999px; background:#fff7e6; border:1px solid #f0c14b; color:var(--navy); font-weight:800; font-size:12px; }
   .ao-deliv b { color:var(--navy); }
+  .ao-deliv.none { background:#f4f5f8; border-color:#d7dbe3; color:#5b6472; }
+  .ao-deliv.none b { color:#5b6472; }
 
 </style>
 <link rel="manifest" href="./admin-manifest.json" />
@@ -1380,7 +1382,12 @@ function adminDeliveryLabel(o) {
 }
 function deliveryLineHtml(o) {
   const t = adminDeliveryLabel(o);
-  return t ? `<div class="ao-deliv">التوصيل: <b>${escapeHtml(t)}</b></div>` : "";
+  if (t) return `<div class="ao-deliv">التوصيل: <b>${escapeHtml(t)}</b></div>`;
+  // طلبات قديمة اتسجلت قبل ما نضيف اختيار يوم التوصيل: بنقول «غير محدد» بدل ما السطر يختفي
+  const st = String((o && o.status) || "");
+  const finished = st.includes("ملغ") || st.includes("تم التسليم") || (st.includes("تسليم") && !st.includes("توصيل")) || st.includes("تم");
+  if (finished) return "";
+  return `<div class="ao-deliv none">التوصيل: <b>غير محدد</b></div>`;
 }
 
 // ===== بناء فاتورة الطلب كـ HTML (مصدر واحد للطباعة وللصورة) =====
