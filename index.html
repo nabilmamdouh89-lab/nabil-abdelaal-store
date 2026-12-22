@@ -711,6 +711,45 @@
   .confirm-sum { font-weight:700; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.7; }
   .confirm-sum b { color:var(--navy); }
   .ord-deliv { margin-top:6px; font-weight:800; color:var(--navy); font-size:12.5px; }
+  /* ===== الأكثر مبيعًا ===== */
+  #bestSellersSection { border: 1.5px solid rgba(245,158,11,.65); background: linear-gradient(180deg,#fff8ec 0%,#ffffff 65%); box-shadow: 0 8px 22px rgba(245,158,11,.10); }
+  .bs-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .bs-title { font-size:17px; font-weight:900; margin:0; background:linear-gradient(135deg,#f59e0b,#d97706); -webkit-background-clip:text; background-clip:text; color:#b45309; -webkit-text-fill-color:transparent; }
+  @supports not ((-webkit-background-clip:text) or (background-clip:text)) { .bs-title { -webkit-text-fill-color:currentColor; color:#b45309; } }
+  .bs-sub { font-size:11.5px; font-weight:700; color:var(--muted); }
+  .bs-row { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; }
+  .bs-card { flex:0 0 132px; width:132px; scroll-snap-align:start; background:#fff; border:1px solid rgba(11,36,71,.14); border-radius:14px; padding:8px; position:relative; display:flex; flex-direction:column; gap:4px; }
+  .bs-rank { position:absolute; top:6px; inset-inline-start:6px; background:linear-gradient(135deg,#0b2447,#19376d); color:#fcd34d; font-weight:900; font-size:12px; border-radius:9px; padding:2px 7px; z-index:2; }
+  .bs-img { width:100%; aspect-ratio:1/1; border-radius:10px; overflow:hidden; background:#f4f7fc; display:flex; align-items:center; justify-content:center; }
+  .bs-img img { width:100%; height:100%; object-fit:cover; display:block; }
+  .bs-name { font-size:12px; font-weight:800; color:var(--navy); line-height:1.35; min-height:32px; }
+  .bs-price { font-size:13px; font-weight:900; color:var(--navy); }
+  .bs-price s { color:var(--muted); font-weight:700; font-size:11px; }
+  .bs-add { position:relative; overflow:hidden; border:0; border-radius:10px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; font:inherit; font-weight:900; font-size:12.5px; padding:7px 6px; cursor:pointer; box-shadow:0 4px 12px rgba(217,119,6,.28); animation:bsPulse 3.2s ease-in-out infinite; }
+  .bs-add::after { content:""; position:absolute; top:0; bottom:0; width:38%; left:-45%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform:skewX(-18deg); animation:bsShine 4.6s ease-in-out infinite; }
+  .bs-add:active { transform:translateY(1px); }
+  @keyframes bsShine { 0%,72% { left:-45%; } 92%,100% { left:120%; } }
+  @keyframes bsPulse { 0%,100% { box-shadow:0 4px 12px rgba(217,119,6,.24); } 50% { box-shadow:0 6px 18px rgba(217,119,6,.42); } }
+  @media (prefers-reduced-motion: reduce) { .bs-add, .bs-add::after { animation:none; } }
+  .bs-sold { font-size:10.5px; font-weight:800; color:#8a5a06; }
+
+  /* ===== كوبون الخصم في السلة ===== */
+  .coupon-open { width:100%; border:1.5px solid #d4a73a; border-radius:13px; background:linear-gradient(135deg,#0b2447,#19376d); color:#ffd98a; font:inherit; font-weight:900; font-size:14.5px; padding:12px 10px; cursor:pointer; box-shadow:0 6px 16px rgba(11,36,71,.22); }
+  .coupon-open:active { transform:translateY(1px); }
+  .coupon-box { border:1.5px dashed rgba(25,55,109,.35); border-radius:14px; padding:10px 12px; margin:10px 0; background:#f7faff; }
+  .coupon-title { font-size:13px; font-weight:900; color:var(--navy); margin-bottom:7px; }
+  .coupon-row { display:flex; gap:8px; }
+  .coupon-row input { flex:1; min-width:0; height:42px; border-radius:11px; border:1.5px solid var(--border); padding:0 12px; font:inherit; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
+  .coupon-row button { border:0; border-radius:11px; padding:0 16px; background:linear-gradient(135deg,var(--navy),var(--royal)); color:#fff; font:inherit; font-weight:900; cursor:pointer; }
+  .coupon-msg { font-size:12px; font-weight:800; margin-top:6px; min-height:16px; color:var(--muted); }
+  .coupon-msg.err { color:var(--danger); }
+  .coupon-msg.ok { color:var(--ok); }
+  .coupon-applied { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; background:#eefbf3; border:1px solid #b7e3c6; border-radius:11px; padding:7px 10px; font-size:12.5px; font-weight:900; color:var(--ok); }
+  .coupon-applied button { border:0; background:transparent; color:var(--danger); font:inherit; font-weight:900; cursor:pointer; }
+  .cart-disc { display:flex; justify-content:space-between; font-size:13px; font-weight:800; color:var(--ok); margin-top:4px; }
+  .cart-pay { display:flex; justify-content:space-between; font-size:15px; font-weight:900; color:var(--navy); margin-top:4px; }
+  .ord-reorder { border:1.5px solid var(--navy) !important; color:var(--navy) !important; font-weight:900 !important; }
+
 </style>
 </head>
 <body>
@@ -763,6 +802,15 @@
     <button id="oldOrdersBtn" type="button" class="old-orders-btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>معاملاتي القديمة<span id="oldOrdersCount"></span></span></button>
     <div id="trackResult"></div>
   </section>
+  <!-- الأكثر مبيعًا: بيتحسب من عدد مرات طلب المنتج في الطلبات -->
+  <section id="bestSellersSection" class="panel" style="display:none;">
+    <div class="bs-head">
+      <h2 class="bs-title">🔥 الأكثر مبيعًا</h2>
+      <span class="bs-sub">اللي العملاء بيطلبوه أكتر</span>
+    </div>
+    <div id="bestSellersRow" class="bs-row"></div>
+  </section>
+
   <section class="promo-banner" aria-label="شعارنا الدائم">
     <div class="promo-top">
       <span class="promo-tag">✦ شعارنا الدائم</span>
@@ -885,6 +933,19 @@
     <!-- الخطوة ١: السلة -->
     <div id="cartStep1">
       <div id="cartItems"></div>
+      <!-- كود الخصم: بيتأكد منه قبل تأكيد الطلب -->
+      <div class="coupon-box" id="couponBox">
+        <button type="button" id="couponOpenBtn" class="coupon-open">🏷️ إضافة كود خصم</button>
+        <div id="couponForm" style="display:none;">
+          <div class="coupon-title">اكتب كود الخصم وطبّقه قبل تأكيد الطلب</div>
+          <div class="coupon-row">
+            <input id="couponInput" type="text" placeholder="اكتب الكود هنا" maxlength="24" autocomplete="off" />
+            <button type="button" id="couponApplyBtn">تطبيق</button>
+          </div>
+          <div id="couponMsg" class="coupon-msg"></div>
+        </div>
+        <div id="couponApplied" class="coupon-applied" style="display:none;"></div>
+      </div>
       <div id="cartTotal" style="font-weight:800;font-size:16px;color:var(--navy);margin:12px 0;">الإجمالي: 0 جنيه</div>
       <div class="order-box" style="margin:0 0 10px;">التوصيل داخل الزقازيق والمناطق المجاورة فقط.</div>
       <div class="order-box" style="margin:0 0 10px;">الدفع كاش عند الاستلام.</div>
@@ -1176,6 +1237,8 @@ let state = {
   offersFull: [],
   cartNotices: [],
   minOrder: 0,
+  coupon: null,
+  bestSellers: [],
   countBundleUnits: false,
   noticeUnacked: false,
   editingOrderId: null,
@@ -1431,6 +1494,213 @@ async function loadMinOrder() {
   try { state.countBundleUnits = (await fetchJson("/offers/_settings/countBundleUnits.json")) === true; } catch {}
   renderCartModal();
 }
+
+// ===== الأكثر مبيعًا =====
+// الأدمن بيحسب أعلى المنتجات من الطلبات وبيحفظها في المسار الصغير ده، والصفحة بتقراه لوحده
+// (عقدة صغيرة ~1 كيلوبايت) بدل ما تقرا الطلبات كلها.
+const BESTSELLERS_PATH = "/offers/_settings/bestSellers.json";
+async function loadBestSellers() {
+  try {
+    const raw = await fetchJson(BESTSELLERS_PATH);
+    state.bestSellers = raw && Array.isArray(raw.items) ? raw.items : [];
+  } catch (e) {
+    state.bestSellers = [];
+  }
+  renderBestSellers();
+}
+function renderBestSellers() {
+  const sec = document.getElementById("bestSellersSection");
+  const row = document.getElementById("bestSellersRow");
+  if (!sec || !row) return;
+  const list = (state.bestSellers || []).map((b, i) => {
+    const p = state.products.find(pr => String(pr.id) === String(b.id));
+    if (!p || p.available === false) return null;
+    return { p: p, qty: Number(b.qty) || 0, rank: i + 1 };
+  }).filter(Boolean).slice(0, 10);
+  if (list.length < 3) { sec.style.display = "none"; return; }
+  sec.style.display = "";
+  row.innerHTML = list.map(x => {
+    const p = x.p;
+    const src = imgSrcFor(p);
+    if (!src && p.imgv) requestProductImage((p.imgFrom || p.id), p.imgv);
+    const priceHtml = p.offerPrice ? `<b>${p.offerPrice}</b> <s>${p.price}</s>` : `<b>${p.price}</b>`;
+    return `
+      <div class="bs-card">
+        <span class="bs-rank">${x.rank}</span>
+        <div class="bs-img" data-open="${escapeHtml(p.id)}" role="button" tabindex="0"${p.imgv && !src ? ` data-pid="${escapeHtml(p.imgFrom || p.id)}"` : ""}>${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.name)}" loading="lazy" />` : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.imgFrom || p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" />` : PLACEHOLDER_SVG)}</div>
+        <div class="bs-name" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${escapeHtml(p.name)}</div>
+        <div class="bs-price">${priceHtml} جنيه</div>
+        <button type="button" class="bs-add" data-bs-add="${escapeHtml(p.id)}">+ ضيف للسلة</button>
+      </div>`;
+  }).join("");
+  row.querySelectorAll("[data-bs-add]").forEach(b => b.addEventListener("click", () => changeQty(b.getAttribute("data-bs-add"), 1)));
+  row.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", () => openProductSheet(el.getAttribute("data-open"))));
+  observeLazyImages(row);
+}
+
+// ===== كوبون الخصم =====
+// الكوبونات في /offers/_settings/coupons (قراءة مفتوحة للمتجر، والكتابة من الأدمن بس).
+// سجل الاستخدام في /offers/_settings/couponUse/<CODE>/<بصمة الرقم> — عشان «مرة لكل رقم موبايل».
+const COUPONS_PATH = "/offers/_settings/coupons.json";
+const COUPON_USE_PATH = "/offers/_settings/couponUse";
+let couponsCache = { at: 0, map: null };
+function normalizeCouponCode(v) { return String(v || "").trim().toUpperCase().replace(/\s+/g, ""); }
+function couponDigits(v) {
+  return String(v || "").replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d]/g, "");
+}
+async function loadCoupons(force) {
+  if (!force && couponsCache.map && Date.now() - couponsCache.at < 120000) return couponsCache.map;
+  const raw = await fetchJson(COUPONS_PATH);
+  const map = {};
+  if (raw && typeof raw === "object") {
+    Object.keys(raw).forEach(k => {
+      const c = raw[k];
+      if (c && typeof c === "object") map[String(c.code || k).toUpperCase()] = c;
+    });
+  }
+  couponsCache = { at: Date.now(), map: map };
+  return map;
+}
+async function couponUsedByPhone(code, phone) {
+  const digits = couponDigits(phone);
+  if (!digits) return false;
+  try {
+    const h = (await blockPhoneHash(digits)).slice(0, 32);
+    const v = await fetchJson(`${COUPON_USE_PATH}/${encodeURIComponent(code)}/${h}.json`);
+    return !!(v && typeof v === "object");
+  } catch (e) {
+    return false;
+  }
+}
+async function validateCoupon(codeRaw, subtotal, phone) {
+  const code = normalizeCouponCode(codeRaw);
+  if (!code) return { ok: false, discount: 0, msg: "اكتب كود الخصم الأول." };
+  let map = null;
+  try { map = await loadCoupons(false); } catch (e) { return { ok: false, discount: 0, msg: "مش قادر أتأكد من الكود دلوقتي. جرّب تاني بعد لحظة." }; }
+  const c = map[code];
+  if (!c) return { ok: false, discount: 0, msg: "الكود مش موجود. راجع الكود واكتبه تاني." };
+  if (c.active === false) return { ok: false, discount: 0, msg: "الكوبون ده متوقف حاليًا." };
+  const used = Number(c.used) || 0;
+  if (c.usage === "single" && used >= 1) return { ok: false, discount: 0, msg: "الكوبون ده اتستخدم خلاص (مرة واحدة بس)." };
+  if (c.usage === "total" && used >= (Number(c.maxUses) || 0)) return { ok: false, discount: 0, msg: "الكوبون ده خلص عدد مراته." };
+  if (phone && c.usage === "perPhone" && await couponUsedByPhone(code, phone)) return { ok: false, discount: 0, msg: "الرقم ده استخدم الكوبون قبل كده." };
+  const minOrder = Number(c.minOrder) || 0;
+  if (minOrder > 0 && subtotal < minOrder) return { ok: false, discount: 0, msg: `الكوبون ده للطلبات من ${minOrder} جنيه وفوق.` };
+  const raw = c.type === "percent" ? (subtotal * (Number(c.value) || 0)) / 100 : (Number(c.value) || 0);
+  const discount = Math.min(Math.round(raw * 100) / 100, subtotal);
+  if (!(discount > 0)) return { ok: false, discount: 0, msg: "الكوبون ده مش بيخصم حاجة على السلة دي." };
+  return { ok: true, discount: discount, msg: "", coupon: c, code: code };
+}
+function couponDiscountFor(subtotal) {
+  if (!state.coupon) return 0;
+  const c = couponsCache.map ? couponsCache.map[state.coupon.code] : null;
+  let raw = 0;
+  if (c) raw = c.type === "percent" ? (subtotal * (Number(c.value) || 0)) / 100 : (Number(c.value) || 0);
+  else raw = Number(state.coupon.discount) || 0;
+  return Math.min(Math.round(raw * 100) / 100, subtotal);
+}
+function cartPayable() { const t = cartTotalValue(); return Math.max(0, Math.round((t - couponDiscountFor(t)) * 100) / 100); }
+async function applyCouponFromInput() {
+  const inp = document.getElementById("couponInput");
+  const msg = document.getElementById("couponMsg");
+  const code = normalizeCouponCode(inp ? inp.value : "");
+  if (!msg) return;
+  if (!code) { msg.className = "coupon-msg err"; msg.textContent = "اكتب كود الخصم الأول."; return; }
+  msg.className = "coupon-msg";
+  msg.textContent = "بنتأكد من الكود...";
+  const v = await validateCoupon(code, cartTotalValue(), "");
+  if (!v.ok) {
+    state.coupon = null;
+    msg.className = "coupon-msg err";
+    msg.textContent = v.msg;
+    renderCartModal();
+    return;
+  }
+  state.coupon = { code: v.code, discount: v.discount };
+  msg.className = "coupon-msg ok";
+  msg.textContent = "تم تطبيق الكوبون ✓";
+  updateCartBadge();
+  renderCartModal();
+}
+function clearCoupon() {
+  state.coupon = null;
+  const inp = document.getElementById("couponInput");
+  const msg = document.getElementById("couponMsg");
+  if (inp) inp.value = "";
+  if (msg) { msg.className = "coupon-msg"; msg.textContent = ""; }
+  const openBtn = document.getElementById("couponOpenBtn");
+  const form = document.getElementById("couponForm");
+  if (openBtn && form) { form.style.display = "none"; openBtn.style.display = ""; }
+  updateCartBadge();
+  renderCartModal();
+}
+function renderCouponUi() {
+  const box = document.getElementById("couponApplied");
+  if (!box) return;
+  if (!state.coupon) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const openBtn = document.getElementById("couponOpenBtn");
+  const form = document.getElementById("couponForm");
+  if (openBtn && form) { form.style.display = "none"; openBtn.style.display = "none"; }
+  const c = couponsCache.map ? couponsCache.map[state.coupon.code] : null;
+  const label = c && c.type === "percent" ? `خصم ${c.value}٪` : (c ? `خصم ${c.value} جنيه` : "خصم");
+  box.style.display = "flex";
+  box.innerHTML = `<span>كوبون ${escapeHtml(state.coupon.code)} — ${escapeHtml(label)}</span><button type="button" id="couponClearBtn">شيله</button>`;
+  const b = document.getElementById("couponClearBtn");
+  if (b) b.addEventListener("click", clearCoupon);
+}
+
+// ===== اطلب تاني بضغطة =====
+function reorderOrder(order) {
+  if (!order) return;
+  const items = orderItemsList(order);
+  const skipped = [];
+  let added = 0;
+  items.forEach(i => {
+    const pid = String(i.id || "");
+    const p = state.products.find(pr => String(pr.id) === pid);
+    if (!p || p.available === false) { skipped.push(String(i.name || "منتج")); return; }
+    const cur = state.cart[pid];
+    const cap = Math.min(50, limitNum(p.maxPerCustomer) || 50);
+    const qty = Math.min(cap, (cur ? Number(cur.qty) || 0 : 0) + (Number(i.qty) || 1));
+    state.cart[pid] = { id: pid, name: p.name, price: Number(p.price), qty: qty };
+    added++;
+  });
+  if (!added) {
+    flashOrderMsg("منتجات الطلب ده مش متاحة دلوقتي. كلّم المحل على 01288268789.", "err", 3500);
+    return;
+  }
+  state.cartNotices = [];
+  if (skipped.length) state.cartNotices.push(`مش متاح دلوقتي واتخطى: ${skipped.join("، ")}`);
+  saveCart(); renderProducts(); updateCartBadge();
+  closeModal("oldOrdersModal");
+  renderCartModal();
+  showCartStep(1);
+  openModal("cartModal");
+}
+function bindReorderButtons(root) {
+  if (!root) return;
+  root.querySelectorAll("[data-reorder]").forEach(btn => {
+    if (btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      const key = String(btn.getAttribute("data-reorder") || "");
+      const found = (state.trackedOrders || []).find(o => String(o._key) === key) || (state.oldOrdersList || []).find(o => String(o._key) === key);
+      reorderOrder(found);
+    });
+  });
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t && t.id === "couponApplyBtn") applyCouponFromInput();
+  if (t && t.id === "couponOpenBtn") {
+    const f = document.getElementById("couponForm");
+    if (f) f.style.display = "";
+    t.style.display = "none";
+    const inp = document.getElementById("couponInput");
+    if (inp) inp.focus();
+  }
+});
+
 function cartTotalValue() {
   return Object.values(state.cart).reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 0), 0);
 }
@@ -1713,6 +1983,7 @@ async function loadProducts() {
     renderCategories();
     renderOfferCards();
     renderProducts();
+    renderBestSellers();
   } catch (err) {
     banner.style.display = "block";
     banner.textContent = "تعذر الاتصال بقاعدة بيانات المنتجات حالياً. تأكد من صلاحيات القراءة في Firebase أو اضغط تحديث الآن.";
@@ -2086,7 +2357,8 @@ function updateCartBadge() {
   const countEl = document.getElementById("cartCountText");
   if (countEl) countEl.textContent = unitWord(totalQty);
   const barTotal = Object.values(state.cart).reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
-  document.getElementById("cartBarTotal").textContent = barTotal + " جنيه";
+  const barPay = Math.max(0, Math.round((barTotal - couponDiscountFor(barTotal)) * 100) / 100);
+  document.getElementById("cartBarTotal").textContent = barPay + " جنيه";
 }
 
 function renderCartModal() {
@@ -2100,6 +2372,7 @@ function renderCartModal() {
   if (items.length === 0) {
     container.innerHTML = noticeHtml + `<div style="color:var(--muted);padding:12px 0;">السلة فارغة حالياً.</div>`;
     totalEl.textContent = "الإجمالي: 0 جنيه";
+    renderCouponUi();
     return;
   }
 
@@ -2131,13 +2404,16 @@ function renderCartModal() {
         </div>
       </div>
     `;
-  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
+  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${(() => { const d = couponDiscountFor(total); return d > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${d} جنيه</span></div><div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - d) * 100) / 100} جنيه</span></div>` : ""; })()}${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
 
-  totalEl.textContent = `الإجمالي: ${total} جنيه`;
+  const disc = couponDiscountFor(total);
+  totalEl.innerHTML = `<div>الإجمالي: ${total} جنيه</div>`
+    + (disc > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${disc} جنيه</span></div><div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - disc) * 100) / 100} جنيه</span></div>` : "");
   if (state.minOrder > 0) {
     const short = state.minOrder - total;
-    totalEl.textContent += short > 0 ? ` — أقل قيمة للطلب ${state.minOrder} جنيه (فاضل ${short} جنيه)` : ` — أقل قيمة للطلب ${state.minOrder} جنيه ✓`;
+    totalEl.innerHTML += `<div style="font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${short > 0 ? ` (فاضل ${short} جنيه)` : " ✓"}</div>`;
   }
+  renderCouponUi();
 
   container.querySelectorAll("[data-c-dec]").forEach(b => b.addEventListener("click", () => changeQty(b.getAttribute("data-c-dec"), -1)));
   container.querySelectorAll("[data-c-inc]").forEach(b => b.addEventListener("click", () => changeQty(b.getAttribute("data-c-inc"), 1)));
@@ -2326,7 +2602,9 @@ function updateConfirmSummary() {
   const items = Object.values(state.cart || {});
   const qty = items.reduce((s, it) => s + Number(it.qty || 0), 0);
   const total = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 0), 0);
-  box.innerHTML = `عدد الأصناف: <b>${qty.toLocaleString("ar-EG")}</b> · الإجمالي: <b>${total.toLocaleString("ar-EG")} جنيه</b>`;
+  const disc = couponDiscountFor(total);
+  box.innerHTML = `عدد الأصناف: <b>${qty.toLocaleString("ar-EG")}</b> · الإجمالي: <b>${total.toLocaleString("ar-EG")} جنيه</b>`
+    + (disc > 0 ? `<div style="margin-top:4px;color:var(--ok);">خصم الكوبون (${escapeHtml(state.coupon.code)}): - ${disc} جنيه · المطلوب: <b>${Math.round((total - disc) * 100) / 100} جنيه</b></div>` : "");
 }
 document.getElementById("cartNextBtn").addEventListener("click", () => {
   const statusEl = document.getElementById("orderStatus");
@@ -2493,15 +2771,29 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
       itemsObj[it.id] = { id: it.id, name: String(it.name).slice(0, 150), price: Number(it.price), qty: Number(it.qty) };
     }
   }
-  const total = Object.values(itemsObj).reduce((s, it) => s + it.price * it.qty, 0) + Object.values(bundlesObj).reduce((s, b) => s + b.price * b.qty, 0);
+  const grossTotal = Object.values(itemsObj).reduce((s, it) => s + it.price * it.qty, 0) + Object.values(bundlesObj).reduce((s, b) => s + b.price * b.qty, 0);
   const phoneClean = document.getElementById("custPhone").value.trim();
+  // الكوبون بيتأكد تاني هنا لأن رقم الموبايل بيبان دلوقتي (حد الاستخدام «مرة لكل رقم موبايل»)
+  let couponDiscount = 0;
+  if (state.coupon) {
+    const vc = await validateCoupon(state.coupon.code, grossTotal, phoneClean);
+    if (!vc.ok) {
+      state.coupon = null;
+      renderCartModal();
+      statusEl.style.color = "var(--danger)";
+      statusEl.textContent = vc.msg;
+      return;
+    }
+    couponDiscount = vc.discount;
+  }
+  const total = Math.max(0, Math.round((grossTotal - couponDiscount) * 100) / 100);
 
   if (state.editingOrderId) {
     const oid = state.editingOrderId;
     const patch = {
       items: Object.keys(itemsObj).length ? itemsObj : null,
       bundles: Object.keys(bundlesObj).length ? bundlesObj : null,
-      total,
+      total: grossTotal,
       updatedAt: new Date().toISOString()
     };
     try {
@@ -2543,6 +2835,7 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   };
   if (Object.keys(itemsObj).length) orderPayload.items = itemsObj;
   if (Object.keys(bundlesObj).length) orderPayload.bundles = bundlesObj;
+  if (state.coupon && couponDiscount > 0) orderPayload.coupon = { code: state.coupon.code, discount: couponDiscount };
 
   try {
     await ensureToken();
@@ -2551,6 +2844,11 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     addMyOrderId(orderId);
     state.cart = {};
     state.cartNotices = [];
+    state.coupon = null;
+    const cpInp = document.getElementById("couponInput");
+    if (cpInp) cpInp.value = "";
+    const cpMsg = document.getElementById("couponMsg");
+    if (cpMsg) { cpMsg.className = "coupon-msg"; cpMsg.textContent = ""; }
     saveCart();
     renderProducts();
     renderCartModal();
@@ -2669,7 +2967,9 @@ function renderOldOrders(done) {
   state.oldOrdersLoaded = true;
   const box = document.getElementById("oldOrdersList");
   if (!box) return;
+  state.oldOrdersList = done;
   box.innerHTML = done.length ? done.map(o => renderTrackedOrderCard(o, { static: true })).join("") : `<div class="order-box">مفيش معاملات قديمة لسه.</div>`;
+  bindReorderButtons(box);
   const c = document.getElementById("oldOrdersCount");
   if (c) c.textContent = done.length ? " (" + done.length.toLocaleString("ar-EG") + ")" : "";
 }
@@ -2722,6 +3022,7 @@ function renderTrackedOrderCard(found, opts) {
         ${unNote}
         <div class="ord-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(found))} جنيه</span></div>
         ${actionsHtml}
+        <button type="button" class="btn-outline ord-reorder" data-reorder="${escapeHtml(orderKey)}" style="width:100%;margin-top:8px;">اطلب تاني بضغطة</button>
       </div>
     </div>`;
 }
@@ -2745,6 +3046,7 @@ function flashOrderMsg(text, kind, ms) {
 
 function bindTrackedOrderActions() {
   const out = document.getElementById("trackResult");
+  bindReorderButtons(out);
   out.querySelectorAll("[data-track-toggle]").forEach(btn => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-track-toggle");
@@ -2845,6 +3147,7 @@ if (!authEnabled()) document.getElementById("setupBanner").style.display = "bloc
 updateCartBadge();
 prefillCustomerForm();
 buildDeliveryDays();
+loadBestSellers();
 startRealtimePolling();
 if (getMyOrderIds().length) loadMyOrders({ silent: true });
 </script>
