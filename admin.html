@@ -616,6 +616,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <button type="button" class="btn-outline tab-btn" data-tab="supportTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-3-6.2L21 4v6h-6"/></svg></span><span>الشكاوى</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="blockedTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>الحظر</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="couriersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg></span><span>المناديب</span></button>
+      <button type="button" class="btn-outline tab-btn" data-tab="couponsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M14 8v8" stroke-dasharray="2 2"/></svg></span><span>الكوبونات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="visitsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>الزوار</button>
     </div>
 
@@ -949,6 +950,35 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <div class="hint" style="font-size:12px;color:var(--muted);margin-top:10px;">لو مندوب نسي كوده: امسحه وضيفه بكود جديد. «إيقاف» بيقفل عليه صفحة المناديب فورًا.</div>
     </section>
 
+    <section id="couponsTab" class="panel" style="display:none;">
+      <h2 style="margin-top:0;font-size:17px;">كوبونات الخصم</h2>
+      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#19376d;font-size:13px;">اعمل كود خصم، حدد قيمته ونوع حد الاستخدام. العميل بيكتب الكود في السلة قبل التأكيد، والخصم بيتحسب من الإجمالي وبيبان في الطلب.</strong>
+        <div class="row">
+          <input id="cpCodeInput" type="text" maxlength="24" placeholder="الكود (مثال: WELCOME10)" style="flex:1;min-width:150px;text-transform:uppercase;" />
+          <select id="cpTypeInput" style="flex:0 0 auto;min-width:120px;">
+            <option value="percent">نسبة %</option>
+            <option value="amount">مبلغ ثابت</option>
+          </select>
+          <input id="cpValueInput" type="number" min="0" step="0.5" placeholder="القيمة" style="flex:0 0 110px;" />
+        </div>
+        <div class="row">
+          <input id="cpMinInput" type="number" min="0" step="1" placeholder="أقل قيمة للطلب (اختياري)" style="flex:1;min-width:150px;" />
+          <select id="cpUsageInput" style="flex:1;min-width:170px;">
+            <option value="perPhone">مرة لكل رقم موبايل</option>
+            <option value="total">عدد مرات محدد للكوبون كله</option>
+            <option value="single">مرة واحدة عمومًا</option>
+          </select>
+          <input id="cpMaxInput" type="number" min="1" step="1" placeholder="عدد المرات" style="flex:0 0 120px;display:none;" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#19376d;"><input id="cpActiveInput" type="checkbox" checked style="width:18px;height:18px;" /> الكوبون شغال من أول لحظة</label>
+        <div class="row"><button type="button" id="cpSaveBtn" class="btn-primary">حفظ الكوبون</button><button type="button" id="cpResetBtn" class="btn-outline">كوبون جديد</button></div>
+        <div id="cpStatus" class="status-msg"></div>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:15px;">الكوبونات</h2>
+      <div id="couponsList" class="grid-2"></div>
+    </section>
+
     <section id="visitsTab" class="panel" style="display:none;">
       <div class="row" style="justify-content:space-between;margin-bottom:10px;">
         <h2 style="margin:0;font-size:17px;">الزوار</h2>
@@ -1256,7 +1286,13 @@ function orderDeducted(o) {
   return orderItemsList(o).filter(i => lineIsUnavail(o, "i", i)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0)
     + orderBundlesList(o).filter(b => lineIsUnavail(o, "b", b)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
 }
-function orderTotal(o) { return orderGross(o) - orderDeducted(o); }
+function orderCouponDiscount(o) {
+  const c = o && o.coupon;
+  const d = Number(c && c.discount) || 0;
+  if (!(d > 0)) return 0;
+  return Math.min(d, orderGross(o));
+}
+function orderTotal(o) { return Math.max(0, Math.round((orderGross(o) - orderDeducted(o) - orderCouponDiscount(o)) * 100) / 100); }
 // المدفوع كاش: رقم محفوظ على الطلب نفسه، مش خصم — الإجمالي بيفضل زي ما هو والمتبقي هو الفرق
 function orderPaid(o) { const v = Number(o && o.paid); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
 function orderDue(o) { const p = orderPaid(o); return p > 0 ? Math.round((orderTotal(o) - p) * 100) / 100 : 0; }
@@ -1437,6 +1473,7 @@ function invoiceHtmlFor(o) {
       <tbody>${rowsI.concat(rowsB).join("")}</tbody>
     </table>
     ${ded > 0 ? `<div class="pr-disc">إجمالي الأصناف ${money(orderGross(o))} جنيه — خصم غير المتوفر ${money(ded)} جنيه</div>` : ""}
+    ${orderCouponDiscount(o) > 0 ? `<div class="pr-paid" style="color:#b45309;"><span>كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${money(orderCouponDiscount(o))} جنيه</span></div>` : ""}
     <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
     ${paidNow > 0 ? `<div class="pr-paid"><span>المدفوع كاش</span><span>${money(paidNow)} جنيه</span></div><div class="pr-due"><span>المتبقي</span><span class="val">${money(dueNow)} جنيه</span></div>` : `<div class="pr-pay">الدفع عند الاستلام</div>`}
     <div class="pr-notes">
@@ -1818,10 +1855,11 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab", "couponsTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
+    if (targetTab === "couponsTab") { try { loadCouponsAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
     if (targetTab === "hisabTab") { try { renderHisab(); } catch (e) {} }
@@ -2941,6 +2979,7 @@ function renderOrdersAdmin() {
           ${isPending ? `<div class="ao-addwarn">لو العميل عدّل الطلب من الموقع، السطر اللي بتضيفه هنا بيتشال مع حفظه.</div>` : ""}
         </div>
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s style="color:var(--muted);font-weight:400;">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
+        ${orderCouponDiscount(o) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;color:#b45309;margin-top:2px;"><span>🏷️ كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${escapeHtml(orderCouponDiscount(o))} جنيه</span></div>` : ""}
         <div class="ao-pay">
           <label>المدفوع كاش</label>
           <input class="ao-in-paid" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(paidShown)}" placeholder="0" data-paidin="${escapeHtml(oid)}" />
@@ -4375,6 +4414,8 @@ async function loadAllAdminData() {
         if (t) Object.assign(t, stagePending[oid]);
       });
       try { syncTrackMirror(); } catch (e) {}
+      try { syncBestSellers(); } catch (e) {}
+      try { syncCouponUsage(); } catch (e) {}
       try { runCustomerOrderJobs(); } catch (e) {}
     }
 
@@ -4699,6 +4740,278 @@ async function trackPatchWrite(data) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
+
+// ===== كوبونات الخصم (قراءة المتجر من نفس المسار، والكتابة من هنا بس) =====
+const COUPONS_PATH = "/offers/_settings/coupons";
+const COUPON_USE_PATH = "/offers/_settings/couponUse";
+let couponsAdminCache = null;
+let couponEditing = "";
+let couponSyncLast = 0;
+let couponSyncBusy = false;
+function couponCodeNorm(v) { return String(v || "").trim().toUpperCase().replace(/\s+/g, ""); }
+async function couponPutJson(path, data) {
+  // كتابة مباشرة من غير bumpCatalogVersion: الكوبونات مش جزء من الكتالوج
+  const res = await fetch(await authUrl(path), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return true;
+}
+function couponUsageText(c) {
+  if (c.usage === "single") return "مرة واحدة عمومًا";
+  if (c.usage === "total") return `عدد مرات محدد (${Number(c.maxUses) || 0})`;
+  return "مرة لكل رقم موبايل";
+}
+async function loadCouponsAdmin(force) {
+  const list = document.getElementById("couponsList");
+  const st = document.getElementById("cpStatus");
+  try {
+    if (force || couponsAdminCache === null) couponsAdminCache = (await fetchJson(COUPONS_PATH + ".json")) || {};
+    if (!couponsAdminCache || typeof couponsAdminCache !== "object") couponsAdminCache = {};
+    renderCouponsList();
+    if (st && st.textContent === "مش قادر أقرأ الكوبونات دلوقتي.") st.textContent = "";
+  } catch (e) {
+    if (st) { st.style.color = "var(--danger)"; st.textContent = "مش قادر أقرأ الكوبونات دلوقتي."; }
+    if (list) list.innerHTML = "";
+  }
+}
+function renderCouponsList() {
+  const box = document.getElementById("couponsList");
+  if (!box) return;
+  const rows = Object.keys(couponsAdminCache || {}).map(k => {
+    const c = couponsAdminCache[k];
+    return c && typeof c === "object" ? Object.assign({ _key: k }, c) : null;
+  }).filter(Boolean).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  if (!rows.length) { box.innerHTML = '<div class="status-msg">مفيش كوبونات لسه. اعمل أول كوبون من الفورم فوق.</div>'; return; }
+  box.innerHTML = rows.map(c => {
+    const code = String(c.code || c._key || "");
+    const on = c.active !== false;
+    const valueText = c.type === "percent" ? `${Number(c.value) || 0}٪` : `${Number(c.value) || 0} جنيه`;
+    const used = Number(c.used) || 0;
+    const limitText = c.usage === "total" ? `من ${Number(c.maxUses) || 0}` : (c.usage === "single" ? "من 1" : "");
+    return `<div class="card" style="border:1.5px solid ${on ? "#19376d" : "#cbd5e1"};border-radius:12px;padding:10px;background:${on ? "#fff" : "#f6f7fb"};display:grid;gap:6px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong style="font-size:15px;letter-spacing:1px;direction:ltr;">${escapeHtml(code)}</strong>
+        <span style="font-size:12px;font-weight:900;border-radius:999px;padding:3px 9px;background:${on ? "#eefbf3" : "#eef1f7"};color:${on ? "var(--ok)" : "#64748b"};">${on ? "شغال" : "موقوف"}</span>
+      </div>
+      <div style="font-size:12.5px;font-weight:800;color:#19376d;">خصم ${escapeHtml(valueText)} · ${escapeHtml(couponUsageText(c))}${c.minOrder ? ` · من ${Number(c.minOrder)} جنيه` : ""}</div>
+      <div style="font-size:12px;font-weight:800;color:#52525b;">اتستخدم ${used} ${limitText ? limitText : "مرة"}</div>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="btn-outline" data-cp-toggle="${escapeHtml(code)}" style="flex:1;">${on ? "إيقاف" : "تشغيل"}</button>
+        <button type="button" class="btn-outline" data-cp-edit="${escapeHtml(code)}" style="flex:1;">تعديل</button>
+        <button type="button" class="btn-outline" data-cp-del="${escapeHtml(code)}" style="flex:0 0 auto;color:var(--danger);border-color:var(--danger);">حذف</button>
+      </div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-cp-toggle]").forEach(b => b.addEventListener("click", () => couponToggle(b.getAttribute("data-cp-toggle"))));
+  box.querySelectorAll("[data-cp-edit]").forEach(b => b.addEventListener("click", () => couponStartEdit(b.getAttribute("data-cp-edit"))));
+  box.querySelectorAll("[data-cp-del]").forEach(b => b.addEventListener("click", () => couponDelete(b.getAttribute("data-cp-del"))));
+}
+function couponStatus(text, ok) {
+  const st = document.getElementById("cpStatus");
+  if (!st) return;
+  st.style.color = ok ? "var(--ok)" : "var(--danger)";
+  st.textContent = text;
+}
+function couponStartEdit(code) {
+  const c = (couponsAdminCache || {})[code];
+  if (!c) return;
+  couponEditing = code;
+  document.getElementById("cpCodeInput").value = String(c.code || code);
+  document.getElementById("cpTypeInput").value = c.type === "amount" ? "amount" : "percent";
+  document.getElementById("cpValueInput").value = Number(c.value) || "";
+  document.getElementById("cpMinInput").value = Number(c.minOrder) || "";
+  document.getElementById("cpUsageInput").value = c.usage === "total" ? "total" : (c.usage === "single" ? "single" : "perPhone");
+  document.getElementById("cpMaxInput").value = Number(c.maxUses) || "";
+  document.getElementById("cpActiveInput").checked = c.active !== false;
+  couponUsageFormSync();
+  couponStatus("بتعدّل الكوبون " + String(c.code || code) + " — احفظ التعديل.", true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function couponUsageFormSync() {
+  const usage = document.getElementById("cpUsageInput").value;
+  document.getElementById("cpMaxInput").style.display = usage === "total" ? "" : "none";
+}
+async function couponSave() {
+  const code = couponCodeNorm(document.getElementById("cpCodeInput").value);
+  const type = document.getElementById("cpTypeInput").value === "amount" ? "amount" : "percent";
+  const value = Number(document.getElementById("cpValueInput").value);
+  const minOrder = Number(document.getElementById("cpMinInput").value) || 0;
+  const usage = document.getElementById("cpUsageInput").value;
+  const maxUses = Number(document.getElementById("cpMaxInput").value) || 0;
+  const active = document.getElementById("cpActiveInput").checked;
+  if (code.length < 3) return couponStatus("اكتب كود من 3 حروف/أرقام على الأقل.", false);
+  if (!(value > 0)) return couponStatus("اكتب قيمة الخصم.", false);
+  if (type === "percent" && value > 90) return couponStatus("النسبة لازم تكون 90٪ أو أقل.", false);
+  if (usage === "total" && !(maxUses > 0)) return couponStatus("اكتب عدد مرات الكوبون.", false);
+  const btn = document.getElementById("cpSaveBtn");
+  btn.disabled = true;
+  try {
+    const existing = (couponsAdminCache || {})[code] || {};
+    const body = {
+      code: code, type: type, value: value, minOrder: minOrder,
+      usage: usage, maxUses: usage === "single" ? 1 : (usage === "total" ? maxUses : 0),
+      active: active, createdAt: Number(existing.createdAt) || Date.now(),
+      used: Number(existing.used) || 0
+    };
+    await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(code)}.json`, body);
+    if (couponEditing && couponEditing !== code && couponsAdminCache[couponEditing]) {
+      await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(couponEditing)}.json`, null);
+      delete couponsAdminCache[couponEditing];
+    }
+    couponsAdminCache = couponsAdminCache || {};
+    couponsAdminCache[code] = body;
+    couponEditing = "";
+    renderCouponsList();
+    couponStatus("تم حفظ الكوبون " + code + ". العميل يقدر يستخدمه في السلة دلوقتي.", true);
+    document.getElementById("cpCodeInput").value = "";
+    document.getElementById("cpValueInput").value = "";
+    document.getElementById("cpMinInput").value = "";
+    document.getElementById("cpMaxInput").value = "";
+  } catch (e) {
+    couponStatus("تعذّر حفظ الكوبون. جرّب تاني، ولو استمرت المشكلة قول للمطور يبص على صلاحيات /offers/_settings.", false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function couponToggle(code) {
+  const c = (couponsAdminCache || {})[code];
+  if (!c) return;
+  try {
+    const next = c.active === false;
+    await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(code)}/active.json`, next);
+    c.active = next;
+    renderCouponsList();
+    couponStatus(next ? "الكوبون شغال تاني." : "الكوبون اتوقف — العميل مش هيقدر يستخدمه.", true);
+  } catch (e) {
+    couponStatus("تعذّر تغيير حالة الكوبون.", false);
+  }
+}
+async function couponDelete(code) {
+  if (!confirm(`متأكد إنك عايز تحذف الكوبون ${code}؟`)) return;
+  try {
+    await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(code)}.json`, null);
+    delete couponsAdminCache[code];
+    renderCouponsList();
+    couponStatus("اتحذف الكوبون " + code + ".", true);
+  } catch (e) {
+    couponStatus("تعذّر حذف الكوبون.", false);
+  }
+}
+document.getElementById("cpSaveBtn").addEventListener("click", couponSave);
+document.getElementById("cpResetBtn").addEventListener("click", () => {
+  couponEditing = "";
+  ["cpCodeInput", "cpValueInput", "cpMinInput", "cpMaxInput"].forEach(id => { document.getElementById(id).value = ""; });
+  document.getElementById("cpActiveInput").checked = true;
+  couponStatus("", true);
+});
+document.getElementById("cpUsageInput").addEventListener("change", couponUsageFormSync);
+
+// ===== سجل استخدام الكوبونات: بيتكتب من الطلبات اللي فيها كوبون =====
+// مرة لكل رقم موبايل: مفتاح المسار = بصمة الرقم، فمحدش يقدر يقرا أرقام حد.
+async function syncCouponUsage(force) {
+  if (couponSyncBusy) return;
+  if (!force && Date.now() - couponSyncLast < 300000) return;
+  couponSyncBusy = true;
+  couponSyncLast = Date.now();
+  try {
+    const orders = adminState.orders || [];
+    const wanted = {};
+    const counts = {};
+    for (const o of orders) {
+      if (o.deleted === true) continue;
+      if (String(o.status || "").indexOf("ملغ") !== -1) continue;
+      const cp = o.coupon;
+      if (!cp || typeof cp !== "object") continue;
+      const code = couponCodeNorm(cp.code);
+      if (!code) continue;
+      counts[code] = (counts[code] || 0) + 1;
+      const phone = trackPhoneDigits(o.customerPhone || o.phone || "");
+      if (phone.length < 10) continue;
+      const h = (await sha256Hex(phone)).slice(0, 32);
+      if (!wanted[code]) wanted[code] = {};
+      wanted[code][h] = { o: String(o._key || o.id || ""), t: Number(o.createdAt) || orderTimeMs(o) || 0 };
+    }
+    let current = {};
+    try { current = (await fetchJson(COUPON_USE_PATH + ".json")) || {}; } catch (e) { current = {}; }
+    if (!current || typeof current !== "object") current = {};
+    const patch = {};
+    let changes = 0;
+    for (const code of Object.keys(wanted)) {
+      for (const h of Object.keys(wanted[code])) {
+        const cur = current[code] && current[code][h];
+        if (!cur || JSON.stringify(cur) !== JSON.stringify(wanted[code][h])) {
+          if (!patch[code]) patch[code] = {};
+          patch[code][h] = wanted[code][h];
+          changes++;
+        }
+      }
+    }
+    for (const code of Object.keys(current)) {
+      for (const h of Object.keys(current[code] || {})) {
+        if (!(wanted[code] && wanted[code][h])) { if (!patch[code]) patch[code] = {}; patch[code][h] = null; changes++; }
+      }
+    }
+    if (changes) {
+      const res = await fetch(await authUrl(`${COUPON_USE_PATH}.json`), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+    }
+    // عدد مرات الاستخدام على الكوبون نفسه (عشان «مرة واحدة» و«عدد مرات محدد»)
+    const cps = couponsAdminCache || {};
+    for (const code of Object.keys(counts)) {
+      const c = cps[code];
+      if (c && Number(c.used) !== counts[code]) {
+        await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(code)}/used.json`, counts[code]);
+        c.used = counts[code];
+      }
+    }
+    for (const code of Object.keys(cps)) {
+      if (!counts[code] && Number(cps[code].used) !== 0) {
+        await couponPutJson(`${COUPONS_PATH}/${encodeURIComponent(code)}/used.json`, 0);
+        cps[code].used = 0;
+      }
+    }
+    if (document.getElementById("couponsTab") && document.getElementById("couponsTab").style.display !== "none") renderCouponsList();
+  } catch (e) {
+  } finally {
+    couponSyncBusy = false;
+  }
+}
+
+// ===== الأكثر مبيعًا: بنحسبه من الطلبات اللي اللوحة قارداها أصلاً ونحفظ أعلى ١٢ =====
+const BESTSELLERS_PATH = "/offers/_settings/bestSellers";
+let bestSellersLast = 0;
+let bestSellersBusy = false;
+let bestSellersLastJson = "";
+async function syncBestSellers(force) {
+  if (bestSellersBusy) return;
+  if (!force && Date.now() - bestSellersLast < 600000) return;
+  bestSellersBusy = true;
+  bestSellersLast = Date.now();
+  try {
+    const counts = {};
+    for (const o of (adminState.orders || [])) {
+      if (o.deleted === true) continue;
+      if (String(o.status || "").indexOf("ملغ") !== -1) continue;
+      for (const i of orderItemsList(o)) {
+        const pid = String(i.id || "");
+        if (!pid) continue;
+        counts[pid] = (counts[pid] || 0) + (Number(i.qty) || 0);
+      }
+    }
+    const items = Object.keys(counts)
+      .map(id => ({ id: id, qty: counts[id] }))
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 12);
+    const body = { u: Date.now(), items: items };
+    const json = JSON.stringify(items);
+    if (json === bestSellersLastJson) return;
+    await couponPutJson(BESTSELLERS_PATH + ".json", body);
+    bestSellersLastJson = json;
+  } catch (e) {
+  } finally {
+    bestSellersBusy = false;
+  }
+}
+
 async function syncTrackMirror(force) {
   if (trackSyncBusy) return;
   if (!force && trackMirrorCache !== null && Date.now() - trackSyncLast < 60000) return;
@@ -4722,7 +5035,7 @@ async function syncTrackMirror(force) {
         t: Number(o.createdAt) || orderTimeMs(o) || 0,
         u: Number(o.updatedAt) || 0,
         a: Math.round(orderTotal(o) * 100) / 100,
-        it: orderItemsList(o).slice(0, 20).map(i => ({ n: String(i.name || ""), q: Number(i.qty) || 0, p: Number(i.price) || 0, w: Number(i.weightKg) || 0 })),
+        it: orderItemsList(o).slice(0, 20).map(i => ({ id: String(i.id || ""), n: String(i.name || ""), q: Number(i.qty) || 0, p: Number(i.price) || 0, w: Number(i.weightKg) || 0 })),
         d: adminDeliveryLabel(o),
         wl: lastWeightEditAt(o)
       };
