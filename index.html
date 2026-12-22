@@ -2138,7 +2138,14 @@ function renderProductSheet() {
       </div>
       <div class="ps-note">${Number(sel.maxPerCustomer) ? `الحد الأقصى ${escapeHtml(String(sel.maxPerCustomer))} في الطلب الواحد` : ""}</div>
     </div>`;
-  if (!src && base.imgv) requestProductImage(imgPid, base.imgv);
+  if (!src && base.imgv) {
+    requestProductImage(imgPid, base.imgv);
+    // لو الصورة مش موجودة خالص، بعد شوية نعرض الشكل البديل بدل مربع فاضي
+    setTimeout(() => {
+      const im = box.querySelector(`img.lazyimg[data-pid="${imgPid.replace(/"/g, '')}"]`);
+      if (im && (!im.src || im.src === BLANK_GIF)) im.outerHTML = PLACEHOLDER_SVG;
+    }, 2500);
+  }
   const closeBtn = box.querySelector("#psClose");
   if (closeBtn) closeBtn.addEventListener("click", () => closeModal("productSheetModal"));
   box.querySelectorAll("[data-w]").forEach(btn => btn.addEventListener("click", () => {
