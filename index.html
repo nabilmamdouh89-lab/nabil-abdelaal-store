@@ -751,8 +751,10 @@
   .coupon-msg { font-size:14px; font-weight:900; margin-top:8px; min-height:18px; color:var(--muted); line-height:1.6; }
   .coupon-msg.err { color:var(--danger); }
   .coupon-msg.ok { color:var(--ok); }
-  .coupon-applied { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; background:#eefbf3; border:1px solid #b7e3c6; border-radius:11px; padding:7px 10px; font-size:12.5px; font-weight:900; color:var(--ok); }
-  .coupon-applied button { border:0; background:transparent; color:var(--danger); font:inherit; font-weight:900; cursor:pointer; }
+  .coupon-applied { display:flex; flex-direction:column; align-items:stretch; gap:6px; margin-top:8px; background:#eefbf3; border:1px solid #b7e3c6; border-radius:12px; padding:9px 11px; font-size:13px; font-weight:900; color:var(--ok); }
+  .coupon-applied-text { text-align:center; }
+  .coupon-clear { width:100%; height:44px; border:1.5px solid var(--danger); border-radius:12px; background:#fff; color:var(--danger); font:inherit; font-size:14px; font-weight:900; cursor:pointer; }
+  .coupon-clear:active { background:#fef2f2; }
   .cart-disc { display:flex; justify-content:space-between; font-size:13px; font-weight:800; color:var(--ok); margin-top:4px; }
   .cart-pay { display:flex; justify-content:space-between; font-size:15px; font-weight:900; color:var(--navy); margin-top:4px; }
   .ord-reorder { border:1.5px solid var(--navy) !important; color:var(--navy) !important; font-weight:900 !important; }
@@ -1690,7 +1692,8 @@ function renderCouponUi() {
   const c = couponsCache.map ? couponsCache.map[state.coupon.code] : null;
   const label = c && c.type === "percent" ? `خصم ${c.value}٪` : (c ? `خصم ${c.value} جنيه` : "خصم");
   box.style.display = "flex";
-  box.innerHTML = `<span>كوبون ${escapeHtml(state.coupon.code)} — ${escapeHtml(label)}</span><button type="button" id="couponClearBtn">شيله</button>`;
+  box.innerHTML = `<span class="coupon-applied-text">🏷️ كوبون ${escapeHtml(state.coupon.code)} — ${escapeHtml(label)}</span>`
+    + `<button type="button" id="couponClearBtn" class="coupon-clear">حذف الكود</button>`;
   const b = document.getElementById("couponClearBtn");
   if (b) b.addEventListener("click", clearCoupon);
 }
