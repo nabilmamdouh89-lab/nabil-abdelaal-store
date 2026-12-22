@@ -1524,7 +1524,6 @@ function renderBestSellers() {
         <div class="bs-img" data-open="${escapeHtml(p.id)}" role="button" tabindex="0"${p.imgv && !src ? ` data-pid="${escapeHtml(p.imgFrom || p.id)}"` : ""}>${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.name)}" loading="lazy" />` : (p.imgv ? `<img class="lazyimg" src="${BLANK_GIF}" data-pid="${escapeHtml(p.imgFrom || p.id)}" data-v="${escapeHtml(p.imgv)}" alt="${escapeHtml(p.name)}" />` : PLACEHOLDER_SVG)}</div>
         <div class="bs-name" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${escapeHtml(p.name)}</div>
         <div class="bs-price">${priceHtml} جنيه</div>
-        <div class="bs-sold">اتطلب ${x.qty} مرة</div>
         <button type="button" class="bs-add" data-bs-add="${escapeHtml(p.id)}">+ ضيف للسلة</button>
       </div>`;
   }).join("");
