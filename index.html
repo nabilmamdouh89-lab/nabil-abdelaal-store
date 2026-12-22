@@ -1209,6 +1209,9 @@ document.getElementById("delivDays").addEventListener("click", (e) => {
   if (!btn) return;
   deliveryChoice = btn.getAttribute("data-deliv");
   buildDeliveryDays();
+  // رسالة «اختار يوم التوصيل» بتتشال أول ما يختار
+  const st = document.getElementById("orderStatus");
+  if (st && String(st.textContent || "").indexOf("اختار يوم التوصيل") !== -1) { st.textContent = ""; st.style.color = ""; }
 });
 function saveCart() {
   localStorage.setItem("nabil_store_cart_v1", JSON.stringify(state.cart));
