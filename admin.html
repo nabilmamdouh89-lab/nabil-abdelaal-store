@@ -979,6 +979,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <div id="couponsList" class="grid-2"></div>
     </section>
 
+      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-top:16px;">
+        <strong style="color:#19376d;font-size:13px;">ترتيب «الأكثر مبيعًا» في المتجر</strong>
+        <div id="bsMode" style="font-size:12.5px;font-weight:800;color:#52525b;"></div>
+        <textarea id="bsManualInput" rows="4" placeholder="اكتب أسماء المنتجات، كل منتج في سطر، بالترتيب اللي تحبه" style="width:100%;border-radius:10px;border:1.5px solid #bfd3e8;padding:8px;font-family:inherit;font-size:13px;"></textarea>
+        <div class="row"><button type="button" id="bsSaveManualBtn" class="btn-primary">حفظ الترتيب اليدوي</button><button type="button" id="bsAutoBtn" class="btn-outline">إرجاع للأوتوماتيك</button></div>
+        <div id="bsStatus" class="status-msg"></div>
+      </div>
     <section id="visitsTab" class="panel" style="display:none;">
       <div class="row" style="justify-content:space-between;margin-bottom:10px;">
         <h2 style="margin:0;font-size:17px;">الزوار</h2>
@@ -1860,6 +1867,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "couponsTab") { try { loadCouponsAdmin(); } catch (e) {} }
+    if (targetTab === "reportsTab") { try { loadBestSellersAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
     if (targetTab === "hisabTab") { try { renderHisab(); } catch (e) {} }
@@ -4904,6 +4912,8 @@ document.getElementById("cpResetBtn").addEventListener("click", () => {
   couponStatus("", true);
 });
 document.getElementById("cpUsageInput").addEventListener("change", couponUsageFormSync);
+document.getElementById("bsSaveManualBtn").addEventListener("click", saveBestSellersManual);
+document.getElementById("bsAutoBtn").addEventListener("click", clearBestSellersManual);
 
 // ===== سجل استخدام الكوبونات: بيتكتب من الطلبات اللي فيها كوبون =====
 // مرة لكل رقم موبايل: مفتاح المسار = بصمة الرقم، فمحدش يقدر يقرا أرقام حد.
@@ -4981,6 +4991,74 @@ const BESTSELLERS_PATH = "/offers/_settings/bestSellers";
 let bestSellersLast = 0;
 let bestSellersBusy = false;
 let bestSellersLastJson = "";
+
+// ===== ترتيب «الأكثر مبيعًا»: يدوي أو أوتوماتيك =====
+async function loadBestSellersAdmin() {
+  const modeEl = document.getElementById("bsMode");
+  const ta = document.getElementById("bsManualInput");
+  if (!modeEl) return;
+  try {
+    const raw = (await fetchJson(BESTSELLERS_PATH + ".json")) || {};
+    const manual = Array.isArray(raw.manual) ? raw.manual : [];
+    const nameOf = id => {
+      const p = (adminState.products || []).find(x => String(x.id) === String(id));
+      return p ? p.name : String(id);
+    };
+    if (manual.length) {
+      modeEl.innerHTML = `الوضع الحالي: <b style="color:#b45309;">يدوي</b> — ${manual.map(id => escapeHtml(nameOf(id))).join(" ← ")}`;
+    } else {
+      modeEl.innerHTML = `الوضع الحالي: <b style="color:var(--ok);">أوتوماتيك</b> — بيتحسب من أكتر المنتجات اللي بتتطلب في الطلبات.`;
+    }
+    if (ta) ta.value = manual.map(nameOf).join("\n");
+  } catch (e) {
+    modeEl.textContent = "مش قادر أقرأ ترتيب الأكثر مبيعًا دلوقتي.";
+  }
+}
+async function saveBestSellersManual() {
+  const st = document.getElementById("bsStatus");
+  const ta = document.getElementById("bsManualInput");
+  const lines = String((ta && ta.value) || "").split("\n").map(x => x.trim()).filter(Boolean);
+  if (!lines.length) {
+    st.style.color = "var(--danger)";
+    st.textContent = "اكتب اسم منتج واحد على الأقل، أو دوس «إرجاع للأوتوماتيك».";
+    return;
+  }
+  const ids = [];
+  const missing = [];
+  for (const line of lines) {
+    const p = (adminState.products || []).find(x => String(x.name).trim() === line || String(x.id) === line);
+    if (p) ids.push(String(p.id)); else missing.push(line);
+  }
+  if (!ids.length) {
+    st.style.color = "var(--danger)";
+    st.textContent = "مفيش ولا اسم مطابق لمنتجات المتجر. راجع الأسماء.";
+    return;
+  }
+  try {
+    await couponPutJson(BESTSELLERS_PATH + "/manual.json", ids);
+    st.style.color = "var(--ok)";
+    st.textContent = `تم حفظ الترتيب اليدوي (${ids.length} منتج).` + (missing.length ? ` مش لقيته: ${missing.join("، ")}` : "");
+    loadBestSellersAdmin();
+  } catch (e) {
+    st.style.color = "var(--danger)";
+    st.textContent = "تعذّر حفظ الترتيب. جرّب تاني.";
+  }
+}
+async function clearBestSellersManual() {
+  const st = document.getElementById("bsStatus");
+  try {
+    await couponPutJson(BESTSELLERS_PATH + "/manual.json", null);
+    const ta = document.getElementById("bsManualInput");
+    if (ta) ta.value = "";
+    st.style.color = "var(--ok)";
+    st.textContent = "رجع للأوتوماتيك: القسم هيتحسب من الطلبات تاني.";
+    loadBestSellersAdmin();
+  } catch (e) {
+    st.style.color = "var(--danger)";
+    st.textContent = "تعذّر الرجوع للأوتوماتيك. جرّب تاني.";
+  }
+}
+
 async function syncBestSellers(force) {
   if (bestSellersBusy) return;
   if (!force && Date.now() - bestSellersLast < 600000) return;
@@ -5004,7 +5082,9 @@ async function syncBestSellers(force) {
     const body = { u: Date.now(), items: items };
     const json = JSON.stringify(items);
     if (json === bestSellersLastJson) return;
-    await couponPutJson(BESTSELLERS_PATH + ".json", body);
+    // بنكتب الأصناف والوقت لوحدهم عشان مانمسحش الترتيب اليدوي اللي الأدمن حاطه
+    await couponPutJson(BESTSELLERS_PATH + "/items.json", items);
+    await couponPutJson(BESTSELLERS_PATH + "/u.json", body.u);
     bestSellersLastJson = json;
   } catch (e) {
   } finally {
