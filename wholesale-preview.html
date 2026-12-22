@@ -32,6 +32,8 @@
   .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;white-space:nowrap}
   .brand svg{width:28px;height:28px;flex:0 0 auto}
   .head-pill{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#231a00;font-weight:900;font-size:11.5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+  .store-back{display:inline-flex;align-items:center;gap:5px;text-decoration:none;cursor:pointer}
+  .store-back svg{width:13px;height:13px}
   .search{margin:10px auto 0;max-width:760px;position:relative}
   .search input{
     width:100%;background:#fff;border:none;border-radius:12px;padding:11px 40px 11px 14px;
@@ -145,7 +147,10 @@
         <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M22,70 H54 L68,106" fill="none" stroke="#e7c86a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polygon points="70,108 202,108 178,172 94,172" fill="#e7c86a" stroke="#e7c86a" stroke-width="16" stroke-linejoin="round"/><circle cx="106" cy="200" r="12.5" fill="#e7c86a"/><circle cx="172" cy="200" r="12.5" fill="#e7c86a"/><path d="M114,116 H124.12 V168 H114 Z M147.88,116 H158 V168 H147.88 Z M124.12,116 H134.44 L147.88,168 H137.56 Z" fill="#06152b"/></svg>
         <span>محلات نبيل عبد العال</span>
       </div>
-      <span class="head-pill">الجملة</span>
+      <a class="head-pill store-back" href="./preview-store.html" aria-label="رجوع للمتجر العادي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 9.8V20h13V9.8"/></svg>
+        المتجر
+      </a>
     </div>
     <div class="search">
       <input id="searchHome" type="search" placeholder="بتدور على منتج معين؟" />
