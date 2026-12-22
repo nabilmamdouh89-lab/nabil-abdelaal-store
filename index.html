@@ -1789,7 +1789,6 @@ function renderProducts() {
           <div class="p-img" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${imgHtmlFor(p)}${ribbonHtml}</div>
           <div class="p-name" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${escapeHtml(p.name)}</div>
           <div class="p-cat">${escapeHtml(p.category)}</div>
-          ${p.description ? `<div class="p-desc">${escapeHtml(p.description)}</div>` : ""}
           <div class="p-price">${p.offerPrice ? `<span class="p-offer-now">${p.price} جنيه</span><s class="p-offer-old">${p.basePrice} جنيه</s>` : `${p.price} جنيه`}</div>
           ${p.maxPerCustomer ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">الحد الأقصى ${p.maxPerCustomer} في الطلب الواحد</div>` : ""}
         </div>
@@ -1824,7 +1823,6 @@ function renderProducts() {
           <div class="p-img" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${imgHtmlFor(base)}</div>
           <div class="p-name" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${escapeHtml(name)}</div>
           <div class="p-cat">${escapeHtml(base.category)}</div>
-          ${base.description ? `<div class="p-desc">${escapeHtml(base.description)}</div>` : ""}
           ${priceLine ? `<div class="p-price">${priceLine}</div>` : ""}
         </div>
         <div class="kg-box">${rows}</div>
