@@ -1503,8 +1503,10 @@ async function loadBestSellers() {
   try {
     const raw = await fetchJson(BESTSELLERS_PATH);
     state.bestSellers = raw && Array.isArray(raw.items) ? raw.items : [];
+    state.bestSellersManual = raw && Array.isArray(raw.manual) ? raw.manual : [];
   } catch (e) {
     state.bestSellers = [];
+    state.bestSellersManual = [];
   }
   renderBestSellers();
 }
@@ -1512,7 +1514,11 @@ function renderBestSellers() {
   const sec = document.getElementById("bestSellersSection");
   const row = document.getElementById("bestSellersRow");
   if (!sec || !row) return;
-  const list = (state.bestSellers || []).map((b, i) => {
+  // لو الأدمن حط ترتيب يدوي، هو اللي يظهر بالترتيب؛ غير كده بنستخدم حساب الطلبات
+  const src = (state.bestSellersManual && state.bestSellersManual.length)
+    ? state.bestSellersManual.map(id => ({ id: id, qty: 0 }))
+    : (state.bestSellers || []);
+  const list = src.map((b, i) => {
     const p = state.products.find(pr => String(pr.id) === String(b.id));
     if (!p || p.available === false) return null;
     return { p: p, qty: Number(b.qty) || 0, rank: i + 1 };
