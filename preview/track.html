@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#06152b" />
+<meta name="description" content="تتبع طلبك في محلات نبيل عبد العال برقم الموبايل، وعدّل أو الغي طلبك." />
+<title>تتبع طلبك - محلات نبيل عبد العال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://nabil-store-35485-default-rtdb.firebaseio.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2447%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2742%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%23d4a73a%27 font-family=%27Arial%27%3EN%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #dcecfa;
+    --card: #ffffff;
+    --text: #18181b;
+    --muted: #52525b;
+    --navy: #0b2447;
+    --navy-deep: #06152b;
+    --royal: #19376d;
+    --accent: #d97706;
+    --accent-bright: #f59e0b;
+    --gold-soft: #fef3c7;
+    --border: #bfd3e8;
+    --danger: #dc2626;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 28px; }
+  header {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 55%, var(--royal) 100%);
+    color: #fff; padding: 18px 16px 22px; border-bottom: 3px solid var(--accent-bright);
+    border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .mark { width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.08); border: 1px solid rgba(212,167,58,.6);
+    display: flex; align-items: center; justify-content: center; color: var(--accent-bright); font-weight: 900; font-size: 21px; }
+  .brand b { display: block; font-size: 15px; line-height: 1.25; }
+  .brand span { display: block; font-size: 11.5px; color: #b9c9e2; margin-top: 2px; }
+  h1 { margin: 0 0 6px; font-size: 23px; font-weight: 900; }
+  header p { margin: 0; font-size: 13px; color: #cbd9ec; line-height: 1.7; }
+  main { max-width: 620px; margin: 0 auto; padding: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: 0 10px 26px rgba(11,36,71,.10); }
+  label { display: block; font-size: 13px; font-weight: 900; color: var(--navy); margin-bottom: 7px; }
+  input[type="tel"], input[type="search"] {
+    width: 100%; height: 54px; border-radius: 15px; border: 1.5px solid var(--border); background: #fff;
+    padding: 0 14px; font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: 1px;
+  }
+  input:focus { outline: none; border-color: var(--accent-bright); box-shadow: 0 0 0 3px rgba(245,158,11,.18); }
+  button.go {
+    width: 100%; height: 54px; margin-top: 10px; border: 0; border-radius: 15px; cursor: pointer;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--royal) 100%); color: #fff;
+    font-family: inherit; font-size: 16px; font-weight: 900;
+  }
+  button.go:disabled { opacity: .6; cursor: default; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 9px; line-height: 1.7; }
+  .status { font-size: 13px; font-weight: 800; margin: 12px 0 0; min-height: 18px; }
+  .status.err { color: var(--danger); }
+  .status.info { color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  #list { display: grid; gap: 12px; margin-top: 12px; }
+  .ord { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: 0 8px 20px rgba(11,36,71,.08); }
+  .ord-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ord-code { font-size: 12.5px; font-weight: 900; color: var(--navy); background: #eef4fc; border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; direction: ltr; }
+  .ord-date { font-size: 11.5px; font-weight: 800; color: var(--muted); text-align: left; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 900; margin: 10px 0 2px; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.prep { background: #fff7e6; color: #8a5a06; border: 1px solid #f2d79a; }
+  .chip.prep .dot { background: var(--accent); }
+  .chip.way { background: #eef4ff; color: #1d4ed8; border: 1px solid #c7d7f5; }
+  .chip.way .dot { background: #2563eb; }
+  .chip.done { background: #eefbf3; color: var(--ok); border: 1px solid #b7e3c6; }
+  .chip.done .dot { background: var(--ok); }
+  .chip.cancel { background: #fef2f2; color: var(--danger); border: 1px solid #fca5a5; }
+  .chip.neword { background: #eef4fc; color: var(--navy); border: 1px solid #c7d7f5; }
+  .chip.neword .dot { background: var(--royal); }
+  .ord-lines { margin-top:8px; border-top:1px dashed #e3e7ef; padding-top:6px; }
+  .ord-line { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:3px 0; }
+  .ord-line b { color: var(--navy); }
+  .ord-line .w { color:#7a5b00; background:#fff8e1; border:1px solid #ffe0a3; border-radius:999px; font-size:11px; padding:0 6px; margin-inline-start:4px; }
+  .locked.new { border-color: #c7d7f5; background: #f2f7ff; color: var(--navy); }
+  .chip.cancel .dot { background: var(--danger); }
+  .steps { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; }
+  .step { flex: 1; display: grid; justify-items: center; gap: 6px; }
+  .step .bar { width: 100%; height: 6px; border-radius: 999px; background: #e6eef7; }
+  .step.on .bar { background: var(--accent-bright); }
+  .step.done .bar { background: var(--ok); }
+  .step span { font-size: 9px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .step.on span, .step.done span { color: var(--navy); }
+  .ord-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 9px; }
+  .ord-total { font-size: 17px; font-weight: 900; color: var(--navy); }
+  .ord-total small { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+  .ord-upd { font-size: 11px; color: var(--muted); font-weight: 800; }
+  .ord-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-edit, .btn-cancel, .btn-plain, .btn-ok, .btn-danger {
+    flex: 1 1 auto; min-width: 130px; padding: 11px 12px; border-radius: 13px; font-family: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer;
+  }
+  .btn-edit { background: #eef4fc; border: 1.5px solid var(--border); color: var(--navy); }
+  .btn-cancel { background: #fff; border: 1.5px solid #fca5a5; color: var(--danger); }
+  .btn-plain { background: #fff; border: 1.5px solid var(--border); color: var(--navy); }
+  .btn-ok { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border: 0; color: var(--navy-deep); }
+  .btn-danger { background: var(--danger); border: 0; color: #fff; }
+  .locked { font-size: 12.5px; font-weight: 800; color: var(--muted); background: #f6f9fd; border: 1px dashed var(--border); border-radius: 12px; padding: 9px 11px; margin-top: 10px; line-height: 1.7; }
+  .empty { background: var(--card); border: 1px dashed var(--border); border-radius: 18px; padding: 18px; text-align: center; font-size: 13.5px; font-weight: 800; color: var(--muted); line-height: 1.8; }
+  .note { font-size: 11.5px; color: var(--muted); line-height: 1.9; margin: 14px 2px 0; }
+  .note a { color: var(--royal); font-weight: 900; }
+  /* ===== محرّر التعديل ===== */
+  .modal { position: fixed; inset: 0; background: rgba(6,21,43,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+  .modal[hidden] { display: none; }
+  .sheet { background: #f7fbff; width: 100%; max-width: 620px; max-height: 92vh; overflow: auto;
+    border-top-left-radius: 22px; border-top-right-radius: 22px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sheet-head b { font-size: 16px; color: var(--navy); }
+  .sheet-head button { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; }
+  .ed-row { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 9px 11px; margin-bottom: 8px; }
+  .ed-row .nm { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; }
+  .ed-row .nm small { display: block; font-size: 11px; color: var(--muted); font-weight: 800; }
+  .ed-row .qty { display: flex; align-items: center; gap: 6px; }
+  .ed-row .qty button { width: 30px; height: 30px; border-radius: 9px; border: 1.5px solid var(--border); background: #fff; font-weight: 900; font-size: 16px; color: var(--navy); cursor: pointer; }
+  .ed-row .qty span { min-width: 18px; text-align: center; font-weight: 900; font-size: 13px; }
+  .ed-row .rm { background: #fff; border: 1.5px solid #fca5a5; color: var(--danger); border-radius: 9px; width: 30px; height: 30px; font-weight: 900; cursor: pointer; }
+  .ed-search { margin: 12px 0 8px; }
+  .ed-search input { height: 46px; font-size: 14px; letter-spacing: 0; }
+  .ed-results { display: grid; gap: 6px; max-height: 210px; overflow: auto; }
+  .ed-res { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
+  .ed-res .nm { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; }
+  .ed-res .pr { font-size: 12px; font-weight: 900; color: var(--navy); white-space: nowrap; }
+  .ed-res button { border: 1.5px solid var(--border); background: #eef4fc; color: var(--navy); border-radius: 9px; padding: 6px 10px; font-weight: 900; cursor: pointer; }
+  .ed-sum { background: var(--gold-soft); border: 1px solid #f2d79a; border-radius: 14px; padding: 11px 12px; margin: 12px 0 8px; font-size: 13px; font-weight: 900; color: #8a5a06; line-height: 1.8; }
+  .ed-actions { display: flex; gap: 8px; }
+  .review { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-top: 10px; font-size: 13px; font-weight: 800; line-height: 1.9; }
+  .review .plus { color: var(--ok); }
+  .review .minus { color: var(--danger); }
+  .ord-deliv { margin:8px 0 0; font-weight:800; color:var(--navy); font-size:13px; }
+  .ord-deliv b { color:var(--navy); }
+
+
+  .btn-reorder {
+    width: 100%; margin-top: 8px; border: 1.5px solid var(--navy); border-radius: 13px; background: #fff;
+    color: var(--navy); font-family: inherit; font-size: 14px; font-weight: 900; padding: 12px 10px; cursor: pointer;
+  }
+  .btn-reorder:active { background: #eef4fc; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">N</div>
+    <div><b>محلات نبيل عبد العال</b><span>بقالة ومواد غذائية · توصيل داخل الزقازيق</span></div>
+  </div>
+  <h1>تتبع طلبك</h1>
+  <p>اكتب رقم الموبايل اللي طلبت بيه، وشوف طلبك وصل لفين، وعدّل أو الغي طلبك.</p>
+</header>
+
+<main>
+  <div class="panel">
+    <form id="trackForm" novalidate>
+      <label for="phone">رقم الموبايل</label>
+      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14" />
+      <button id="goBtn" class="go" type="submit">اعرض طلباتي</button>
+    </form>
+    <div class="hint">نفس الرقم اللي كتبته وقت الطلب. مفيش رسوم ومفيش تسجيل.</div>
+  </div>
+  <div id="status" class="status"></div>
+  <div id="list"></div>
+  <div class="note">بنسجّل بس حالة الطلب وتاريخه وإجماليه. التعديل والإلغاء متاحين والطلب لسه «تم استلام طلبك» (قبل ما المحل يبدأ يجهزه). لو مش قادر تعدّل، كلّم المحل على <a href="tel:+201288268789">01288268789</a>.</div>
+</main>
+
+<div id="editor" class="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><b id="edTitle">تعديل الطلب</b><button type="button" id="edClose" aria-label="إغلاق">×</button></div>
+    <div id="edBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var DB = "https://nabil-store-35485-default-rtdb.firebaseio.com";
+  var TRACK = "/offers/_settings/track";
+  var KEY = "AIzaSyBWKgkMCX4EvZPGXApY13thgCXiEFj9auM";
+  var CANCEL_MARK = "CANCEL_ORDER:";
+  var statusEl = document.getElementById("status");
+  var listEl = document.getElementById("list");
+  var form = document.getElementById("trackForm");
+  var phoneEl = document.getElementById("phone");
+  var goBtn = document.getElementById("goBtn");
+  var editorEl = document.getElementById("editor");
+  var edBody = document.getElementById("edBody");
+  var edTitle = document.getElementById("edTitle");
+
+  var S = { phone: "", rows: [], catalog: null, editing: null, draft: null, review: false };
+
+  function digitsOnly(v) {
+    return String(v || "")
+      .replace(/[\u0660-\u0669]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[^\d]/g, "");
+  }
+  function fmt(n) {
+    var v = Math.round((Number(n) || 0) * 100) / 100;
+    try { return v.toLocaleString("ar-EG"); } catch (e) { return String(v); }
+  }
+  function dateText(ms) {
+    if (!ms) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(ms));
+    } catch (e) { return ""; }
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function normAr(v) {
+    return String(v || "")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآا]/g, "ا").replace(/[ىئ]/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه")
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function stageOf(o) {
+    var s = String((o && o.s) || "");
+    if (s.indexOf("ملغ") !== -1) return -1;
+    if (s.indexOf("تم التسليم") !== -1 || s === "تم") return 3;
+    if (s.indexOf("توصيل") !== -1 || s.indexOf("المندوب") !== -1) return 2;
+    if (!(o && Number(o.ac) > 0)) return 0; // المحل لسه ما أكدش الاستلام
+    return 1;
+  }
+  // أسطر الطلب زي ما المحل شايفها: الاسم والوزن لو السطر بالكيلو والإجمالي
+  function linesHtml(o) {
+    var it = Array.isArray(o && o.it) ? o.it : [];
+    if (!it.length) return "";
+    return '<div class="ord-lines">' + it.map(function (x) {
+      var w = Number(x.w) > 0 ? ' <span class="w">' + fmt(x.w) + ' كيلو</span>' : '';
+      return '<div class="ord-line"><span>' + esc(x.n || "") + w + '</span><b>' + fmt((Number(x.p) || 0) * (Number(x.q) || 0)) + ' جنيه</b></div>';
+    }).join("") + '</div>';
+  }
+  function chipFor(stage, o) {
+    if (stage === -1) return '<span class="chip cancel"><span class="dot"></span>ملغي</span>';
+    if (stage === 3) return '<span class="chip done"><span class="dot"></span>تم التسليم</span>';
+    if (stage === 2) return '<span class="chip way"><span class="dot"></span>مع المندوب</span>';
+    if (stage === 0) return '<span class="chip neword"><span class="dot"></span>تم استلام طلبك</span>';
+    return '<span class="chip prep"><span class="dot"></span>قيد التجهيز</span>';
+  }
+  var STEPS = ["تم استلام طلبك", "قيد التجهيز", "مع المندوب", "تم التسليم"];
+  function stepsHtml(stage) {
+    if (stage === -1) return "";
+    return '<div class="steps">' + STEPS.map(function (label, i) {
+      var cls = (stage === 3 || i < stage) ? "step done" : (i === stage ? "step on" : "step");
+      return '<div class="' + cls + '"><div class="bar"></div><span>' + esc(label) + '</span></div>';
+    }).join("") + '</div>';
+  }
+  // الطلب قابل للتعديل أو الإلغاء وهو «قيد التجهيز» بس، ولسه مش جاهز للمندوب
+  function isEditable(o) { return stageOf(o) === 0 && o.r !== true; }
+  function isNewOrder(o) { return stageOf(o) === 0; }
+  function cardHtml(id, o) {
+    var stage = stageOf(o);
+    var created = Number(o.t) || 0;
+    var updated = Number(o.u) || 0;
+    var actions = isEditable(o)
+      ? '<div class="ord-actions"><button type="button" class="btn-edit" data-edit="' + esc(id) + '">تعديل الطلب</button>'
+        + '<button type="button" class="btn-cancel" data-cancel="' + esc(id) + '">إلغاء الطلب</button></div>'
+      : (stage === -1 ? "" : (isNewOrder(o)
+        ? '<div class="locked new">طلبك لسه جديد عند المحل. جرّب تحديث الصفحة.</div>'
+        : '<div class="locked">المحل بدأ يجهّز طلبك، فالتعديل والإلغاء بقوا من المحل. كلّم المحل على <a href="tel:+201288268789">01288268789</a>.</div>'));
+    return '<article class="ord" data-ord="' + esc(id) + '">'
+      + '<div class="ord-top"><span class="ord-code">' + esc(o.c || id) + '</span>'
+      + '<span class="ord-date">' + esc(dateText(created)) + '</span></div>'
+      + chipFor(stage, o)
+      + (o.d ? '<div class="ord-deliv">التوصيل: <b>' + esc(o.d) + '</b></div>' : '')
+      + stepsHtml(stage)
+      + linesHtml(o)
+      + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'
+      + '<span class="ord-upd">' + (updated ? 'آخر تحديث ' + esc(dateText(updated)) : '') + '</span></div>'
+      + actions
+      + '<button type="button" class="btn-reorder" data-reorder="' + esc(id) + '">اطلب تاني بضغطة</button>'
+      + '</article>';
+  }
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+  async function sha256Hex(s) {
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  // ===== هوية الجهاز (بتتستخدم عشان السيرفر يتأكد إن الطلب بتاع صاحبه) =====
+  function readAuth() {
+    try { return JSON.parse(localStorage.getItem("nabil_anon_auth") || "null"); } catch (e) { return null; }
+  }
+  async function ensureToken() {
+    var a = readAuth();
+    if (!a || !a.refreshToken) return null;
+    if (a.idToken && Number(a.exp) > Date.now() + 60000) return a.idToken;
+    try {
+      var r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + KEY, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ grant_type: "refresh_token", refresh_token: a.refreshToken })
+      });
+      if (!r.ok) return null;
+      var j = await r.json();
+      a.idToken = j.id_token; a.refreshToken = j.refresh_token;
+      a.exp = Date.now() + Number(j.expires_in) * 1000;
+      localStorage.setItem("nabil_anon_auth", JSON.stringify(a));
+      return a.idToken;
+    } catch (e) { return null; }
+  }
+  async function ownerFetch(path, method, body) {
+    var tok = await ensureToken();
+    if (!tok) throw new Error("NO_IDENTITY");
+    var opts = { method: method || "GET", cache: "no-store", headers: { "Content-Type": "application/json" } };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    var res = await fetch(DB + path + (path.indexOf("?") === -1 ? "?" : "&") + "auth=" + encodeURIComponent(tok), opts);
+    if (res.status === 401 || res.status === 403) throw new Error("NOT_OWNER");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return method === "GET" ? res.json() : true;
+  }
+
+  // ===== قايمة الطلبات =====
+  async function lookup(phone, silent) {
+    S.phone = phone;
+    if (!silent) {
+      setStatus("بندوّر على طلباتك...", "info");
+      listEl.innerHTML = "";
+      goBtn.disabled = true;
+    }
+    try {
+      var key = (await sha256Hex(phone)).slice(0, 32);
+      var res = await fetch(DB + TRACK + "/" + key + ".json", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var data = await res.json();
+      var rows = (data && typeof data === "object")
+        ? Object.keys(data).map(function (id) { return { id: id, o: data[id] }; }).filter(function (r) { return r.o && typeof r.o === "object"; })
+        : [];
+      rows.sort(function (a, b) { return (Number(b.o.t) || 0) - (Number(a.o.t) || 0); });
+      S.rows = rows;
+      if (!rows.length) {
+        setStatus("");
+        listEl.innerHTML = '<div class="empty">مفيش طلبات مسجلة على الرقم ده لحد دلوقتي.<br>لو لسه طالب، جرّب تاني بعد شوية.</div>';
+        return;
+      }
+      if (!silent) setStatus("");
+      listEl.innerHTML = rows.map(function (r) { return cardHtml(r.id, r.o); }).join("");
+      bindList();
+    } catch (e) {
+      setStatus("مش قادر أجيب طلباتك دلوقتي. جرّب تاني بعد لحظة.", "err");
+    } finally {
+      goBtn.disabled = false;
+    }
+    if (!S.timer) {
+      S.timer = setInterval(function () {
+        if (document.hidden) return;
+        if (!S.phone) return;
+        if (editorEl && !editorEl.hidden) return;
+        lookup(S.phone, true);
+      }, 30000);
+    }
+  }
+
+  // ===== اطلب تاني بضغطة =====
+  // بنجهّز السلة من أصناف الطلب القديم بأسعار الكتالوج الحالية، وبنروح للمتجر بالسلعة جاهزة.
+  // الأصناف اللي مش متاحة بنقول للعميل عليها في السلة بدل ما نضيفها بسعر قديم.
+  async function reorderFrom(oid) {
+    var row = S.rows.find(function (r) { return r.id === oid; });
+    if (!row) return;
+    setStatus("بنجهّز سلتك من الطلب القديم...", "info");
+    try {
+      var catalog = await loadCatalog();
+      var cart = {};
+      var skipped = [];
+      var lines = Array.isArray(row.o.it) ? row.o.it : [];
+      lines.forEach(function (i) {
+        var pid = String(i.id || "");
+        var p = catalog.find(function (x) { return String(x.id) === pid; });
+        if (!p || p.available === false || Number(p.price) <= 0) { skipped.push(String(i.n || "منتج")); return; }
+        cart[pid] = { id: pid, name: p.name, price: Number(p.price), qty: Number(i.q) || 1 };
+      });
+      if (!Object.keys(cart).length) {
+        setStatus("منتجات الطلب ده مش متاحة دلوقتي. كلّم المحل على 01288268789.", "err");
+        return;
+      }
+      try {
+        localStorage.setItem("nabil_store_cart_v1", JSON.stringify(cart));
+        if (skipped.length) localStorage.setItem("nabil_reorder_skipped", JSON.stringify(skipped));
+        else localStorage.removeItem("nabil_reorder_skipped");
+      } catch (e) {}
+      setStatus("السلة جاهزة — بنوديك للمتجر...", "ok");
+      location.href = "index.html";
+    } catch (e) {
+      setStatus("مش قادر أجهّز السلة دلوقتي. جرّب تاني بعد لحظة.", "err");
+    }
+  }
+
+  function bindList() {
+    listEl.querySelectorAll("[data-reorder]").forEach(function (b) {
+      b.addEventListener("click", function () { reorderFrom(b.getAttribute("data-reorder")); });
+    });
+    listEl.querySelectorAll("[data-edit]").forEach(function (b) {
+      b.addEventListener("click", function () { openEditor(b.getAttribute("data-edit")); });
+    });
+    listEl.querySelectorAll("[data-cancel]").forEach(function (b) {
+      b.addEventListener("click", function () { requestCancel(b.getAttribute("data-cancel")); });
+    });
+  }
+
+  // ===== إلغاء الطلب: بنبعت طلب للمحل، واللوحة بتنفذه أول ما تشوفه =====
+  async function requestCancel(oid) {
+    var row = S.rows.find(function (r) { return r.id === oid; });
+    if (!row || !isEditable(row.o)) { setStatus("الطلب اتقدّم، الإلغاء بقى من المحل.", "err"); return; }
+    if (!confirm("متأكد إنك عايز تلغي الطلب؟")) return;
+    var id = "SUP-" + Date.now();
+    var payload = {
+      id: id,
+      name: "طلب إلغاء من العميل",
+      phone: S.phone,
+      message: CANCEL_MARK + oid,
+      createdAt: new Date().toISOString(),
+      timestamp: Date.now()
+    };
+    try {
+      // لازم توكن العميل: القواعد بترفض أي كتابة على /complaints من غير هوية
+      var tok = await ensureToken();
+      if (!tok) throw new Error("NO_IDENTITY");
+      var res = await fetch(DB + "/complaints/" + encodeURIComponent(id) + ".json?auth=" + encodeURIComponent(tok), {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setStatus("تم إرسال طلب الإلغاء للمحل. هيتنفّذ خلال دقيقة، وهتلاقي الحالة اتغيّرت هنا.", "ok");
+      setTimeout(function () { lookup(S.phone); }, 4000);
+    } catch (e) {
+      setStatus("مش قادر أبعت طلب الإلغاء دلوقتي. جرّب تاني أو كلّم المحل.", "err");
+    }
+  }
+
+  // ===== تعديل الطلب: نقرأ الطلب، نغيّر الكميات من الكتالوج، نراجع، نأكد =====
+  async function loadCatalog() {
+    if (S.catalog) return S.catalog;
+    var res = await fetch(DB + "/products.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    var data = await res.json();
+    var list = Object.keys(data || {}).map(function (k) { return data[k]; }).filter(function (p) {
+      return p && p.id && p.deleted !== true && p.hidden !== true && p.active !== false && Number(p.price) > 0;
+    });
+    S.catalog = list;
+    return list;
+  }
+  async function openEditor(oid) {
+    var row = S.rows.find(function (r) { return r.id === oid; });
+    if (!row || !isEditable(row.o)) { setStatus("الطلب اتقدّم، التعديل بقى من المحل.", "err"); return; }
+    editorEl.hidden = false;
+    edTitle.textContent = "تعديل الطلب " + (row.o.c || oid);
+    edBody.innerHTML = '<div class="hint">بنجهّز طلبك...</div>';
+    try {
+      var order = await ownerFetch("/orders/" + encodeURIComponent(oid) + ".json", "GET");
+      await loadCatalog();
+      var items = {};
+      var raw = order && order.items;
+      var list = raw && typeof raw === "object" ? Object.values(raw) : [];
+      list.forEach(function (i) {
+        if (!i || !i.id) return;
+        var pid = String(i.pid || i.id);
+        var p = S.catalog.find(function (x) { return String(x.id) === pid; });
+        var price = p ? Number(p.price) : Number(i.price) || 0;
+        items[pid] = { id: pid, name: (p && p.name) || i.name || pid, price: price, qty: Number(i.qty) || 0, oldQty: Number(i.qty) || 0, oldPrice: Number(i.price) || 0, isNew: false };
+      });
+      S.draft = { oid: oid, items: items, oldTotal: Number(row.o.a) || 0, search: "" };
+      S.review = false;
+      renderEditor();
+    } catch (e) {
+      var msg = String(e && e.message);
+      edBody.innerHTML = '<div class="hint" style="color:var(--danger);font-weight:800;">'
+        + (msg === "NO_IDENTITY" || msg === "NOT_OWNER"
+          ? "التعديل متاح من نفس الجهاز اللي طلبت منه بس. افتح الصفحة من تليفونك اللي طلبت بيه، أو كلّم المحل."
+          : "مش قادر أفتح الطلب دلوقتي. جرّب تاني بعد لحظة.")
+        + '</div><div class="ed-actions" style="margin-top:10px;"><button type="button" class="btn-plain" id="edClose2">إغلاق</button></div>';
+      var c2 = document.getElementById("edClose2");
+      if (c2) c2.addEventListener("click", closeEditor);
+    }
+  }
+  function closeEditor() {
+    editorEl.hidden = true;
+    S.draft = null;
+    S.review = false;
+    edBody.innerHTML = "";
+  }
+  function draftTotal() {
+    var t = 0;
+    Object.keys(S.draft.items).forEach(function (k) { var it = S.draft.items[k]; t += it.qty * it.price; });
+    return Math.round(t * 100) / 100;
+  }
+  function diffOf() {
+    var added = [], removed = [], changed = [];
+    var items = S.draft.items;
+    Object.keys(items).forEach(function (k) {
+      var it = items[k];
+      if (it.qty <= 0) { if (!it.isNew) removed.push({ name: it.name, qty: it.oldQty }); return; }
+      if (it.isNew) added.push({ name: it.name, qty: it.qty });
+      else if (it.qty !== it.oldQty) changed.push({ name: it.name, from: it.oldQty, to: it.qty });
+    });
+    return { added: added, removed: removed, changed: changed };
+  }
+  function renderEditor() {
+    var d = S.draft;
+    var rows = Object.keys(d.items).filter(function (k) { return d.items[k].qty > 0 || !d.items[k].isNew; }).map(function (k) {
+      var it = d.items[k];
+      return '<div class="ed-row"><div class="nm">' + esc(it.name) + '<small>' + fmt(it.price) + ' جنيه للوحدة</small></div>'
+        + '<div class="qty"><button type="button" data-dec="' + esc(k) + '">-</button><span>' + fmt(it.qty) + '</span><button type="button" data-inc="' + esc(k) + '">+</button></div>'
+        + '<button type="button" class="rm" data-rm="' + esc(k) + '" title="شيل">×</button></div>';
+    }).join("");
+    var results = "";
+    var q = normAr(d.search);
+    if (q.length >= 2) {
+      var hits = S.catalog.filter(function (p) { return normAr(p.name + " " + (p.category || "")).indexOf(q) !== -1; }).slice(0, 8);
+      results = hits.length
+        ? hits.map(function (p) {
+            var it = d.items[p.id];
+            return '<div class="ed-res"><div class="nm">' + esc(p.name) + '</div><div class="pr">' + fmt(p.price) + ' جنيه</div>'
+              + '<button type="button" data-add="' + esc(p.id) + '">' + (it && it.qty > 0 ? 'زيادة' : 'أضف') + '</button></div>';
+          }).join("")
+        : '<div class="hint">مفيش منتج بالاسم ده.</div>';
+    }
+    var total = draftTotal();
+    var reviewHtml = "";
+    if (S.review) {
+      var df = diffOf();
+      reviewHtml = '<div class="review"><b>مراجعة قبل التأكيد</b><br>'
+        + (df.added.length ? '<span class="plus">هيتزود: ' + df.added.map(function (a) { return esc(a.name) + ' × ' + fmt(a.qty); }).join('، ') + '</span><br>' : '')
+        + (df.removed.length ? '<span class="minus">هيتشال: ' + df.removed.map(function (a) { return esc(a.name); }).join('، ') + '</span><br>' : '')
+        + (df.changed.length ? 'هيتغيّر: ' + df.changed.map(function (a) { return esc(a.name) + ' (' + fmt(a.from) + ' → ' + fmt(a.to) + ')'; }).join('، ') + '<br>' : '')
+        + 'الإجمالي القديم: ' + fmt(d.oldTotal) + ' جنيه<br>الإجمالي الجديد: <b>' + fmt(total) + ' جنيه</b></div>'
+        + '<div class="ed-actions" style="margin-top:10px;"><button type="button" class="btn-ok" id="edConfirm">تأكيد التعديل</button>'
+        + '<button type="button" class="btn-plain" id="edBack">رجوع</button></div>';
+    } else {
+      reviewHtml = '<div class="ed-actions"><button type="button" class="btn-ok" id="edReview">مراجعة التعديل</button>'
+        + '<button type="button" class="btn-plain" id="edClose3">إغلاق</button></div>';
+    }
+    edBody.innerHTML = '<div>' + (rows || '<div class="hint">مفيش أصناف في الطلب.</div>') + '</div>'
+      + '<div class="ed-search"><input id="edSearch" type="search" placeholder="دوّر على منتج تضيفه..." value="' + esc(d.search) + '" /></div>'
+      + '<div class="ed-results">' + results + '</div>'
+      + '<div class="ed-sum">الإجمالي الجديد: ' + fmt(total) + ' جنيه · القديم: ' + fmt(d.oldTotal) + ' جنيه</div>'
+      + reviewHtml;
+    bindEditor();
+  }
+  function bindEditor() {
+    var d = S.draft;
+    edBody.querySelectorAll("[data-inc]").forEach(function (b) {
+      b.addEventListener("click", function () { var k = b.getAttribute("data-inc"); d.items[k].qty = Math.min(50, (d.items[k].qty || 0) + 1); S.review = false; renderEditor(); });
+    });
+    edBody.querySelectorAll("[data-dec]").forEach(function (b) {
+      b.addEventListener("click", function () { var k = b.getAttribute("data-dec"); d.items[k].qty = Math.max(0, (d.items[k].qty || 0) - 1); S.review = false; renderEditor(); });
+    });
+    edBody.querySelectorAll("[data-rm]").forEach(function (b) {
+      b.addEventListener("click", function () { var k = b.getAttribute("data-rm"); d.items[k].qty = 0; S.review = false; renderEditor(); });
+    });
+    edBody.querySelectorAll("[data-add]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var pid = b.getAttribute("data-add");
+        var p = S.catalog.find(function (x) { return String(x.id) === pid; });
+        if (!p) return;
+        if (!d.items[pid]) d.items[pid] = { id: pid, name: p.name, price: Number(p.price), qty: 0, oldQty: 0, oldPrice: 0, isNew: true };
+        d.items[pid].qty = Math.min(50, (d.items[pid].qty || 0) + 1);
+        S.review = false;
+        renderEditor();
+      });
+    });
+    var search = document.getElementById("edSearch");
+    if (search) {
+      var t = null;
+      search.addEventListener("input", function () {
+        clearTimeout(t);
+        var v = search.value;
+        t = setTimeout(function () { d.search = v; renderEditor(); var el = document.getElementById("edSearch"); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }, 200);
+      });
+    }
+    var rev = document.getElementById("edReview");
+    if (rev) rev.addEventListener("click", function () {
+      var df = diffOf();
+      if (!df.added.length && !df.removed.length && !df.changed.length) { setStatus("مفيش أي تغيير في الطلب.", "err"); return; }
+      S.review = true; renderEditor();
+    });
+    var back = document.getElementById("edBack");
+    if (back) back.addEventListener("click", function () { S.review = false; renderEditor(); });
+    var close3 = document.getElementById("edClose3");
+    if (close3) close3.addEventListener("click", closeEditor);
+    var confirmBtn = document.getElementById("edConfirm");
+    if (confirmBtn) confirmBtn.addEventListener("click", submitEdit);
+  }
+  async function submitEdit() {
+    var d = S.draft;
+    if (!d) return;
+    var items = {};
+    Object.keys(d.items).forEach(function (k) {
+      var it = d.items[k];
+      if (it.qty > 0) items[it.id] = { id: it.id, name: it.name, price: it.price, qty: it.qty };
+    });
+    if (!Object.keys(items).length) { setStatus("الطلب لازم يبقى فيه صنف واحد على الأقل. لو عايز تلغيه استخدم «إلغاء الطلب».", "err"); return; }
+    var btn = document.getElementById("edConfirm");
+    if (btn) { btn.disabled = true; btn.textContent = "بنسجّل التعديل..."; }
+    try {
+      await ownerFetch("/orders/" + encodeURIComponent(d.oid) + ".json", "PATCH", {
+        items: items,
+        total: draftTotal(),
+        updatedAt: Date.now()
+      });
+      closeEditor();
+      setStatus("تم تعديل طلبك. الإجمالي الجديد " + fmt(draftTotal()) + " جنيه، والمحل هيشوف التعديل.", "ok");
+      setTimeout(function () { lookup(S.phone); }, 3000);
+    } catch (e) {
+      var msg = String(e && e.message);
+      setStatus(msg === "NO_IDENTITY" || msg === "NOT_OWNER"
+        ? "مش قادر أعدّل الطلب من الجهاز ده. افتح الصفحة من التليفون اللي طلبت بيه أو كلّم المحل."
+        : "مش قادر أحفظ التعديل دلوقتي. جرّب تاني.", "err");
+      if (btn) { btn.disabled = false; btn.textContent = "تأكيد التعديل"; }
+    }
+  }
+
+  document.getElementById("edClose").addEventListener("click", closeEditor);
+  editorEl.addEventListener("click", function (e) { if (e.target === editorEl) closeEditor(); });
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var phone = digitsOnly(phoneEl.value);
+    if (phone.length < 10 || phone.length > 12) { setStatus("اكتب رقم الموبايل كامل (11 رقم).", "err"); return; }
+    try { localStorage.setItem("nabil_track_phone", phone); } catch (e) {}
+    phoneEl.value = phone;
+    lookup(phone);
+  });
+  try {
+    var saved = localStorage.getItem("nabil_track_phone");
+    if (saved && digitsOnly(saved).length >= 10) phoneEl.value = digitsOnly(saved);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
