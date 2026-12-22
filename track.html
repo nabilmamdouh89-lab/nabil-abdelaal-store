@@ -136,6 +136,12 @@
   .ord-deliv { margin:8px 0 0; font-weight:800; color:var(--navy); font-size:13px; }
   .ord-deliv b { color:var(--navy); }
 
+
+  .btn-reorder {
+    width: 100%; margin-top: 8px; border: 1.5px solid var(--navy); border-radius: 13px; background: #fff;
+    color: var(--navy); font-family: inherit; font-size: 14px; font-weight: 900; padding: 12px 10px; cursor: pointer;
+  }
+  .btn-reorder:active { background: #eef4fc; }
 </style>
 </head>
 <body>
@@ -267,6 +273,7 @@
       + '<div class="ord-foot"><span class="ord-total">' + fmt(o.a) + ' <small>جنيه</small></span>'
       + '<span class="ord-upd">' + (updated ? 'آخر تحديث ' + esc(dateText(updated)) : '') + '</span></div>'
       + actions
+      + '<button type="button" class="btn-reorder" data-reorder="' + esc(id) + '">اطلب تاني بضغطة</button>'
       + '</article>';
   }
   function setStatus(msg, kind) {
@@ -350,7 +357,45 @@
       }, 30000);
     }
   }
+
+  // ===== اطلب تاني بضغطة =====
+  // بنجهّز السلة من أصناف الطلب القديم بأسعار الكتالوج الحالية، وبنروح للمتجر بالسلعة جاهزة.
+  // الأصناف اللي مش متاحة بنقول للعميل عليها في السلة بدل ما نضيفها بسعر قديم.
+  async function reorderFrom(oid) {
+    var row = S.rows.find(function (r) { return r.id === oid; });
+    if (!row) return;
+    setStatus("بنجهّز سلتك من الطلب القديم...", "info");
+    try {
+      var catalog = await loadCatalog();
+      var cart = {};
+      var skipped = [];
+      var lines = Array.isArray(row.o.it) ? row.o.it : [];
+      lines.forEach(function (i) {
+        var pid = String(i.id || "");
+        var p = catalog.find(function (x) { return String(x.id) === pid; });
+        if (!p || p.available === false || Number(p.price) <= 0) { skipped.push(String(i.n || "منتج")); return; }
+        cart[pid] = { id: pid, name: p.name, price: Number(p.price), qty: Number(i.q) || 1 };
+      });
+      if (!Object.keys(cart).length) {
+        setStatus("منتجات الطلب ده مش متاحة دلوقتي. كلّم المحل على 01288268789.", "err");
+        return;
+      }
+      try {
+        localStorage.setItem("nabil_store_cart_v1", JSON.stringify(cart));
+        if (skipped.length) localStorage.setItem("nabil_reorder_skipped", JSON.stringify(skipped));
+        else localStorage.removeItem("nabil_reorder_skipped");
+      } catch (e) {}
+      setStatus("السلة جاهزة — بنوديك للمتجر...", "ok");
+      location.href = "index.html";
+    } catch (e) {
+      setStatus("مش قادر أجهّز السلة دلوقتي. جرّب تاني بعد لحظة.", "err");
+    }
+  }
+
   function bindList() {
+    listEl.querySelectorAll("[data-reorder]").forEach(function (b) {
+      b.addEventListener("click", function () { reorderFrom(b.getAttribute("data-reorder")); });
+    });
     listEl.querySelectorAll("[data-edit]").forEach(function (b) {
       b.addEventListener("click", function () { openEditor(b.getAttribute("data-edit")); });
     });
