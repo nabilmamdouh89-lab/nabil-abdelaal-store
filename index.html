@@ -416,6 +416,14 @@
   .ord-card { background:#fff; border:1px solid var(--border); border-top:4px solid var(--navy); border-radius:14px; padding:12px; margin-top:10px; box-shadow:0 2px 8px rgba(11,36,71,.06); font-size:13px; }
   .ord-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .ord-code { font-weight:900; color:var(--navy); font-size:14px; direction:ltr; }
+  /* كارت التتبع: العميل بيفتحه ويقفله براحته، والاختيار محفوظ على جهازه */
+  .ord-toggle { width:100%; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .ord-toggle:active { opacity:.75; }
+  .ord-right { display:flex; align-items:center; gap:8px; }
+  .ord-chev { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:rgba(11,36,71,.08); color:var(--navy); font-size:13px; line-height:1; transition:transform .18s ease; }
+  .ord-card.open .ord-chev { transform:rotate(180deg); }
+  .ord-body { display:none; }
+  .ord-card.open .ord-body { display:block; }
   .ord-steps { display:flex; gap:4px; margin:10px 0; }
   .ord-step { flex:1; text-align:center; font-size:11px; font-weight:700; padding:6px 2px; border-radius:8px; background:#e8f1fb; color:#64748b; border:1px solid #bfd3e8; }
   .ord-step.on { background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -2661,18 +2669,24 @@ function renderOldOrders(done) {
   state.oldOrdersLoaded = true;
   const box = document.getElementById("oldOrdersList");
   if (!box) return;
-  box.innerHTML = done.length ? done.map(renderTrackedOrderCard).join("") : `<div class="order-box">مفيش معاملات قديمة لسه.</div>`;
+  box.innerHTML = done.length ? done.map(o => renderTrackedOrderCard(o, { static: true })).join("") : `<div class="order-box">مفيش معاملات قديمة لسه.</div>`;
   const c = document.getElementById("oldOrdersCount");
   if (c) c.textContent = done.length ? " (" + done.length.toLocaleString("ar-EG") + ")" : "";
 }
 
-function renderTrackedOrderCard(found) {
+function trackCardOpen(key) {
+  try { return localStorage.getItem("nabil_track_open_" + key) === "1"; } catch (e) { return false; }
+}
+
+function renderTrackedOrderCard(found, opts) {
+  const collapsible = !(opts && opts.static === true);
   const orderKey = String(found._key || found.id || "");
   const statusText = String(found.status || "قيد التجهيز");
   const isFreshOrder = statusText.includes("قيد التجهيز") && !orderAcceptedByStore(found) && !(found && found.ready === true);
   const displayStatus = isFreshOrder ? "تم استلام طلبك" : statusText;
   const itemsText = orderItemsList(found).map(i => `${escapeHtml(i.name)} (${escapeHtml(i.qty)})`).concat(orderBundlesText(found)).join("، ");
   const allowChange = canCustomerModifyOrder(statusText, found);
+  const stl = statusText;
   const actionsHtml = allowChange
     ? `
       <div class="order-actions">
@@ -2680,7 +2694,6 @@ function renderTrackedOrderCard(found) {
         <button type="button" class="btn-primary" data-request-change="${escapeHtml(orderKey)}">تعديل الطلب</button>
       </div>`
     : `<div style="margin-top:8px;font-size:12px;color:var(--muted);">${stl.includes("قيد التجهيز") ? "المحل بدأ يجهّز طلبك، فالتعديل والإلغاء من هنا اتقفلوا. كلّم المحل على 01288268789 لو محتاج تغيّر حاجة." : "حالة الطلب اتحدّثت من المحل ومينفعش نعدّله أو نلغيه من هنا دلوقتي."}</div>`;
-  const stl = statusText;
   const cancelled = stl.includes("ملغ");
   // نفس مراحل صفحة التتبع بالظبط: تم استلام طلبك / قيد التجهيز / جاهز للمندوب / مع المندوب / تم التسليم
   const stage = cancelled ? -1
@@ -2693,15 +2706,23 @@ function renderTrackedOrderCard(found) {
     + orderBundlesList(found).map(b => { const un = lineIsUnavail(found, "b", b); return `<div class="ord-line ${un ? "un" : ""}"><span>${escapeHtml(orderBundlesText({ bundles: { x: b } })[0])}<small>${escapeHtml(b.price)} جنيه × ${escapeHtml(b.qty)}</small>${un ? `<div class="un-tag">العرض ده كله مش متوفر حالياً</div>` : ""}</span><b>${(Number(b.price) || 0) * (Number(b.qty) || 0)} جنيه</b></div>`; }).join("");
   const ded = orderDeducted(found);
   const unNote = ded > 0 ? `<div class="un-note">في أصناف مش متوفرة في طلبك. اتخصم ${ded} جنيه من الإجمالي (كان ${orderGross(found)} جنيه). لأي استفسار تواصل مع المحل.</div>` : "";
+  const isOpen = collapsible ? trackCardOpen(orderKey) : true;
+  const codeHtml = `<span class="ord-code">${escapeHtml(orderKey)}</span>`;
+  const badgeHtml = getStatusBadgeHtml(displayStatus);
+  const headHtml = collapsible
+    ? `<button type="button" class="ord-head ord-toggle" data-track-toggle="${escapeHtml(orderKey)}" aria-expanded="${isOpen ? "true" : "false"}">${codeHtml}<span class="ord-right">${badgeHtml}<span class="ord-chev" aria-hidden="true">▾</span></span></button>`
+    : `<div class="ord-head">${codeHtml}${badgeHtml}</div>`;
   return `
-    <div class="ord-card">
-      <div class="ord-head"><span class="ord-code">${escapeHtml(orderKey)}</span>${getStatusBadgeHtml(displayStatus)}</div>
-      ${steps}
-      ${found.deliveryLabel || found.deliveryDay ? `<div class="ord-deliv">التوصيل: <b>${escapeHtml(found.deliveryLabel || deliveryLabelForIso(found.deliveryDay))}</b></div>` : ""}
-      ${rows}
-      ${unNote}
-      <div class="ord-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(found))} جنيه</span></div>
-      ${actionsHtml}
+    <div class="ord-card${isOpen ? " open" : ""}">
+      ${headHtml}
+      <div class="ord-body">
+        ${steps}
+        ${found.deliveryLabel || found.deliveryDay ? `<div class="ord-deliv">التوصيل: <b>${escapeHtml(found.deliveryLabel || deliveryLabelForIso(found.deliveryDay))}</b></div>` : ""}
+        ${rows}
+        ${unNote}
+        <div class="ord-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(found))} جنيه</span></div>
+        ${actionsHtml}
+      </div>
     </div>`;
 }
 
@@ -2724,6 +2745,17 @@ function flashOrderMsg(text, kind, ms) {
 
 function bindTrackedOrderActions() {
   const out = document.getElementById("trackResult");
+  out.querySelectorAll("[data-track-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-track-toggle");
+      const card = btn.closest(".ord-card");
+      if (!card) return;
+      const open = !card.classList.contains("open");
+      card.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      try { localStorage.setItem("nabil_track_open_" + key, open ? "1" : "0"); } catch (e) {}
+    });
+  });
   out.querySelectorAll("[data-request-change]").forEach(btn => {
     btn.addEventListener("click", () => {
       const oid = btn.getAttribute("data-request-change");
