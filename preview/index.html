@@ -2332,7 +2332,8 @@ function updateCartBadge() {
   const countEl = document.getElementById("cartCountText");
   if (countEl) countEl.textContent = unitWord(totalQty);
   const barTotal = Object.values(state.cart).reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
-  document.getElementById("cartBarTotal").textContent = barTotal + " جنيه";
+  const barPay = Math.max(0, Math.round((barTotal - couponDiscountFor(barTotal)) * 100) / 100);
+  document.getElementById("cartBarTotal").textContent = barPay + " جنيه";
 }
 
 function renderCartModal() {
@@ -2378,7 +2379,7 @@ function renderCartModal() {
         </div>
       </div>
     `;
-  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
+  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${(() => { const d = couponDiscountFor(total); return d > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${d} جنيه</span></div><div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - d) * 100) / 100} جنيه</span></div>` : ""; })()}${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
 
   const disc = couponDiscountFor(total);
   totalEl.innerHTML = `<div>الإجمالي: ${total} جنيه</div>`
