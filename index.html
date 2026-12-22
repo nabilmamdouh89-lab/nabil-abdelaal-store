@@ -1680,7 +1680,13 @@ function renderCouponUi() {
   if (!state.coupon) { box.style.display = "none"; box.innerHTML = ""; return; }
   const openBtn = document.getElementById("couponOpenBtn");
   const form = document.getElementById("couponForm");
-  if (openBtn && form) { form.style.display = "none"; openBtn.style.display = "none"; }
+  // الكوبون المتطبق: الخانة بتفضل ظاهرة بإطار أخضر وعلامة صح
+  if (openBtn) openBtn.style.display = "none";
+  if (form) form.style.display = "";
+  const okInp = document.getElementById("couponInput");
+  const okChk = document.getElementById("couponCheck");
+  if (okInp) { if (!okInp.value) okInp.value = state.coupon.code; okInp.classList.remove("err"); okInp.classList.add("ok"); }
+  if (okChk) okChk.classList.add("show");
   const c = couponsCache.map ? couponsCache.map[state.coupon.code] : null;
   const label = c && c.type === "percent" ? `خصم ${c.value}٪` : (c ? `خصم ${c.value} جنيه` : "خصم");
   box.style.display = "flex";
