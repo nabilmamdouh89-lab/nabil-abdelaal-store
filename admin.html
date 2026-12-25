@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- admin-build: b2 -->
+<!-- admin-build: b3 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
@@ -2321,7 +2321,12 @@ let pickedCat = null;
 const CAT_PIN_ADMIN = { "السلع الاساسيه": 1, "المجمدات": 2 };
 function renderCategoriesList() {
   const container = document.getElementById("categoriesList");
+  // الأقسام الفاضية (٠ منتجات) مش بتظهر في القايمة — من غير حذفها من الداتا. «منظفات» مستثناة وبتفضل زي ما هي
+  const catCounts = {};
+  (adminState.products || []).forEach(p => { const c = p && p.category; if (c) catCounts[c] = (catCounts[c] || 0) + 1; });
+  const CAT_ALWAYS_SHOW = ["منظفات"];
   const all = allCategories()
+    .filter(cat => (catCounts[cat] || 0) > 0 || CAT_ALWAYS_SHOW.indexOf(cat) !== -1)
     .map((cat, i) => ({ cat: cat, rank: Object.prototype.hasOwnProperty.call(CAT_PIN_ADMIN, cat) ? CAT_PIN_ADMIN[cat] : 100 + i }))
     .sort((a, b) => a.rank - b.rank)
     .map(x => x.cat);
@@ -3455,8 +3460,7 @@ function renderOrdersAdmin() {
           <div class="ao-more-head"><div class="ao-more-t"><b>أدوات الطلب</b><span class="ao-more-code">${escapeHtml(oid)}</span></div><button type="button" class="ao-more-x" data-more-close="1" aria-label="إغلاق">×</button></div>
           <div class="ao-sec"><div class="ao-sec-t">المرحلة</div>${stageRowHtml(o, oid)}</div>
           <div class="ao-sec"><div class="ao-sec-t">المدفوع كاش</div><div class="ao-pay">
-          <label>المدفوع كاش</label>
-          <input class="ao-in-paid" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(paidShown)}" placeholder="0" data-paidin="${escapeHtml(oid)}" />
+          <input class="ao-in-paid" aria-label="المدفوع كاش" type="number" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(paidShown)}" placeholder="0" data-paidin="${escapeHtml(oid)}" />
           <button type="button" class="btn-outline ao-paidbtn" data-paid="${escapeHtml(oid)}">حفظ</button>
           <span class="ao-paymsg" data-paymsg="${escapeHtml(oid)}">${paidNow > 0 ? (dueNow > 0 ? `متبقي ${escapeHtml(String(dueNow))} جنيه` : "مدفوع بالكامل") : ""}</span>
         </div></div>
@@ -3525,6 +3529,7 @@ function renderOrdersAdmin() {
     el.innerHTML = summary + `<div class="day-groups">${dayGroupsHtml(shown, isDel ? orderRemovalDayKey : null, isDel ? ((a, b) => remTime(b) - remTime(a)) : null)}</div>`;
     bindDayGroups(el);
   }
+  try { if (window.pvRestoreCardSheet) window.pvRestoreCardSheet(); } catch (e) {}
 
   el.querySelectorAll("[data-st]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -3899,6 +3904,8 @@ function renderOrdersAdmin() {
         delete paidDraft[oid];
         delete adminManualOpen["pay:" + oid];
         await loadAllAdminData();
+        // بنرسم الطلبات هنا على طول عشان الشيت يفضل مفتوح والقيمة والبادج يتحدّثوا في نفس اللحظة
+        try { renderOrdersAdmin(); } catch (e) {}
       } catch (err) {
         btn.disabled = false;
         if (msg) msg.textContent = "تعذّر الحفظ: " + ((err && err.message) || "خطأ");
@@ -5170,7 +5177,7 @@ function renderTaqfila() {
   orders.forEach(o => {
     if (orderIsCancelled(o)) { cancelled++; return; }
     // «جديد» = لسه المحل ما استلمهوش، فمش مبيعات محققة
-    if (!orderAccepted(o)) { newCount += 1; newSum += orderTotal(o); return; }
+    if (!orderAccepted(o)) { newCount += 1; newSum += orderTotal(o); } // لسه المحل ما أكدهاش — بتتحسب مبيعات زي باقي التابات
     n += 1;
     const tot = orderTotal(o);
     const paid = orderPaid(o);
@@ -5212,7 +5219,7 @@ function renderTaqfila() {
   if (newCount) {
     html += '<div class="hs-card" style="border-color:#c7d7f5;background:#f5f9ff;"><div class="hs-ttl"><span class="hs-dot"></span>طلبات جديدة لسه المحل ما أكدهاش</div>'
       + '<div class="hs-amt" style="font-size:22px;">' + fmt(newSum) + ' <small>جنيه</small></div>'
-      + '<div class="hs-meta">' + fmt(newCount) + ' طلب مستني تأكيد المحل، مش داخل في المبيعات فوق</div></div>';
+      + '<div class="hs-meta">' + fmt(newCount) + ' طلب مستني تأكيد المحل — محسوبين في «بعت النهاردة» زي باقي التابات</div></div>';
   }
   html += '<div class="hs-sub">مع كل مندوب</div>';
   html += rowsHtml ? '<div class="hs-days">' + rowsHtml + '</div>'
@@ -5929,13 +5936,14 @@ function stageRowHtml(o, oid) {
       if (!o) return;
       if (o.deleted === true) return;
       var st = String(o.status || "قيد التجهيز");
-      // العدّاد والبادج: الطلبات اللي محتاجة شغل بس — مش ملغية، مش مسلَّمة، مش محذوفة، وكل طلب مرة واحدة
-      if (st.indexOf("ملغ") === -1 && st.indexOf("تم التسليم") === -1) {
-        if (st.indexOf("قيد التجهيز") !== -1) pending++;
-        else if (st.indexOf("قيد التوصيل") !== -1) deliv++;
-      }
+      if (st.indexOf("ملغ") !== -1) return; // الملغي مش محسوب في أي حاجة
+      var k = (typeof orderStageKey === "function") ? orderStageKey(o) : "new";
+      // العدّاد والبادج: الطلبات اللي محتاجة شغل بس — «جديد» لحد ما المحل يقبله، و«مع المندوب» بعده
+      if (k === "new") pending++;
+      else if (k === "way") deliv++;
+      // المبيعات: نفس تعريف التقارير والحسابات والتقفيلة — كل طلب غير ملغي وغير محذوف
       var t = Number(o.timestamp || 0);
-      if (orderAccepted(o) && t >= start.getTime()) {
+      if (t >= start.getTime()) {
         sales += (typeof orderTotal === "function") ? Number(orderTotal(o)) || 0 : Number(o.total) || 0;
       }
     });
@@ -6059,7 +6067,15 @@ if ('serviceWorker' in navigator) {
       var mAddr = line.match(/^(?:العنوان|عنوان)\s*[:\-]?\s*(.+)$/);
       if (mName && !name) { name = mName[1].trim(); if (mPhone) phone = phone || mPhone[1]; return; }
       if (mAddr && !address) { address = mAddr[1].trim(); return; }
-      if (!phone && mPhone) { phone = mPhone[1]; }
+      // أي سطر فيه رقم موبايل = سطر بيانات العميل، مش صنف
+      if (mPhone) {
+        if (!phone) phone = mPhone[1];
+        if (!name) {
+          var rest = line.replace(/01\d{9}/, " ").replace(/[—\-–:|]+/g, " ").replace(/\s+/g, " ").trim();
+          if (rest && !/^(?:الاسم|اسمي|الأسم|رقم|الرقم|موبايل|الموبايل|تليفون|التليفون|هاتف|جوال|فون|واتس|واتساب)$/.test(rest)) name = rest;
+        }
+        return;
+      }
       rows.push({ text: line, qty: 1, price: 0 });
     });
     return { rows: rows, name: name, phone: phone, address: address };
@@ -6331,7 +6347,13 @@ function pvItemRowsHtml(o, oid) {
   }, true);
 
   // ---------- ورقة أدوات الطلب ----------
+  var pvOpenOid = null;
+  function pvClearSheetFlags() {
+    try { Object.keys(adminManualOpen).forEach(function (k) { if (k.indexOf("sheet:") === 0) delete adminManualOpen[k]; }); } catch (e) {}
+  }
   function closeCardSheet() {
+    pvOpenOid = null;
+    pvClearSheetFlags();
     $$(".ao-card.sheet-open").forEach(function (c) { c.classList.remove("sheet-open"); });
     document.body.classList.remove("pv-sheet-open");
   }
@@ -6339,11 +6361,25 @@ function pvItemRowsHtml(o, oid) {
     closeCardSheet();
     var card = document.querySelector('.ao-card[data-card="' + (window.CSS && CSS.escape ? CSS.escape(oid) : oid) + '"]');
     if (!card) return;
+    pvOpenOid = String(oid);
+    // طول ما الشيت مفتوح التحديث التلقائي ما بيعيدش رسم الطلبات، فاللي ممدوح بيكتبه (مدفوع/سعر/كمية) مش بيضيع
+    try { adminManualOpen["sheet:" + pvOpenOid] = true; } catch (e) {}
     card.classList.add("sheet-open");
     document.body.classList.add("pv-sheet-open");
     var panel = card.querySelector(".ao-more");
     if (panel) panel.scrollTop = 0;
   }
+  // بعد أي إعادة رسم (تحديث يدوي أو ضغطة مرحلة) بنرجّع الشيت زي ما كان
+  window.pvRestoreCardSheet = function () {
+    if (!pvOpenOid) return;
+    var card = document.querySelector('.ao-card[data-card="' + (window.CSS && CSS.escape ? CSS.escape(pvOpenOid) : pvOpenOid) + '"]');
+    if (!card) return;
+    if (!card.classList.contains("sheet-open")) {
+      card.classList.add("sheet-open");
+      document.body.classList.add("pv-sheet-open");
+    }
+    try { adminManualOpen["sheet:" + pvOpenOid] = true; } catch (e) {}
+  };
   window.pvCloseCardSheet = closeCardSheet;
 
   // الأصناف جوه الشيت: بنضغط زرار الصنف الحقيقي اللي في السطر (مفيش تكرار للوظيفة)
