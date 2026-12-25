@@ -1688,12 +1688,17 @@ function loyaltyKey(phone) {
 }
 function loyaltyPoints() { return (state.loyalty && Number(state.loyalty.points)) || 0; }
 function loyaltyDiscountNow() { return loyaltyPoints() >= LOYALTY.target ? LOYALTY.discount : 0; }
+async function loyaltyRead(k) {
+  const res = await dbReq("GET", "/" + LOYALTY.base + "/" + k + ".json?_t=" + Date.now());
+  const txt = await res.text();
+  try { return JSON.parse(txt); } catch (e) { return null; }
+}
 async function loyaltyFetch(phone) {
   const k = loyaltyKey(phone);
   if (!k) { state.loyalty = null; loyaltyBarRender(); return null; }
   try {
     await ensureToken();
-    const v = await dbReq("GET", "/" + LOYALTY.base + "/" + k + ".json");
+    const v = await loyaltyRead(k);
     state.loyalty = { phone: k, points: Number(v && v.points) || 0, redemptions: Number(v && v.redemptions) || 0 };
   } catch (e) { state.loyalty = null; }
   loyaltyBarRender();
@@ -1718,7 +1723,7 @@ async function loyaltyAfterOrder(phone, paidTotal, redeemed, orderId) {
   let base = 0, red = 0;
   try {
     await ensureToken();
-    const cur = await dbReq("GET", "/" + LOYALTY.base + "/" + k + ".json");
+    const cur = await loyaltyRead(k);
     base = redeemed ? 0 : (Number(cur && cur.points) || 0);
     red = Number(cur && cur.redemptions) || 0;
   } catch (e) {}
