@@ -274,6 +274,42 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card.st-way .ao-head .badge{background:#1f6f6b;color:#fff}
 .ao-card.st-done .ao-head .badge{background:#2e6b45;color:#fff}
 .ao-card.st-cancel .ao-head .badge{background:#7b8189;color:#fff}
+/* ---------- كارت الطلب المسلَّم: أخضر بالكامل عشان يبان إنه خلص بنظرة واحدة ---------- */
+.ao-card.st-done{
+  background:linear-gradient(180deg,#d9f4e4 0%,#c0e9d0 100%);
+  border:1.5px solid #4cb87a;
+  box-shadow:0 8px 22px rgba(21,94,55,.18);
+}
+.ao-card.st-done .ao-head{background:rgba(21,128,61,.10);border-radius:12px;padding:6px 8px}
+.ao-card.st-done::before{background:#15803d;width:6px !important;opacity:1 !important}
+.ao-card.st-done .ao-head .badge{background:#15803d;color:#fff;box-shadow:0 2px 8px rgba(21,128,61,.35)}
+.ao-card.st-done .ao-head .badge::before{content:"✓ ";font-weight:900}
+.ao-card.st-done .ao-code{background:#ffffff;border-color:#9fd9b6;color:#15803d}
+.ao-card.st-done .ao-cust{background:rgba(255,255,255,.6);border-radius:12px;padding:8px 10px;color:#166534}
+.ao-card.st-done .ao-cust strong{color:#14532d}
+.ao-card.st-done .ao-deliv,.ao-card.st-done .ao-deliv b{color:#166534}
+.ao-card.st-done .ao-line{border-bottom-color:#a7e0bf}
+.ao-card.st-done .ao-line-name,.ao-card.st-done .ao-line-amt,.ao-card.st-done .ao-line b{color:#14532d}
+.ao-card.st-done .ao-line-sub{color:#3d7a55}
+.ao-card.st-done .ao-total{border-top:2px solid #15803d;color:#14532d;font-size:15px;margin-top:10px;padding-top:8px}
+.ao-card.st-done .ao-total span{color:#14532d}
+.ao-card.st-done .ao-total span:last-child{color:#15803d;font-size:16.5px}
+.ao-card.st-done .ao-pay{background:rgba(255,255,255,.7);border:1px solid #9fd9b6;border-radius:12px;padding:8px 10px}
+.ao-card.st-done .ao-pay label{color:#166534}
+.ao-card.st-done .ao-paymsg{color:#166534}
+.ao-card.st-done .btn-outline{background:#ffffff;border-color:#8ed3aa;color:#15803d}
+.ao-card.st-done .ao-stage{background:#ffffff;border-color:#a7e0bf;color:#166534}
+.ao-card.st-done .ao-stage.past{background:#f0fbf4;border-color:#b7e6c9;color:#3d7a55}
+.ao-card.st-done .ao-stage.cur,.ao-card.st-done .ao-stage.on{background:#15803d;border-color:#15803d;color:#fff}
+.ao-card.st-done .ao-stage.cur:disabled{opacity:1;filter:none}
+.ao-card.st-done .ao-stage-note{color:#166534}
+.ao-card.st-done .ao-manwrap{border-color:#a7e0bf}
+/* فاصل مجموعة «مع المندوب» في تاب الطلبات الشغالة */
+.ord-group-head{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:13px;font-weight:900;color:#1f6f6b}
+.ord-group-head::after{content:"";flex:1 1 auto;height:1px;background:#cfe4e2}
+.ord-group-head span{background:#e6f4f3;border:1px solid #b9dcd9;color:#1f6f6b;border-radius:999px;padding:1px 9px;font-size:11.5px}
+.ao-card.st-done .ao-man-tag{background:#dcfce7;border-color:#86efac;color:#15803d}
+
 .ao-stage:disabled{opacity:.55;cursor:default;filter:grayscale(.25)}
 .ao-stage-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
 .wa-cust{display:grid;gap:6px;margin-bottom:10px}
@@ -3010,7 +3046,7 @@ function dayGroupsHtml(cards) {
   if (map.has("")) keys.push("");
   const today = todayDayKey();
   return keys.map(k => {
-    const list = map.get(k);
+    const list = map.get(k).slice().sort((a, b) => (orderTimeMs(a.o) || 0) - (orderTimeMs(b.o) || 0));
     const total = list.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
     const open = Object.prototype.hasOwnProperty.call(dayGroupOpen, k) ? dayGroupOpen[k] : (k === today);
     return `<details class="day-group" data-day="${escapeHtml(k)}"${open ? " open" : ""}>`
@@ -3374,14 +3410,23 @@ function renderOrdersAdmin() {
   const sumOf = arr => arr.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
   const removedCards = cancelledCards.concat(deletedCards);
   updateOrdersTabs(activeCards.length, sumOf(activeCards), doneCards.length, sumOf(doneCards), removedCards.length, sumOf(removedCards));
-  const shown = ordersTabSel === "done" ? doneCards : ordersTabSel === "deleted" ? removedCards : activeCards;
+  // ترتيب ثابت ومفهوم: اللي لسه ما خرجش (تم استلام / قيد التجهيز) فوق، وبعده «مع المندوب» —
+  // وجوه كل مجموعة بالوقت (الأقدم الأول) عشان ما يتغيّرش مكان الكارت مع كل تحديث
+  const grpRank = c => { const k = orderStageKey(c.o); return (k === "new" || k === "prep") ? 0 : 1; };
+  const byOrderTime = (a, b) => (orderTimeMs(a.o) || 0) - (orderTimeMs(b.o) || 0);
+  const activeSorted = activeCards.slice().sort((a, b) => grpRank(a) - grpRank(b) || byOrderTime(a, b));
+  const activeMain = activeSorted.filter(c => grpRank(c) === 0);
+  const activeWay = activeSorted.filter(c => grpRank(c) === 1);
+  const shown = ordersTabSel === "done" ? doneCards : ordersTabSel === "deleted" ? removedCards : activeSorted;
   const emptyMsg = qSearch
     ? `مفيش طلب مطابق لـ «${escapeHtml(ordersSearchQ)}».`
     : (ordersTabSel === "done" ? "مفيش طلبات مسلّمة لسه." : ordersTabSel === "deleted" ? "مفيش طلبات محذوفة أو ملغية." : "مفيش طلبات شغالة دلوقتي.");
   if (!shown.length) {
     el.innerHTML = `<div style="color:var(--muted);">${emptyMsg}</div>`;
   } else if (ordersTabSel === "active") {
-    el.innerHTML = `<div class="grid-2">${shown.map(c => c.html).join("")}</div>`;
+    el.innerHTML =
+      (activeMain.length ? `<div class="grid-2">${activeMain.map(c => c.html).join("")}</div>` : "")
+      + (activeWay.length ? `<div class="ord-group-head">🛵 مع المندوب <span>${activeWay.length}</span></div><div class="grid-2">${activeWay.map(c => c.html).join("")}</div>` : "");
   } else {
     // «تم التسليم» و«المحذوفة»: مجموعات بالتاريخ — النهاردة مفتوحة والباقي مطوي
     const summary = ordersTabSel === "done" ? dayCourierSummaryHtml(shown) : dayDeletedSummaryHtml(shown);
@@ -6276,8 +6321,9 @@ function pvItemRowsHtml(o, oid) {
 
   setActive("ordersTab");
 
-  // ---------- وضع المعاينة ببيانات تجريبية: يفتح تلقائيًا (و ?demo=0 للدخول الحقيقي) ----------
-  var DEMO = new URLSearchParams(location.search).get("demo") !== "0";  // المعاينة بتفتح على البيانات التجريبية افتراضيًا
+  // ---------- وضع المعاينة ببيانات تجريبية (يتعطّل في النسخة الحقيقية) ----------
+  var PRODMODE = false;
+  var DEMO = PRODMODE ? false : (new URLSearchParams(location.search).get("demo") !== "0");
   if (!DEMO) return;
 
   document.body.classList.add("pv-demo-on");
