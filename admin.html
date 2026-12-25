@@ -274,6 +274,37 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .ao-card.st-way .ao-head .badge{background:#1f6f6b;color:#fff}
 .ao-card.st-done .ao-head .badge{background:#2e6b45;color:#fff}
 .ao-card.st-cancel .ao-head .badge{background:#7b8189;color:#fff}
+/* ---------- كارت الطلب المسلَّم: أخضر بالكامل عشان يبان إنه خلص بنظرة واحدة ---------- */
+.ao-card.st-done{
+  background:linear-gradient(180deg,#e9f8ef 0%,#d8f0e2 100%);
+  border:1.5px solid #7fd3a0;
+  box-shadow:0 8px 22px rgba(21,94,55,.16);
+}
+.ao-card.st-done::before{background:#15803d;width:6px !important;opacity:1 !important}
+.ao-card.st-done .ao-head .badge{background:#15803d;color:#fff;box-shadow:0 2px 8px rgba(21,128,61,.35)}
+.ao-card.st-done .ao-head .badge::before{content:"✓ ";font-weight:900}
+.ao-card.st-done .ao-code{background:#ffffff;border-color:#9fd9b6;color:#15803d}
+.ao-card.st-done .ao-cust{background:rgba(255,255,255,.6);border-radius:12px;padding:8px 10px;color:#166534}
+.ao-card.st-done .ao-cust strong{color:#14532d}
+.ao-card.st-done .ao-deliv,.ao-card.st-done .ao-deliv b{color:#166534}
+.ao-card.st-done .ao-line{border-bottom-color:#a7e0bf}
+.ao-card.st-done .ao-line-name,.ao-card.st-done .ao-line-amt,.ao-card.st-done .ao-line b{color:#14532d}
+.ao-card.st-done .ao-line-sub{color:#3d7a55}
+.ao-card.st-done .ao-total{border-top:2px solid #15803d;color:#14532d;font-size:15px;margin-top:10px;padding-top:8px}
+.ao-card.st-done .ao-total span{color:#14532d}
+.ao-card.st-done .ao-total span:last-child{color:#15803d;font-size:16.5px}
+.ao-card.st-done .ao-pay{background:rgba(255,255,255,.7);border:1px solid #9fd9b6;border-radius:12px;padding:8px 10px}
+.ao-card.st-done .ao-pay label{color:#166534}
+.ao-card.st-done .ao-paymsg{color:#166534}
+.ao-card.st-done .btn-outline{background:#ffffff;border-color:#8ed3aa;color:#15803d}
+.ao-card.st-done .ao-stage{background:#ffffff;border-color:#a7e0bf;color:#166534}
+.ao-card.st-done .ao-stage.past{background:#f0fbf4;border-color:#b7e6c9;color:#3d7a55}
+.ao-card.st-done .ao-stage.cur,.ao-card.st-done .ao-stage.on{background:#15803d;border-color:#15803d;color:#fff}
+.ao-card.st-done .ao-stage.cur:disabled{opacity:1;filter:none}
+.ao-card.st-done .ao-stage-note{color:#166534}
+.ao-card.st-done .ao-manwrap{border-color:#a7e0bf}
+.ao-card.st-done .ao-man-tag{background:#dcfce7;border-color:#86efac;color:#15803d}
+
 .ao-stage:disabled{opacity:.55;cursor:default;filter:grayscale(.25)}
 .ao-stage-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
 .wa-cust{display:grid;gap:6px;margin-bottom:10px}
