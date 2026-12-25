@@ -1081,8 +1081,23 @@ async function startLiveStats() {
     const d = new Date();
     const pad = n => String(n).padStart(2, "0");
     const day = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-    dbMod.set(dbMod.ref(db, "analytics/visits/" + day), dbMod.increment(1)).catch(() => {});
-    dbMod.set(dbMod.ref(db, "analytics/total"), dbMod.increment(1)).catch(() => {});
+    // عدّاد الأجهزة: كل جهاز يتحسب مرة واحدة في اليوم بس (الريفريش مش بيزوّد الرقم)،
+    // والإجمالي بيتحسب مرة واحدة لكل جهاز على طول.
+    const VD_DAY = "nabil_vd_day", VD_SEEN = "nabil_vd_seen";
+    let vdToday = false, vdEver = false;
+    try { vdToday = localStorage.getItem(VD_DAY) === day; vdEver = localStorage.getItem(VD_SEEN) === "1"; } catch (e) {}
+    if (!vdToday) {
+      try { localStorage.setItem(VD_DAY, day); } catch (e) {}
+      dbMod.set(dbMod.ref(db, "analytics/visits/" + day), dbMod.increment(1)).catch(() => {
+        try { if (localStorage.getItem(VD_DAY) === day) localStorage.removeItem(VD_DAY); } catch (e) {}
+      });
+    }
+    if (!vdEver) {
+      try { localStorage.setItem(VD_SEEN, "1"); } catch (e) {}
+      dbMod.set(dbMod.ref(db, "analytics/total"), dbMod.increment(1)).catch(() => {
+        try { if (localStorage.getItem(VD_SEEN) === "1") localStorage.removeItem(VD_SEEN); } catch (e) {}
+      });
+    }
     const rnd = crypto.getRandomValues(new Uint32Array(4));
     const pid = Array.from(rnd).map(n => n.toString(36)).join("").slice(0, 18);
     const myRef = dbMod.ref(db, "presence/" + pid);
