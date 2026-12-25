@@ -1679,27 +1679,35 @@ function couponDiscountFor(subtotal) {
 }
 
 // ===== نقاط العملاء (نسخة معاينة) =====
-const LOYALTY = { per: 10, target: 30, discount: 5, base: "loyalty_demo", log: "loyalty_log_demo" };
+// العميل بيقرا رصيده بس. الرصيد بيتكتب من لوحة الإدارة بعد ما المحل يراجع الطلب.
+// مفتاح الرصيد = SHA-256(الملح + رقم الموبايل) — مش الرقم نفسه، عشان مفيش أرقام عملاء مكشوفة.
+const LOYALTY = { per: 10, target: 30, discount: 5, base: "loyalty", salt: "nabil-store-loyalty-v1" };
 function loyaltyKey(phone) {
   let d = String(phone || "").replace(/[^\d]/g, "");
   if (d.indexOf("0020") === 0) d = "0" + d.slice(4);
   else if (d.indexOf("20") === 0 && d.length > 10) d = "0" + d.slice(2);
   return d;
 }
+async function loyaltyHash(phone) {
+  const k = loyaltyKey(phone);
+  if (!k || !(window.crypto && crypto.subtle)) return "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LOYALTY.salt + ":" + k));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return ""; }
+}
 function loyaltyPoints() { return (state.loyalty && Number(state.loyalty.points)) || 0; }
 function loyaltyDiscountNow() { return loyaltyPoints() >= LOYALTY.target ? LOYALTY.discount : 0; }
-async function loyaltyRead(k) {
-  const res = await dbReq("GET", "/" + LOYALTY.base + "/" + k + ".json?_t=" + Date.now());
-  const txt = await res.text();
-  try { return JSON.parse(txt); } catch (e) { return null; }
-}
 async function loyaltyFetch(phone) {
-  const k = loyaltyKey(phone);
-  if (!k) { state.loyalty = null; loyaltyBarRender(); return null; }
+  const h = await loyaltyHash(phone);
+  if (!h) { state.loyalty = null; loyaltyBarRender(); return null; }
   try {
     await ensureToken();
-    const v = await loyaltyRead(k);
-    state.loyalty = { phone: k, points: Number(v && v.points) || 0, redemptions: Number(v && v.redemptions) || 0 };
+    const res = await dbReq("GET", "/" + LOYALTY.base + "/" + h + ".json?_t=" + Date.now());
+    const txt = await res.text();
+    let v = null;
+    try { v = JSON.parse(txt); } catch (e) { v = null; }
+    state.loyalty = { hash: h, points: Number(v && v.points) || 0, redemptions: Number(v && v.redemptions) || 0 };
   } catch (e) { state.loyalty = null; }
   loyaltyBarRender();
   return state.loyalty;
@@ -1708,41 +1716,14 @@ function loyaltyBarRender() {
   const el = document.getElementById("loyaltyBar");
   if (!el) return;
   const l = state.loyalty;
-  if (!l || !l.phone) { el.style.display = "none"; return; }
+  if (!l || !l.hash) { el.style.display = "none"; return; }
   const p = Number(l.points) || 0;
   const need = Math.max(0, LOYALTY.target - p);
+  if (p <= 0) { el.style.display = "none"; return; }
   el.innerHTML = p >= LOYALTY.target
     ? "🎁 عندك <b>" + p + "</b> نقطة — خصم <b>" + LOYALTY.discount + " جنيه</b> هيتحسب على الطلب ده"
     : "⭐ عندك <b>" + p + "</b> نقطة — فاضل <b>" + need + "</b> وتاخد " + LOYALTY.discount + " جنيه";
   el.style.display = "";
-}
-async function loyaltyAfterOrder(phone, paidTotal, redeemed, orderId) {
-  const k = loyaltyKey(phone);
-  if (!k) return;
-  const earned = Math.floor((Number(paidTotal) || 0) / LOYALTY.per);
-  let base = 0, red = 0;
-  try {
-    await ensureToken();
-    const cur = await loyaltyRead(k);
-    base = redeemed ? 0 : (Number(cur && cur.points) || 0);
-    red = Number(cur && cur.redemptions) || 0;
-  } catch (e) {}
-  const next = base + earned;
-  try {
-    await dbReq("PUT", "/" + LOYALTY.base + "/" + k + ".json", {
-      points: next,
-      redemptions: redeemed ? red + 1 : red,
-      updatedAt: Date.now()
-    });
-    if (redeemed) {
-      const lk = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      await dbReq("PUT", "/" + LOYALTY.log + "/" + lk + ".json", {
-        phone: k, discount: LOYALTY.discount, points: LOYALTY.target, at: Date.now(), orderId: String(orderId || "")
-      });
-    }
-  } catch (e) {}
-  state.loyalty = { phone: k, points: next, redemptions: red + (redeemed ? 1 : 0) };
-  loyaltyBarRender();
 }
 function cartPayable() { const t = cartTotalValue(); return Math.max(0, Math.round((t - couponDiscountFor(t)) * 100) / 100); }
 async function applyCouponFromInput() {
@@ -3025,14 +3006,21 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   if (Object.keys(itemsObj).length) orderPayload.items = itemsObj;
   if (Object.keys(bundlesObj).length) orderPayload.bundles = bundlesObj;
   if (state.coupon && couponDiscount > 0) orderPayload.coupon = { code: state.coupon.code, discount: couponDiscount };
-  if (loyaltyDiscount > 0) { orderPayload.loyaltyDiscount = loyaltyDiscount; orderPayload.pointsRedeemed = LOYALTY.target; }
+  if (loyaltyDiscount > 0) {
+    orderPayload.loyaltyDiscount = loyaltyDiscount;
+    orderPayload.pointsRedeemed = LOYALTY.target;
+    orderPayload.loyaltyHash = String((state.loyalty && state.loyalty.hash) || "");
+  }
 
   try {
     await ensureToken();
     orderPayload.uid = AUTH.uid;
     await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
     addMyOrderId(orderId);
-    try { await loyaltyAfterOrder(phoneClean, total, loyaltyDiscount > 0, orderId); } catch (e) {}
+    if (loyaltyDiscount > 0) {
+      state.loyalty = { hash: (state.loyalty && state.loyalty.hash) || "", points: 0, redemptions: ((state.loyalty && state.loyalty.redemptions) || 0) + 1 };
+      loyaltyBarRender();
+    }
     state.cart = {};
     state.cartNotices = [];
     state.coupon = null;

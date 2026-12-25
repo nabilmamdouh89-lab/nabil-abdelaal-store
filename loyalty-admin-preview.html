@@ -1548,14 +1548,91 @@ function orderBundlesList(o) {
 function orderUnavail(o) { const u = o && o.unavailable; return (u && typeof u === "object") ? u : {}; }
 function lineKey(kind, line) { return (kind === "b" ? "b_" : "i_") + String(line && line.id); }
 function lineIsUnavail(o, kind, line) { return orderUnavail(o)[lineKey(kind, line)] === true; }
+// ===== نقاط العملاء: الرصيد بيتكتب من هنا بس (الأدمن)، والعميل بيقرا =====
+// المفتاح = SHA-256(الملح + رقم الموبايل)، ومفيش أرقام عملاء في أي عقدة يقراها العميل.
+const LOYALTY_CFG = { per: 10, target: 30, discount: 5, base: "loyalty", salt: "nabil-store-loyalty-v1" };
+function loyaltyNormPhone(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.indexOf("0020") === 0) d = "0" + d.slice(4);
+  else if (d.indexOf("20") === 0 && d.length > 10) d = "0" + d.slice(2);
+  return d;
+}
+async function loyaltyHashOf(phone) {
+  const k = loyaltyNormPhone(phone);
+  if (!k) return "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LOYALTY_CFG.salt + ":" + k));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return ""; }
+}
+function loyaltyPhoneOfHash(h) {
+  const map = adminState.loyaltyPhone || {};
+  const keys = Object.keys(map);
+  for (let i = 0; i < keys.length; i++) if (map[keys[i]] === h) return keys[i];
+  return "";
+}
+function loyaltyRecOf(o) {
+  const phone = loyaltyNormPhone(o && (o.customerPhone || o.phone));
+  const h = (adminState.loyaltyPhone || {})[phone];
+  return h ? ((adminState.loyalty || {})[h] || null) : null;
+}
 function loyaltyBadgeHtml(o) {
-  const k = String((o && (o.customerPhone || o.phone)) || "").replace(/\D/g, "").replace(/^20/, "0");
-  const rec = (adminState.loyalty || {})[k];
+  const rec = loyaltyRecOf(o);
   if (!rec) return "";
   const p = Number(rec.points) || 0;
   const red = Number(rec.redemptions) || 0;
   if (!p && !red) return "";
   return '<span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:#0f766e;color:#fff;font-size:11px;font-weight:900;">\u2b50 ' + p + ' \u0646\u0642\u0637\u0629</span>';
+}
+// محرّك الإضافة: بيحسب نقاط كل طلب لسه ما اتحسبش، ويكتبها في loyalty (أدمن بس).
+// الطلبات نفسها ما بتتلمسش — علامة "اتحسب" بتتكتب في loyalty_awarded.
+async function loyaltyAwardEngine() {
+  const orders = (adminState.orders || []).slice().sort((a, b) => (orderTimeMs(a) || 0) - (orderTimeMs(b) || 0));
+  const awarded = Object.assign({}, adminState.loyaltyAwarded || {});
+  const phoneMap = Object.assign({}, adminState.loyaltyPhone || {});
+  const bal = {};
+  const cur = adminState.loyalty || {};
+  Object.keys(cur).forEach(h => { bal[h] = { points: Number(cur[h] && cur[h].points) || 0, redemptions: Number(cur[h] && cur[h].redemptions) || 0 }; });
+  const patchData = {};
+  let count = 0;
+  for (let i = 0; i < orders.length; i++) {
+    const o = orders[i];
+    const oid = String(o._key || o.id || o.orderCode || "");
+    if (!oid || awarded[oid]) continue;
+    if (o.deleted === true) continue;
+    if (String(o.status || "").indexOf("ملغ") !== -1) continue;
+    const phone = loyaltyNormPhone(o.customerPhone || o.phone);
+    if (!phone) continue;
+    const h = phoneMap[phone] || await loyaltyHashOf(phone);
+    if (!h) continue;
+    const prev = bal[h] || { points: 0, redemptions: 0 };
+    const redeemed = orderLoyaltyDiscount(o) > 0;
+    const earned = Math.floor(orderTotal(o) / LOYALTY_CFG.per);
+    const next = (redeemed ? 0 : (Number(prev.points) || 0)) + earned;
+    const red = (Number(prev.redemptions) || 0) + (redeemed ? 1 : 0);
+    bal[h] = { points: next, redemptions: red };
+    phoneMap[phone] = h;
+    awarded[oid] = Date.now();
+    patchData["loyalty/" + h] = { points: next, redemptions: red, updatedAt: Date.now() };
+    patchData["loyalty_phone/" + phone] = h;
+    patchData["loyalty_awarded/" + oid] = Date.now();
+    if (redeemed) {
+      patchData["loyalty_log/L" + oid] = { hash: h, phone: phone, discount: orderLoyaltyDiscount(o), at: Date.now(), orderId: oid };
+    }
+    count += 1;
+  }
+  if (!count) return 0;
+  try {
+    const tok = await adminToken();
+    const r = await fetch(DB_URL + "/.json?auth=" + encodeURIComponent(tok), {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patchData)
+    });
+    if (!r.ok) return 0;
+  } catch (e) { return 0; }
+  adminState.loyalty = bal;
+  adminState.loyaltyPhone = phoneMap;
+  adminState.loyaltyAwarded = awarded;
+  return count;
 }
 function orderGross(o) {
   return orderItemsList(o).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0)
@@ -3404,26 +3481,28 @@ function aoToast(msg, kind) {
   el._t = setTimeout(() => { el.className = "ao-toast"; }, kind === "err" ? 5200 : 1900);
 }
 
-// ===== نقاط العملاء (معاينة): أرصدة + سجل مين خد الخصم وامتى =====
+// ===== نقاط العملاء (معاينة): أرصدة + سجل مين خد الخصم وامتى (أدمن بس) =====
 function renderLoyaltyAdmin() {
   const box = document.getElementById("loyaltyPanel");
   if (!box) return;
   const map = (adminState && adminState.loyalty) || {};
   const log = (adminState && adminState.loyaltyLog) || {};
   const orders = (adminState && adminState.orders) || [];
-  const nameOf = (k) => {
-    const o = orders.find(x => String(x.customerPhone || x.phone || "").replace(/\D/g, "").replace(/^20/, "0") === k);
+  const nameOf = (phone) => {
+    const k = loyaltyNormPhone(phone);
+    const o = orders.find(x => loyaltyNormPhone(x.customerPhone || x.phone) === k);
     return o ? String(o.customerName || "") : "";
   };
-  const keys = Object.keys(map).filter(k => (Number(map[k] && map[k].points) || 0) > 0 || (Number(map[k] && map[k].redemptions) || 0) > 0);
+  const keys = Object.keys(map).filter(h => (Number(map[h] && map[h].points) || 0) > 0 || (Number(map[h] && map[h].redemptions) || 0) > 0);
   keys.sort((a, b) => (Number(map[b] && map[b].points) || 0) - (Number(map[a] && map[a].points) || 0));
-  const rows = keys.map(k => {
-    const p = Number(map[k] && map[k].points) || 0;
-    const red = Number(map[k] && map[k].redemptions) || 0;
-    const nm = nameOf(k);
+  const rows = keys.slice(0, 60).map(h => {
+    const p = Number(map[h] && map[h].points) || 0;
+    const red = Number(map[h] && map[h].redemptions) || 0;
+    const phone = loyaltyPhoneOfHash(h);
+    const nm = nameOf(phone);
     const near = p >= 25 && p < 30;
     return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:' + (near ? "#fffbeb" : "#f7f9ff") + ';border:1px solid ' + (near ? "#fde68a" : "#e3e9f7") + ';font-size:13px;font-weight:800;">'
-      + '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(nm || "عميل") + ' <span style="color:var(--muted);font-weight:700;">' + escapeHtml(k) + '</span></span>'
+      + '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(nm || "عميل") + ' <span style="color:var(--muted);font-weight:700;">' + escapeHtml(phone || "") + '</span></span>'
       + '<span style="white-space:nowrap;">\u2b50 ' + p + ' نقطة' + (red ? ' · خد الخصم ' + red + ' مرة' : '') + '</span></div>';
   }).join("");
   const logRows = Object.keys(log).map(k => log[k]).filter(Boolean)
@@ -3432,9 +3511,9 @@ function renderLoyaltyAdmin() {
       const d = new Date(Number(e.at) || 0);
       let when = "";
       try { when = d.toLocaleString("ar-EG"); } catch (err) { when = String(e.at); }
-      const kk = String(e.phone || "");
+      const ph = String(e.phone || loyaltyPhoneOfHash(String(e.hash || "")));
       return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;font-size:12.5px;font-weight:800;">'
-        + '<span>' + escapeHtml(nameOf(kk) || "عميل") + ' <span style="color:var(--muted);">' + escapeHtml(kk) + '</span></span>'
+        + '<span>' + escapeHtml(nameOf(ph) || "عميل") + ' <span style="color:var(--muted);">' + escapeHtml(ph) + '</span></span>'
         + '<span style="white-space:nowrap;">خصم ' + (Number(e.discount) || 0) + ' جنيه · ' + escapeHtml(when) + '</span></div>';
     }).join("");
   box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
@@ -3507,7 +3586,7 @@ function renderOrdersAdmin() {
         ${weightLogHtml(o)}
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s class="ao-old">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
         ${orderCouponDiscount(o) > 0 ? `<div class="ao-coupon"><span>🏷️ كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${escapeHtml(orderCouponDiscount(o))} جنيه</span></div>` : ""}
-        ${orderLoyaltyDiscount(o) > 0 ? `<div class="ao-coupon" style="color:#0f766e;border-color:#99f6e4;background:#f0fdfa;"><span>⭐ خصم نقاط الولاء</span><span>- ${escapeHtml(orderLoyaltyDiscount(o))} جنيه</span></div>` : ""}
+        ${orderLoyaltyDiscount(o) > 0 ? `<div class="ao-coupon" style="color:#0f766e;border-color:#99f6e4;background:#f0fdfa;"><span>\u2b50 خصم نقاط الولاء</span><span>- ${escapeHtml(orderLoyaltyDiscount(o))} جنيه</span></div>` : ""}
         ${pvPrimaryHtml(o, oid)}
         <div class="ao-more" data-morepanel="${escapeHtml(oid)}">
           <div class="ao-more-grab"></div>
@@ -4939,14 +5018,16 @@ async function loadAllAdminData() {
   loadMinOrderAdmin();
   const genAtStart = writeGen;
   try {
-    const [prodRaw, catRaw, ordRaw, offRaw, supRaw, loyRaw, loyLogRaw] = await Promise.allSettled([
+    const [prodRaw, catRaw, ordRaw, offRaw, supRaw, loyRaw, loyPhoneRaw, loyLogRaw, loyAwardedRaw] = await Promise.allSettled([
       fetchJson("/products.json"),
       fetchJson("/categories.json"),
       fetchJson("/orders.json"),
       fetchJson("/offers.json"),
       fetchJson("/complaints.json"),
-      fetchJson("/loyalty_demo.json"),
-      fetchJson("/loyalty_log_demo.json")
+      fetchJson("/loyalty.json"),
+      fetchJson("/loyalty_phone.json"),
+      fetchJson("/loyalty_log.json"),
+      fetchJson("/loyalty_awarded.json")
     ]);
     // قراءة بدأت قبل تغيير حالة منتج ممكن تكون قديمة: نتجاهلها والقراءة الجاية تصلّحها
     if (genAtStart !== writeGen || savingAvail.size) return;
@@ -5006,8 +5087,11 @@ async function loadAllAdminData() {
         .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
     }
 
-    if (loyRaw.status === "fulfilled" && loyRaw.value && typeof loyRaw.value === "object") adminState.loyalty = loyRaw.value;
-    if (loyLogRaw.status === "fulfilled" && loyLogRaw.value && typeof loyLogRaw.value === "object") adminState.loyaltyLog = loyLogRaw.value;
+    adminState.loyalty = (loyRaw.status === "fulfilled" && loyRaw.value && typeof loyRaw.value === "object") ? loyRaw.value : {};
+    adminState.loyaltyPhone = (loyPhoneRaw.status === "fulfilled" && loyPhoneRaw.value && typeof loyPhoneRaw.value === "object") ? loyPhoneRaw.value : {};
+    adminState.loyaltyLog = (loyLogRaw.status === "fulfilled" && loyLogRaw.value && typeof loyLogRaw.value === "object") ? loyLogRaw.value : {};
+    adminState.loyaltyAwarded = (loyAwardedRaw.status === "fulfilled" && loyAwardedRaw.value && typeof loyAwardedRaw.value === "object") ? loyAwardedRaw.value : {};
+    try { await loyaltyAwardEngine(); } catch (e) {}
     try { renderLoyaltyAdmin(); } catch (e) {}
     renderCategorySelect();
     renderCategoriesList();
