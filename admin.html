@@ -656,6 +656,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         </label>
         <div class="row"><button type="button" id="saveOfferScopeBtn" class="btn-accent">حفظ</button></div>
       </div>
+      <div style="border:1px dashed #19376d;border-radius:10px;padding:10px;background:#eef3ff;display:grid;gap:8px;margin-bottom:16px;">
+        <strong style="color:#19376d;font-size:13px;">ترتيب المنتجات داخل قسم</strong>
+        <div class="row">
+          <select id="catOrderSelect" style="flex:1;min-width:160px;"></select>
+          <button type="button" id="catOrderLoadBtn" class="btn-outline">تحميل ترتيب القسم</button>
+        </div>
+        <textarea id="catOrderInput" rows="8" placeholder="دوس «تحميل ترتيب القسم» وبعدها رتّب السطور: اسم منتج في كل سطر" style="width:100%;border-radius:10px;border:1.5px solid #bfd3e8;padding:8px;font-family:inherit;font-size:13px;"></textarea>
+        <div class="row"><button type="button" id="catOrderSaveBtn" class="btn-primary">حفظ ترتيب القسم</button></div>
+        <div id="catOrderStatus" class="status-msg"></div>
+        <div style="font-size:12px;color:var(--muted);">الترتيب ده هو اللي بيظهر للعميل جوه القسم. أي منتج جديد بييجي في آخر القسم لحد ما تحمّل القسم وتحدد مكانه هنا.</div>
+      </div>
       <div id="productFormWrap">
       <h2 style="margin-top:0;font-size:17px;">إضافة / تعديل منتج</h2>
       <form id="productForm" style="display:grid;gap:10px;margin-bottom:16px;">
@@ -1047,7 +1058,7 @@ async function authUrl(path) {
   const t = await adminToken();
   return `${DB_URL}${path}${path.includes("?") ? "&" : "?"}auth=${encodeURIComponent(t)}`;
 }
-const DEFAULT_CATEGORIES = ["السلع الاساسيه", "الزيوت والسمنات", "معلبات", "منظفات"];
+const DEFAULT_CATEGORIES = ["السلع الاساسيه", "الزيوت والسمنات", "الزيوت", "السمنات", "معلبات", "منظفات"];
 
 let adminState = {
   images: {},
@@ -2292,6 +2303,7 @@ function renderProductsAdmin() {
       await loadAllAdminData();
     });
   });
+  refreshCatOrderSelect();
 }
 
 // ===== منتجات الكيلو: 3 سجلات (ربع/نص/كيلو) مربوطة بـ kgParent، والفورم بيديرهم كأنهم منتج واحد =====
@@ -5067,6 +5079,9 @@ document.getElementById("cpResetBtn").addEventListener("click", () => {
   couponStatus("", true);
 });
 document.getElementById("cpUsageInput").addEventListener("change", couponUsageFormSync);
+document.getElementById("catOrderSelect").addEventListener("change", loadCatOrderList);
+document.getElementById("catOrderLoadBtn").addEventListener("click", loadCatOrderList);
+document.getElementById("catOrderSaveBtn").addEventListener("click", saveCatOrder);
 document.getElementById("bsSaveManualBtn").addEventListener("click", saveBestSellersManual);
 document.getElementById("bsAutoBtn").addEventListener("click", clearBestSellersManual);
 
@@ -5138,6 +5153,77 @@ async function syncCouponUsage(force) {
   } catch (e) {
   } finally {
     couponSyncBusy = false;
+  }
+}
+
+// ===== ترتيب المنتجات داخل قسم: بيكتب /offers/_settings/sortOrder (نفس اللي المتجر بيقراه) =====
+const SORT_ORDER_PATH = "/offers/_settings/sortOrder";
+function catOrderBaseName(p) { return String((p && (p.kgName || p.name)) || "").trim(); }
+function catOrderUnits(cat) {
+  return (adminState.products || []).filter(p => p && p.deleted !== true && String(p.category || "") === String(cat) &&
+    !(p.kg === true && p.kgParent && String(p.kgParent) !== String(p.id)));
+}
+function catOrderCategories() {
+  const seen = [];
+  (adminState.products || []).forEach(p => {
+    if (!p || p.deleted === true) return;
+    const c = String(p.category || "").trim();
+    if (!c || seen.includes(c)) return;
+    seen.push(c);
+  });
+  const order = DEFAULT_CATEGORIES.concat(adminState.categories || []);
+  return seen.sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || a.localeCompare(b, "ar");
+  });
+}
+function refreshCatOrderSelect() {
+  const sel = document.getElementById("catOrderSelect");
+  if (!sel) return;
+  const cur = sel.value;
+  const cats = catOrderCategories();
+  sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  if (cats.includes(cur)) sel.value = cur;
+}
+async function loadCatOrderList() {
+  const sel = document.getElementById("catOrderSelect");
+  const ta = document.getElementById("catOrderInput");
+  const st = document.getElementById("catOrderStatus");
+  if (!sel || !ta || !sel.value) return;
+  const cat = sel.value;
+  let map = {};
+  try { map = (await fetchJson(SORT_ORDER_PATH + ".json")) || {}; } catch (e) { map = {}; }
+  const items = catOrderUnits(cat).map(p => ({ p: p, so: Number(map[String(p.id)]) || 0 }));
+  items.sort((a, b) => (a.so || 99999) - (b.so || 99999) || catOrderBaseName(a.p).localeCompare(catOrderBaseName(b.p), "ar"));
+  ta.value = items.map(x => catOrderBaseName(x.p)).join("\n");
+  if (st) { st.style.color = "var(--muted)"; st.textContent = `${items.length} منتج في «${cat}» — رتّب السطور بالترتيب اللي تحبه وبعدين احفظ.`; }
+}
+async function saveCatOrder() {
+  const sel = document.getElementById("catOrderSelect");
+  const ta = document.getElementById("catOrderInput");
+  const st = document.getElementById("catOrderStatus");
+  if (!sel || !sel.value) return;
+  const cat = sel.value;
+  const lines = String((ta && ta.value) || "").split("\n").map(x => x.trim()).filter(Boolean);
+  if (!lines.length) { if (st) { st.style.color = "var(--danger)"; st.textContent = "القايمة فاضية. دوس «تحميل ترتيب القسم» الأول."; } return; }
+  const items = catOrderUnits(cat);
+  const ids = [];
+  const missing = [];
+  for (const line of lines) {
+    const p = items.find(x => catOrderBaseName(x) === line) || items.find(x => String(x.id) === line);
+    if (p) { if (!ids.includes(String(p.id))) ids.push(String(p.id)); }
+    else missing.push(line);
+  }
+  if (!ids.length) { if (st) { st.style.color = "var(--danger)"; st.textContent = "مفيش ولا اسم مطابق لمنتجات القسم ده. راجع الأسماء."; } return; }
+  let map = {};
+  try { map = (await fetchJson(SORT_ORDER_PATH + ".json")) || {}; } catch (e) { map = {}; }
+  ids.forEach((id, i) => { map[id] = (i + 1) * 10; });
+  try {
+    await putJson(SORT_ORDER_PATH + ".json", map);
+    if (st) { st.style.color = "var(--ok)"; st.textContent = `اتحفظ ترتيب «${cat}» (${ids.length} منتج).` + (missing.length ? ` مش لقيته: ${missing.join("، ")}` : ""); }
+    loadCatOrderList();
+  } catch (e) {
+    if (st) { st.style.color = "var(--danger)"; st.textContent = "تعذّر حفظ الترتيب. جرّب تاني."; }
   }
 }
 
