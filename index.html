@@ -1098,6 +1098,15 @@ async function startLiveStats() {
         try { if (localStorage.getItem(VD_SEEN) === "1") localStorage.removeItem(VD_SEEN); } catch (e) {}
       });
     }
+    // عدّاد مشاهدات المنتجات: كل مرة العميل يفتح كارت منتج بنزوّد عدّاد اليوم للمنتج (كتابة واحدة، تكلفة صفر).
+    // بيتسجّل على المنتج الأساسي (مش على خيار الوزن) عشان كل الخيارات تتجمّع في منتج واحد.
+    const pvPath = pid => "product_views/" + day + "/" + String(pid).replace(/[.#$\[\]\/]/g, "_");
+    window.trackProductView = (pid) => {
+      if (pid === null || pid === undefined || pid === "") return;
+      try { dbMod.set(dbMod.ref(db, pvPath(pid)), dbMod.increment(1)).catch(() => {}); } catch (e) {}
+    };
+    try { (window.__pvQueue || []).forEach(pid => window.trackProductView(pid)); } catch (e) {}
+    window.__pvQueue = null;
     const rnd = crypto.getRandomValues(new Uint32Array(4));
     const pid = Array.from(rnd).map(n => n.toString(36)).join("").slice(0, 18);
     const myRef = dbMod.ref(db, "presence/" + pid);
@@ -2550,6 +2559,11 @@ function openProductSheet(id) {
   sheetState.unit = unit;
   sheetState.selId = String(pick.id);
   sheetState.qty = 1;
+  try {
+    const pvPid = String((unit.base && unit.base.id) || pick.id);
+    if (typeof window.trackProductView === "function") window.trackProductView(pvPid);
+    else (window.__pvQueue = window.__pvQueue || []).push(pvPid);
+  } catch (e) {}
   renderProductSheet();
   openModal("productSheetModal");
 }

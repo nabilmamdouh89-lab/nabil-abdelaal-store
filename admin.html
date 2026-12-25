@@ -1237,6 +1237,14 @@ body.pv-demo-on .page-head{ top:33px; }
       </div>
       <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.7;">كل جهاز بيتحسب مرة واحدة في اليوم — الريفريش مش بيزوّد الرقم. الأرقام اللي قبل 25 ديسمبر 2026 كانت بعدد مرات فتح الموقع.</div>
       <div id="visitsDays" style="margin-top:12px;display:grid;gap:6px;"></div>
+      <div style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;font-size:15px;">أكتر ١٠ منتجات اتفتحت ومتطلبتش</h3>
+          <span style="font-size:11.5px;font-weight:700;color:var(--muted);">آخر ٣٠ يوم · مبيعات صفر</span>
+        </div>
+        <div id="viewsTop" style="margin-top:8px;display:grid;gap:6px;"></div>
+        <div id="viewsTopMsg" class="status-msg" style="margin-top:6px;"></div>
+      </div>
       <div id="visitsMsg" class="status-msg" style="margin-top:8px;"></div>
     </section>
   </main>
@@ -2070,6 +2078,68 @@ async function loadPresenceAdmin() {
     el.textContent = "—";
   }
 }
+async function loadProductViewsAdmin() {
+  const box = document.getElementById("viewsTop");
+  const msg = document.getElementById("viewsTopMsg");
+  if (!box) return;
+  if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "بيتم التحميل..."; }
+  const DAYS = 30;
+  try {
+    const data = await fetchJson("/product_views.json");
+    const views = data || {};
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYS - 1));
+    const fromKey = dayKey(from);
+    const fromMs = from.getTime();
+    const prods = Array.isArray(adminState.products) ? adminState.products : [];
+    const groupOf = pid => {
+      const p = prods.find(x => String(x.id) === String(pid));
+      return (p && p.kg === true && p.kgParent) ? String(p.kgParent) : String(pid);
+    };
+    const perProduct = {};
+    Object.keys(views).forEach(day => {
+      if (String(day) < fromKey) return;
+      const row = views[day] || {};
+      Object.keys(row).forEach(pid => {
+        const g = groupOf(pid);
+        perProduct[g] = (perProduct[g] || 0) + (Number(row[pid]) || 0);
+      });
+    });
+    const sold = {};
+    const addSold = (pid, qty) => { const g = groupOf(pid); sold[g] = (sold[g] || 0) + (Number(qty) || 0); };
+    (adminState.orders || []).forEach(o => {
+      const t = orderTimeMs(o);
+      if (!t || t < fromMs) return;
+      if (isCancelledOrder(o)) return;
+      orderItemsList(o).forEach(it => { if (!lineIsUnavail(o, "i", it)) addSold(it.id, it.qty); });
+      orderBundlesList(o).forEach(b => {
+        if (lineIsUnavail(o, "b", b)) return;
+        Object.values(b.items || {}).forEach(it => { if (it && it.id) addSold(it.id, (Number(it.qty) || 0) * (Number(b.qty) || 1)); });
+      });
+    });
+    const rows = Object.keys(perProduct)
+      .map(pid => ({ pid, v: perProduct[pid] || 0, s: sold[pid] || 0 }))
+      .filter(r => r.v > 0 && r.s === 0)
+      .sort((a, b) => b.v - a.v)
+      .slice(0, 10);
+    if (!rows.length) {
+      box.innerHTML = "";
+      if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "مفيش منتج اتفتح كتير ومبيعاته صفر في الفترة دي."; }
+      return;
+    }
+    box.innerHTML = rows.map((r, i) => {
+      const p = prods.find(x => String(x.id) === r.pid);
+      const nm = (p && (p.kgName || p.name)) || r.pid;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:13px;font-weight:800;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${i + 1}. ${escapeHtml(nm)}</span><span style="white-space:nowrap;">${r.v} فتحة · 0 مبيعات</span></div>`;
+    }).join("");
+    if (msg) msg.textContent = "";
+  } catch (e) {
+    if (box) box.innerHTML = "";
+    if (msg) { msg.style.color = "var(--danger)"; msg.textContent = "مش قادر أقرأ عدّاد مشاهدات المنتجات (محتاج صلاحية قراءة على /product_views)."; }
+  }
+}
 async function loadVisitsAdmin() {
   const msg = document.getElementById("visitsMsg");
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -2101,6 +2171,7 @@ async function loadVisitsAdmin() {
     if (days) days.innerHTML = rows.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f7f9ff;border:1px solid #e3e9f7;font-size:13px;font-weight:800;"><span>${escapeHtml(r.k)}</span><span>${r.n} زائر</span></div>`).join("");
     if (msg) msg.textContent = "";
     loadPresenceAdmin();
+    try { loadProductViewsAdmin(); } catch (e) {}
   } catch (e) {
     ["visitsToday", "visits7", "visitsMonth", "visitsTotal"].forEach(id => set(id, "—"));
     const days = document.getElementById("visitsDays"); if (days) days.innerHTML = "";
