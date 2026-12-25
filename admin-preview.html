@@ -6276,8 +6276,8 @@ function pvItemRowsHtml(o, oid) {
 
   setActive("ordersTab");
 
-  // ---------- وضع المعاينة ببيانات تجريبية: ?demo=1 ----------
-  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  // ---------- وضع المعاينة ببيانات تجريبية: يفتح تلقائيًا (و ?demo=0 للدخول الحقيقي) ----------
+  var DEMO = new URLSearchParams(location.search).get("demo") !== "0";  // المعاينة بتفتح على البيانات التجريبية افتراضيًا
   if (!DEMO) return;
 
   document.body.classList.add("pv-demo-on");
