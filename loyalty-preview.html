@@ -1713,7 +1713,7 @@ function loyaltyBarRender() {
   const need = Math.max(0, LOYALTY.target - p);
   el.innerHTML = p >= LOYALTY.target
     ? "🎁 عندك <b>" + p + "</b> نقطة — خصم <b>" + LOYALTY.discount + " جنيه</b> هيتحسب على الطلب ده"
-    : "⭐ عندك <b>" + p + "</b> نقطة — فاضل <b>" + need + "</b> وتاخد " + LOYALTY.discount + " جنيه خصم";
+    : "⭐ عندك <b>" + p + "</b> نقطة — فاضل <b>" + need + "</b> وتاخد " + LOYALTY.discount + " جنيه";
   el.style.display = "";
 }
 async function loyaltyAfterOrder(phone, paidTotal, redeemed, orderId) {

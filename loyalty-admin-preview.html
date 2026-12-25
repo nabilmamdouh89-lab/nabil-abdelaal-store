@@ -5104,7 +5104,7 @@ function renderHisab() {
   const blank = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: 0, items: {} });
   const days = {};        // يوم => {frozen, other, orders}
   const range = { frozen: blank(), other: blank() };
-  let cancelled = 0, dayCount = 0, rangeOrders = 0;
+  let cancelled = 0, dayCount = 0, rangeOrders = 0, rangeLoyalty = 0;
   const seen = { frozen: false, other: false };
   const add = (bucket, side, name, qty, kg, sum) => {
     const s = bucket[side];
@@ -5143,6 +5143,7 @@ function renderHisab() {
       add(D, side, nm, q, 0, sum);
       add(range, side, nm, q, 0, sum);
     });
+    rangeLoyalty += orderLoyaltyDiscount(o);
     if (seen.frozen) range.frozen.orders += 1;
     if (seen.other) range.other.orders += 1;
   });
@@ -5187,6 +5188,11 @@ function renderHisab() {
       + '<div class="hs-leg"><span>المجمدات ' + fmt(pF) + '%</span><span>باقي الأصناف ' + fmt(pO) + '%</span></div></div>';
     html += '<div class="hs-card total"><div class="hs-ttl">إجمالي الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
       + '<div class="hs-meta">' + fmt(dayCount) + ' يوم فيه مبيعات · ' + fmt(rangeOrders) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : '') + '</div></div>';
+    if (rangeLoyalty > 0) {
+      html += '<div class="hs-card" style="border-color:#99f6e4;background:#f0fdfa;"><div class="hs-ttl"><span class="hs-dot"></span>خصم نقاط الولاء في الفترة</div>'
+        + '<div class="hs-amt" style="font-size:20px;">' + fmt(rangeLoyalty) + ' <small>جنيه</small></div>'
+        + '<div class="hs-meta">الأرقام فوق إجمالي الأصناف قبل الخصم · الخصم بيتخصم مرة واحدة في «بعت النهاردة» والتقفيلة</div></div>';
+    }
     html += '<div class="hs-sub">كل يوم لوحده</div><div class="hs-days">' + dayRows + '</div>';
     html += '<details class="hs-more"><summary>أكتر الأصناف مبيعاً في الفترة</summary>'
       + '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen')
