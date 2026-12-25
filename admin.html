@@ -692,6 +692,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
           <div id="prodKgPreview" style="font-size:12px;font-weight:800;color:var(--accent);margin-top:6px;"></div>
           <div style="font-size:12px;color:var(--muted);margin-top:6px;">اكتب سعر الكيلو، والربع والنص بيتحسبوا منه أوتوماتيك بنفس النسبة (الربع = ربع سعره، والنص = نصه) من غير تقريب. لو كتبت سعر وزن بإيدك، سعرك هو اللي بيمشي. الأوزان دي بتظهر للعميل في كارت واحد، ومش بتدخل عروض الباكدج.</div>
         </div>
+        <div id="prodOptWrap" style="border:1px dashed var(--accent);border-radius:12px;padding:10px;background:#f8faff;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;cursor:pointer;">
+            <input id="prodOptMode" type="checkbox" style="width:auto;" />
+            خيارات مخصصة بدل الأوزان (مثال: كيس / ربطة 10 كيلو)
+          </label>
+          <div id="prodOptRows" style="display:none;gap:8px;margin-top:8px;"></div>
+          <button type="button" id="prodOptAddRow" class="btn-outline" style="display:none;width:auto;padding:7px 12px;font-size:12.5px;margin-top:8px;">+ إضافة خيار</button>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">كل خيار بيظهر للعميل جوه كارت المنتج بسعره، والسعر اللي بتكتبه هو اللي بيتحاسب عليه في السلة والفاتورة. الخيار الأول هو الأساسي.</div>
+        </div>
         <input id="prodMax" type="number" step="1" min="1" max="50" placeholder="أقصى كمية في الطلب الواحد (اتركه فاضي لو مفيش حد)" />
         <input id="prodImage" type="text" placeholder="رابط صورة المنتج أو اختر صورة من الجهاز" />
         <div class="img-preview-box">
@@ -1331,7 +1340,7 @@ function kgBaseNameOf(p) {
 function kgKiloPriceOf(p) { return Number(p && p.price) || 0; }
 // منتجات الكيلو اللي ليها سعر كيلو معروف: سجل الكيلو (kgWeight 1000) هو اللي شايل سعر الكيلو
 function kgKiloProducts() {
-  return (adminState.products || []).filter(p => p && p.kg === true && Number(p.kgWeight) === 1000 && Number(p.price) > 0 && p.deleted !== true);
+  return (adminState.products || []).filter(p => p && p.kg === true && p.optionMode !== true && Number(p.kgWeight) === 1000 && Number(p.price) > 0 && p.deleted !== true);
 }
 function isKgOrderLine(line) { return !!(line && Number(line.weightKg) > 0); }
 // سطر الكيلو: يا إما اتسجل بوزن صريح (weightKg)، يا إما المنتج نفسه منتج كيلو في الكتالوج.
@@ -1341,7 +1350,7 @@ function lineKgMeta(line) {
   const pid = String(line.pid || line.id || "");
   const prod = (adminState.products || []).find(p => String(p.id) === pid) || null;
   const isKgLine = isKgOrderLine(line);
-  const prodKg = !!(prod && prod.kg === true);
+  const prodKg = !!(prod && prod.kg === true && prod.optionMode !== true);
   if (!isKgLine && !prodKg) return null;
   let kilo = Number(line.kgKiloPrice) > 0 ? Number(line.kgKiloPrice) : 0;
   if (!(kilo > 0) && prod) {
@@ -2134,7 +2143,7 @@ function renderProductsAdmin() {
         </div>
         <div>${statusBadge}</div>
         <div style="font-weight:800;color:var(--accent);">${p.price} جنيه</div>
-        ${p.kg ? `<div style="font-size:12px;color:var(--muted);font-weight:700;">الأوزان: ${escapeHtml(kgPriceLine(p))}</div>` : ""}
+        ${p.kg ? `<div style="font-size:12px;color:var(--muted);font-weight:700;">${p.optionMode ? "الخيارات" : "الأوزان"}: ${escapeHtml(kgPriceLine(p))}</div>` : ""}
         ${Number(p.oldPrice) > Number(p.price) ? `<div style="font-weight:800;color:#dc2626;font-size:13px;">عرض خاص: ${p.price} جنيه بدل ${p.oldPrice} جنيه</div>` : ""}
         <div style="font-size:12px;color:var(--muted);">${p.maxPerCustomer ? "أقصى كمية في الطلب: " + escapeHtml(p.maxPerCustomer) : "بدون حد أقصى في الطلب"}</div>
         <div class="row">
@@ -2191,8 +2200,18 @@ function renderProductsAdmin() {
       document.getElementById("prodDesc").value = prod.description || "";
       document.getElementById("prodAvailable").checked = isProductAvailable(prod);
       document.getElementById("prodMax").value = prod.maxPerCustomer || "";
-      const kgRecs = kgGroupRecords(prod.id);
-      const isKgGroup = prod.kg === true || kgRecs.length > 0;
+      const optRecs = optGroupRecords(prod.kgParent || prod.id);
+      const isOptGroup = prod.optionMode === true || optRecs.some(r => r.optionMode === true);
+      document.getElementById("prodOptMode").checked = isOptGroup;
+      if (isOptGroup) {
+        const list = (prod.options && prod.options.length) ? prod.options : optRecs.map(r => ({ label: r.optLabel || "", price: r.price }));
+        resetOptRows(list.map(o => ({ label: o.label || "", price: o.price })));
+      } else {
+        resetOptRows(null);
+      }
+      refreshOptUi();
+      const kgRecs = kgGroupRecords(prod.id).filter(r => r.optionMode !== true);
+      const isKgGroup = (prod.kg === true || kgRecs.length > 0) && !isOptGroup;
       document.getElementById("prodKg").checked = isKgGroup;
       document.getElementById("prodKgQuarter").checked = true;
       document.getElementById("prodKgQ").value = "";
@@ -2213,7 +2232,7 @@ function renderProductsAdmin() {
         document.getElementById("prodName").value = (kgRecs[0] && kgRecs[0].kgName) || prod.kgName || prod.name;
       }
       refreshKgUi();
-      document.getElementById("prodPrice").value = isKgGroup ? "" : ((Number(prod.oldPrice) > Number(prod.price)) ? prod.oldPrice : prod.price);
+      document.getElementById("prodPrice").value = (isKgGroup || isOptGroup) ? "" : ((Number(prod.oldPrice) > Number(prod.price)) ? prod.oldPrice : prod.price);
       document.getElementById("prodOfferPrice").value = (Number(prod.oldPrice) > Number(prod.price)) ? prod.price : "";
       document.getElementById("prodStatus").textContent = `جاري تعديل: ${prod.name}`;
       const card = document.querySelector(`#adminProductsList [data-pcard="${CSS.escape(prod.id)}"]`);
@@ -2285,7 +2304,7 @@ function kgGroupRecords(pid) {
 function kgPriceLine(p) {
   const recs = kgGroupRecords(p.kgParent || p.id).filter(r => Number(r.price) > 0);
   if (!recs.length) return "";
-  return recs.map(r => `${kgWeightShort(r.kgWeight)} ${r.price} جنيه`).join(" · ");
+  return recs.map(r => `${r.optionMode ? (r.optLabel || "خيار") : kgWeightShort(r.kgWeight)} ${r.price} جنيه`).join(" · ");
 }
 // قاعدة تقريب أسعار الأوزان المحسوبة من سعر الكيلو. التغيير بيحصل من السطر ده بس.
 const KG_ROUND = v => v;
@@ -2326,14 +2345,113 @@ function refreshKgUi() {
   const qOn = !qChk || qChk.checked;
   const qInput = document.getElementById("prodKgQ");
   if (qInput) { qInput.disabled = !qOn; qInput.style.opacity = qOn ? "1" : "0.45"; if (!qOn) qInput.value = ""; }
+  const optOn = optModeOn();
   const hide = [document.getElementById("prodPrice"), document.getElementById("prodOfferPrice"), document.querySelector('label[for="prodPrice"]'), document.querySelector('label[for="prodOfferPrice"]')];
-  hide.forEach(el => { if (el) el.style.display = kgOn ? "none" : ""; });
+  hide.forEach(el => { if (el) el.style.display = (kgOn || optOn) ? "none" : ""; });
   refreshKgPreview();
 }
 document.getElementById("prodCategory").addEventListener("change", refreshKgUi);
-document.getElementById("prodKg").addEventListener("change", refreshKgUi);
+document.getElementById("prodKg").addEventListener("change", () => {
+  const kg = document.getElementById("prodKg");
+  const opt = document.getElementById("prodOptMode");
+  if (kg.checked && opt && opt.checked) opt.checked = false;
+  refreshKgUi();
+  refreshOptUi();
+});
+document.getElementById("prodOptMode").addEventListener("change", () => {
+  const kg = document.getElementById("prodKg");
+  if (optModeOn() && kg && kg.checked) { kg.checked = false; }
+  if (optModeOn() && !optRowsBox().querySelector(".opt-row")) resetOptRows(null);
+  refreshKgUi();
+  refreshOptUi();
+});
+document.getElementById("prodOptAddRow").addEventListener("click", () => addOptRow("", ""));
 document.getElementById("prodKgQuarter").addEventListener("change", refreshKgUi);
 ["prodKgK", "prodKgQ", "prodKgH"].forEach(id => document.getElementById(id).addEventListener("input", refreshKgPreview));
+
+// ===== خيارات مخصصة (كيس / ربطة 10 كيلو ...): كل خيار سجل منتج بسعره زي سجلات الكيلو =====
+function optGroupRecords(pid) {
+  const id = String(pid);
+  return adminState.products.filter(p => p && p.optionMode === true && String(p.kgParent || p.id) === id)
+    .sort((a, b) => (Number(a.optIndex) || 0) - (Number(b.optIndex) || 0));
+}
+function optRowsBox() { return document.getElementById("prodOptRows"); }
+function addOptRow(label, price) {
+  const box = optRowsBox();
+  if (!box) return;
+  const row = document.createElement("div");
+  row.className = "row opt-row";
+  row.style.cssText = "gap:8px;align-items:center;";
+  row.innerHTML = `<input class="opt-label" type="text" placeholder="اسم الخيار (مثال: كيس)" style="flex:2;min-width:110px;" />
+    <input class="opt-price" type="number" step="0.5" min="0" placeholder="السعر" style="flex:1;min-width:80px;" />
+    <button type="button" class="btn-outline opt-del" style="width:auto;padding:7px 10px;">×</button>`;
+  row.querySelector(".opt-label").value = label || "";
+  row.querySelector(".opt-price").value = (price === 0 || price) ? price : "";
+  row.querySelector(".opt-del").addEventListener("click", () => { row.remove(); });
+  box.appendChild(row);
+}
+function resetOptRows(list) {
+  const box = optRowsBox();
+  if (!box) return;
+  box.innerHTML = "";
+  const rows = (list && list.length) ? list : [{ label: "", price: "" }, { label: "", price: "" }];
+  rows.forEach(o => addOptRow(o.label, o.price));
+}
+function readOptRows() {
+  const box = optRowsBox();
+  if (!box) return [];
+  return Array.from(box.querySelectorAll(".opt-row")).map(r => ({
+    label: String(r.querySelector(".opt-label").value || "").trim(),
+    price: Number(r.querySelector(".opt-price").value || 0)
+  }));
+}
+function optModeOn() { const el = document.getElementById("prodOptMode"); return !!(el && el.checked); }
+function refreshOptUi() {
+  const on = optModeOn();
+  const rows = optRowsBox();
+  if (rows) rows.style.display = on ? "grid" : "none";
+  const addBtn = document.getElementById("prodOptAddRow");
+  if (addBtn) addBtn.style.display = on ? "inline-block" : "none";
+}
+
+async function saveOptSiblings(baseId, payload, opts) {
+  const baseName = payload.kgName || payload.name;
+  const options = opts.map(o => ({ label: o.label, price: Number(o.price) || 0 }));
+  const wanted = new Set([String(baseId)]);
+  for (let i = 1; i < opts.length; i++) {
+    const vid = baseId + "-o" + (i + 1);
+    wanted.add(vid);
+    const exists = adminState.products.find(p => String(p.id) === vid);
+    const rec = {
+      id: vid,
+      name: baseName + " - " + opts[i].label,
+      price: Number(opts[i].price) || 0,
+      category: payload.category,
+      description: payload.description || "",
+      available: payload.available,
+      active: payload.active,
+      hidden: payload.hidden,
+      deleted: false,
+      kg: true,
+      kgParent: baseId,
+      kgWeight: 1000 * (i + 1),
+      kgName: baseName,
+      optionMode: true,
+      optLabel: opts[i].label,
+      optIndex: i,
+      options: options,
+      imgFrom: baseId,
+      updatedAt: Date.now()
+    };
+    if (payload.imgv) rec.imgv = payload.imgv;
+    else if (exists && exists.imgv) rec.imgv = exists.imgv;
+    if (payload.maxPerCustomer) rec.maxPerCustomer = payload.maxPerCustomer;
+    await putJson(`/products/${encodeURIComponent(vid)}.json`, rec);
+  }
+  // أي خيار قديم اتشال من الفورم بيتشال من الكتالوج
+  const stale = adminState.products.filter(p => p && p.optionMode === true && String(p.kgParent || "") === String(baseId) && !wanted.has(String(p.id)));
+  for (const s of stale) await deleteJson(`/products/${encodeURIComponent(s.id)}.json`);
+}
 
 async function saveKgSiblings(baseId, payload, prices, baseWeight) {
   const baseName = payload.kgName;
@@ -2377,7 +2495,18 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
   const existingId = document.getElementById("prodId").value.trim();
   const id = existingId || ("PRD-" + Date.now());
   const availChecked = document.getElementById("prodAvailable").checked;
-  const kgMode = document.getElementById("prodKg").checked;
+  const optMode = optModeOn();
+  const kgMode = document.getElementById("prodKg").checked && !optMode;
+  let optList = [];
+  if (optMode) {
+    optList = readOptRows().filter(o => o.label || Number(o.price) > 0);
+    const bad = optList.some(o => !o.label || !(Number(o.price) > 0));
+    if (optList.length < 2 || bad) {
+      document.getElementById("prodStatus").style.color = "var(--danger)";
+      document.getElementById("prodStatus").textContent = "اكتب اسم وسعر لكل خيار، وخيارين على الأقل. المنتج لسه ما اتحفظش.";
+      return;
+    }
+  }
   const kgP = { 250: Number(document.getElementById("prodKgQ").value || 0), 500: Number(document.getElementById("prodKgH").value || 0), 1000: Number(document.getElementById("prodKgK").value || 0) };
   // الربع والنص بيتحسبوا من سعر الكيلو لو مفيش سعر مكتوب بإيده. السعر المكتوب بإيده دايمًا بيكسب.
   const quarterEl = document.getElementById("prodKgQuarter");
@@ -2413,10 +2542,22 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
     payload.kgName = payload.name;
     payload.name = payload.name + " - " + kgWeightLabel(kgBaseWeight);
   }
+  if (optMode) {
+    payload.price = Number(optList[0].price) || 0;
+    payload.kg = true;
+    payload.kgParent = id;
+    payload.kgWeight = 1000;
+    payload.kgName = payload.name;
+    payload.optionMode = true;
+    payload.optLabel = optList[0].label;
+    payload.optIndex = 0;
+    payload.options = optList.map(o => ({ label: o.label, price: Number(o.price) || 0 }));
+    payload.name = payload.name + " - " + optList[0].label;
+  }
   // قواعد Firebase بتتحقق إن سعر الطلب = products/<id>/price، فسعر البيع الفعلي لازم يتخزن في price نفسه.
   // وقت العرض: price = سعر العرض، والسعر الأصلي بينحفظ في oldPrice للعرض المشطوب. شيل العرض = امسح الحقل واسيف.
   // لو السعر الأصلي فاضي وسعر العرض مكتوب، سعر العرض هو اللي بيبقى سعر المنتج (من غير شطب).
-  const offerRaw = kgMode ? "" : document.getElementById("prodOfferPrice").value.trim();
+  const offerRaw = (kgMode || optMode) ? "" : document.getElementById("prodOfferPrice").value.trim();
   if (offerRaw !== "") {
     const offerV = Number(offerRaw);
     if (!(payload.price > 0)) {
@@ -2482,8 +2623,20 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
       return;
     }
   }
+  if (optMode) {
+    try { await saveOptSiblings(id, payload, optList); }
+    catch {
+      document.getElementById("prodStatus").style.color = "var(--danger)";
+      document.getElementById("prodStatus").textContent = "اتحفظ الخيار الأساسي بس باقي الخيارات لأ. جرّب تحفظ تاني.";
+      await loadAllAdminData();
+      return;
+    }
+  }
   if (!availChecked) await pauseOffersUsing(id);
   document.getElementById("productForm").reset();
+  document.getElementById("prodOptMode").checked = false;
+  resetOptRows(null);
+  refreshOptUi();
   document.getElementById("prodKg").checked = false;
   document.getElementById("prodKgQuarter").checked = true;
   document.getElementById("prodKgQ").value = "";
