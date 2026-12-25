@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- admin-build: b1 -->
+<!-- admin-build: b2 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
@@ -3097,6 +3097,17 @@ function orderDayKey(o) {
   if (!d || isNaN(d.getTime())) return "";
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+// يوم الحذف/الإلغاء: تاب المحذوفة بيتجمع بالتاريخ اللي الطلب اتشال فيه، مش بتاريخ إنشائه
+function orderRemovalDayKey(o) {
+  let raw = null;
+  if (o && o.deleted && o.deletedAt) raw = o.deletedAt;
+  else if (o && o.cancelledAt) raw = o.cancelledAt;
+  if (!raw) return orderDayKey(o);
+  let d = null;
+  try { d = new Date(String(raw)); } catch (e) { d = null; }
+  if (!d || isNaN(d.getTime())) return orderDayKey(o);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
 function todayDayKey() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
 function dayLabel(key) {
   if (!key) return "بدون تاريخ";
@@ -3112,14 +3123,15 @@ function dayLabel(key) {
   try { wd = d.toLocaleDateString("ar-EG", { weekday: "long" }); } catch (e) { wd = ""; }
   return (wd ? wd + " " : "") + md;
 }
-function dayGroupsHtml(cards) {
+function dayGroupsHtml(cards, keyFn, sortFn) {
+  const dayOf = typeof keyFn === "function" ? keyFn : orderDayKey;
   const map = new Map();
-  cards.forEach(c => { const k = orderDayKey(c.o); if (!map.has(k)) map.set(k, []); map.get(k).push(c); });
+  cards.forEach(c => { const k = dayOf(c.o); if (!map.has(k)) map.set(k, []); map.get(k).push(c); });
   const keys = Array.from(map.keys()).filter(k => k).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
   if (map.has("")) keys.push("");
   const today = todayDayKey();
   return keys.map(k => {
-    const list = map.get(k).slice().sort((a, b) => (orderTimeMs(a.o) || 0) - (orderTimeMs(b.o) || 0));
+    const list = map.get(k).slice().sort(sortFn || ((a, b) => (orderTimeMs(a.o) || 0) - (orderTimeMs(b.o) || 0)));
     const total = list.reduce((s, c) => s + (Number(orderTotal(c.o)) || 0), 0);
     const open = Object.prototype.hasOwnProperty.call(dayGroupOpen, k) ? dayGroupOpen[k] : (k === today);
     return `<details class="day-group" data-day="${escapeHtml(k)}"${open ? " open" : ""}>`
@@ -3503,7 +3515,14 @@ function renderOrdersAdmin() {
   } else {
     // «تم التسليم» و«المحذوفة»: مجموعات بالتاريخ — النهاردة مفتوحة والباقي مطوي
     const summary = ordersTabSel === "done" ? dayCourierSummaryHtml(shown) : dayDeletedSummaryHtml(shown);
-    el.innerHTML = summary + `<div class="day-groups">${dayGroupsHtml(shown)}</div>`;
+    const isDel = ordersTabSel === "deleted";
+    const remTime = c => {
+      const o = c && c.o;
+      const raw = (o && (o.deletedAt || o.cancelledAt)) || 0;
+      const t = new Date(String(raw)).getTime();
+      return isNaN(t) ? (orderTimeMs(o) || 0) : t;
+    };
+    el.innerHTML = summary + `<div class="day-groups">${dayGroupsHtml(shown, isDel ? orderRemovalDayKey : null, isDel ? ((a, b) => remTime(b) - remTime(a)) : null)}</div>`;
     bindDayGroups(el);
   }
 
