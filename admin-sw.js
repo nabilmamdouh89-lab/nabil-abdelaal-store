@@ -1,9 +1,11 @@
 /* إدارة محلات نبيل عبد العال — Service Worker خاص باللوحة فقط
    النطاق: admin.html (مش بيمس صفحة المتجر ولا الـ SW بتاعها)
-   - admin.html: network-first عشان التحديثات توصل فورًا
+   - admin.html: بيتجاب من الشبكة كل مرة بـ no-store (بيتخطّى كاش المتصفح وكاش النت)
+     عشان أي تحديث ينزل يبان من أول فتحة، من غير ريستارت ولا مسح كاش
+   - لو الشبكة فشلت: آخر نسخة محفوظة في الكاش (وضع أوفلاين بس)
    - أيقونات/مانيفست الإدارة: cache-first
    - أي طلب خارج الموقع (فايربيز): شبكة فقط */
-const CACHE = "nabil-admin-v2";
+const CACHE = "nabil-admin-v3";
 const SHELL = [
   "./admin.html",
   "./admin-manifest.json",
@@ -28,6 +30,11 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// الطلبات اللي لازم تتجاب من الشبكة دايمًا من غير أي كاش
+function freshFetch(url) {
+  return fetch(new Request(url, { cache: "no-store", credentials: "same-origin" }));
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -39,11 +46,11 @@ self.addEventListener("fetch", (event) => {
 
   if (isDoc) {
     event.respondWith(
-      fetch(req)
+      freshFetch(req.url)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            caches.open(CACHE).then((c) => c.put("./admin.html", copy)).catch(() => {});
           }
           return res;
         })

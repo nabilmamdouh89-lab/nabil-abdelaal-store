@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- admin-build: b1 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
@@ -5906,11 +5907,14 @@ function stageRowHtml(o, oid) {
     var pending = 0, deliv = 0, sales = 0;
     var start = new Date(); start.setHours(0, 0, 0, 0);
     orders.forEach(function (o) {
+      if (!o) return;
+      if (o.deleted === true) return;
       var st = String(o.status || "قيد التجهيز");
-      if (st.indexOf("ملغ") !== -1) return;
-      if (st.indexOf("قيد التجهيز") !== -1) pending++;
-      if (!orderAccepted(o) && st.indexOf("قيد التجهيز") !== -1 && o.ready !== true) pending++;
-      if (st.indexOf("قيد التوصيل") !== -1) deliv++;
+      // العدّاد والبادج: الطلبات اللي محتاجة شغل بس — مش ملغية، مش مسلَّمة، مش محذوفة، وكل طلب مرة واحدة
+      if (st.indexOf("ملغ") === -1 && st.indexOf("تم التسليم") === -1) {
+        if (st.indexOf("قيد التجهيز") !== -1) pending++;
+        else if (st.indexOf("قيد التوصيل") !== -1) deliv++;
+      }
       var t = Number(o.timestamp || 0);
       if (orderAccepted(o) && t >= start.getTime()) {
         sales += (typeof orderTotal === "function") ? Number(orderTotal(o)) || 0 : Number(o.total) || 0;
@@ -5994,8 +5998,19 @@ function stageRowHtml(o, oid) {
 <script>
 /* تسجيل Service Worker خاص بلوحة الإدارة فقط (نطاق admin.html) */
 if ('serviceWorker' in navigator) {
+  var swHadController = !!navigator.serviceWorker.controller;
+  var swReloaded = false;
+  // لو نسخة SW جديدة خدت السيطرة: نعيد تحميل الصفحة مرة واحدة بس عشان الكود الجديد يشتغل فورًا
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!swHadController || swReloaded) return;
+    swReloaded = true;
+    try { location.reload(); } catch (e) {}
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./admin-sw.js', { scope: './admin.html' }).catch(function () {});
+    // updateViaCache: none = ملف الـSW نفسه يتجاب من الشبكة من غير كاش
+    navigator.serviceWorker.register('./admin-sw.js', { scope: './admin.html', updateViaCache: 'none' })
+      .then(function (reg) { try { reg.update(); } catch (e) {} })
+      .catch(function () {});
   });
 }
 </script>
