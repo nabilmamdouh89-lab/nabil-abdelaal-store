@@ -2206,6 +2206,8 @@ function renderProductsAdmin() {
       if (isOptGroup) {
         const list = (prod.options && prod.options.length) ? prod.options : optRecs.map(r => ({ label: r.optLabel || "", price: r.price }));
         resetOptRows(list.map(o => ({ label: o.label || "", price: o.price })));
+        // الاسم الأساسي من غير لاحقة الخيار، عشان الحفظ ما يكررش اللاحقة
+        document.getElementById("prodName").value = prod.kgName || (optRecs[0] && optRecs[0].kgName) || prod.name;
       } else {
         resetOptRows(null);
       }
