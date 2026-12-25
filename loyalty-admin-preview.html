@@ -3507,6 +3507,7 @@ function renderOrdersAdmin() {
         ${weightLogHtml(o)}
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s class="ao-old">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
         ${orderCouponDiscount(o) > 0 ? `<div class="ao-coupon"><span>🏷️ كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${escapeHtml(orderCouponDiscount(o))} جنيه</span></div>` : ""}
+        ${orderLoyaltyDiscount(o) > 0 ? `<div class="ao-coupon" style="color:#0f766e;border-color:#99f6e4;background:#f0fdfa;"><span>⭐ خصم نقاط الولاء</span><span>- ${escapeHtml(orderLoyaltyDiscount(o))} جنيه</span></div>` : ""}
         ${pvPrimaryHtml(o, oid)}
         <div class="ao-more" data-morepanel="${escapeHtml(oid)}">
           <div class="ao-more-grab"></div>
