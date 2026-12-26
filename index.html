@@ -2976,17 +2976,14 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     await ensureToken();
     orderPayload.uid = AUTH.uid;
     if (orderPayload.coupon && couponClaimHash) {
-      const patchBody = {};
-      patchBody[`orders/${orderId}`] = orderPayload;
-      patchBody[`coupon_claim/${state.coupon.code}/${couponClaimHash}`] = {
+      // الحجز الأول (مرة واحدة لكل رقم/كود)، وبعده الطلب — القواعد بتربط الخصم بالحجز
+      await dbReq("PUT", `${COUPON_CLAIM_PATH}/${encodeURIComponent(orderPayload.coupon.code)}/${couponClaimHash}.json`, {
         orderId: orderId,
         at: Date.now(),
         expiresAt: Date.now() + COUPON_CLAIM_DAYS * 24 * 60 * 60 * 1000
-      };
-      await dbReq("PATCH", "/.json", patchBody);
-    } else {
-      await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
+      });
     }
+    await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
     addMyOrderId(orderId);
     state.cart = {};
     state.cartNotices = [];
