@@ -769,6 +769,38 @@ body.pv-sheet-open .sheet-backdrop{ opacity:1; pointer-events:auto; }
 .pv-demo{ position:sticky; top:0; z-index:120; background:linear-gradient(90deg,#f3d075,#d4a73a); color:#22190a;
   font-size:11.5px; font-weight:900; text-align:center; padding:6px 10px; letter-spacing:.1px; }
 body.pv-demo-on .page-head{ top:33px; }
+
+/* ---------- سجل الأمان: قراءة فقط ---------- */
+.sec-stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+@media (min-width:720px){ .sec-stats{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.sec-stat{ background:linear-gradient(160deg,#071a35 0%,var(--primary) 72%); border:1px solid rgba(212,167,58,.42);
+  border-radius:16px; padding:11px 12px; min-width:0; box-shadow:0 4px 12px rgba(7,26,53,.14); }
+.sec-stat b{ display:block; font-size:21px; font-weight:900; color:var(--gold-bright); line-height:1.1; }
+.sec-stat span{ display:block; font-size:10.5px; font-weight:800; color:#c3d2e8; margin-top:4px; line-height:1.45; }
+.sec-stat.hot{ background:linear-gradient(160deg,#7f1d1d,#a83a3a); border-color:rgba(240,199,94,.5); }
+.sec-stat.hot b{ color:#ffe1a8; }
+.sec-card{ border:1px solid var(--border); border-radius:18px; background:#fff; padding:12px; box-shadow:0 4px 12px rgba(11,36,71,.06); }
+.sec-card > h3{ margin:0 0 10px; font-size:14.5px; font-weight:900; color:var(--primary); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.sec-card > h3 em{ font-style:normal; font-size:11.5px; font-weight:800; color:var(--muted); background:#f2f6fc; border-radius:999px; padding:3px 9px; }
+.sec-ord{ border:1px solid var(--border); border-right:4px solid var(--gold); border-radius:14px; padding:9px 11px; background:#fff; display:grid; gap:6px; margin-bottom:8px; }
+.sec-ord:last-child{ margin-bottom:0; }
+.sec-ord .hd{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; font-weight:900; color:#17263c; }
+.sec-ord .hd .code{ direction:ltr; color:var(--primary); letter-spacing:.3px; }
+.sec-ord .hd .tot{ color:var(--primary); font-size:12.5px; white-space:nowrap; }
+.sec-ord .meta{ font-size:11.5px; font-weight:800; color:var(--muted); line-height:1.65; }
+.sec-chip{ display:inline-block; background:var(--gold-soft); border:1px solid #ecdaa6; color:#7a5a10; border-radius:999px;
+  padding:3px 9px; font-size:11px; font-weight:800; margin:0 0 4px 4px; line-height:1.5; }
+.sec-chip.red{ background:#fdecec; border-color:#f4c4c4; color:#a32020; }
+.sec-row2{ border-bottom:1px dashed var(--border); padding:9px 0; }
+.sec-row2:last-child{ border-bottom:0; padding-bottom:0; }
+.sec-row2 .top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.sec-row2 .code{ font-size:11px; font-weight:800; color:var(--muted); letter-spacing:.2px; }
+.sec-row2 .val{ font-size:13px; font-weight:900; color:var(--primary); white-space:nowrap; }
+.sec-row2 .nm{ font-size:13px; font-weight:900; color:#17263c; margin-top:3px; line-height:1.5; }
+.sec-row2 .sub{ font-size:11px; font-weight:800; color:var(--muted); margin-top:3px; line-height:1.7; }
+.sec-empty{ font-size:12.5px; font-weight:800; color:#166534; background:#eafaf0; border:1px dashed #a7e0bd; border-radius:14px; padding:11px; text-align:center; }
+.sec-empty.muted{ color:var(--muted); background:#f7f9fc; border-color:var(--border); }
+.sec-note{ font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.9; margin-top:12px; background:#f7f9fc; border:1px solid var(--border); border-radius:14px; padding:10px 12px; }
 </style>
 </head>
 <body>
@@ -836,6 +868,7 @@ body.pv-demo-on .page-head{ top:33px; }
       <button type="button" class="btn-outline tab-btn" data-tab="couriersTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg></span><span>المناديب</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="couponsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M14 8v8" stroke-dasharray="2 2"/></svg></span><span>الكوبونات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="visitsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>الزوار</button>
+      <button type="button" class="btn-outline tab-btn" data-tab="secTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>سجل الأمان</button>
     </div>
 
     <!-- تبويب الطلبات -->
@@ -1247,6 +1280,17 @@ body.pv-demo-on .page-head{ top:33px; }
         <div id="viewsTopMsg" class="status-msg" style="margin-top:6px;"></div>
       </div>
       <div id="visitsMsg" class="status-msg" style="margin-top:8px;"></div>
+    </section>
+
+    <!-- تبويب سجل الأمان: قراءة فقط — كل الحساب من الطلبات المحمّلة في الأدمن، مفيش أي تعديل ولا حفظ -->
+    <section id="secTab" class="panel" style="display:none;">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:17px;">سجل الأمان</h2>
+        <button id="secRefreshBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;">تحديث</button>
+      </div>
+      <div id="secStats" class="sec-stats"></div>
+      <div id="secBody" style="display:grid;gap:12px;margin-top:12px;"></div>
+      <div class="sec-note">التاب ده للمراجعة بس: بيحسب من الطلبات والمنتجات اللي الأدمن محمّلها أصلًا، ومفيش أي تعديل ولا حفظ على قاعدة البيانات. «مشبوه» يعني إجمالي مش مطابق للأصناف، أو كوبون بخصم أكبر من قيمته، أو كمية غريبة أو صفر، أو صنف بسعر صفر، أو أوردر بإجمالي صفر — مش معناه إن حد اخترق حاجة، بس يستاهل نظرة. الطلبات اللي فيها سطر «غير متوفر» أو اتعدّلت من العميل بتتحسب صح ومش بتتعلّم مشبوهة.</div>
     </section>
   </main>
 
@@ -2186,11 +2230,12 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab", "couponsTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab", "couponsTab", "secTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "couponsTab") { try { loadCouponsAdmin(); } catch (e) {} }
+    if (targetTab === "secTab") { try { secRender(false); } catch (e) {} }
     if (targetTab === "reportsTab") { try { loadBestSellersAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
@@ -4959,6 +5004,7 @@ async function loadAllAdminData() {
     renderOffersAdmin();
     renderSupportAdmin();
     try { loadCouriersAdmin(); } catch {}
+    try { secOnDataRefresh(); } catch (e) {}
   } catch {}
 }
 
@@ -6260,14 +6306,16 @@ function pvItemRowsHtml(o, oid) {
     blockedTab:  ["حظر الأرقام", "أرقام عملاء موقوفة من الطلب."],
     couriersTab: ["المناديب", "إضافة مندوب بكود، وإيقافه أو حذفه."],
     couponsTab:  ["الكوبونات", "كوبونات الخصم ونسبة كل واحد وحدود استخدامه."],
-    visitsTab:   ["الزوار", "عدد الأجهزة اللي دخلت الموقع (كل جهاز مرة واحدة في اليوم)، ومين بيدخل دلوقتي."]
+    visitsTab:   ["الزوار", "عدد الأجهزة اللي دخلت الموقع (كل جهاز مرة واحدة في اليوم)، ومين بيدخل دلوقتي."],
+    secTab:      ["سجل الأمان", "مراجعة الطلبات المشبوهة والمحذوفة والأرقام اللي بتكرر — قراءة بس، مفيش أي تعديل."]
   };
 
   var NAV = ["ordersTab", "productsTab", "hisabTab", "accTab"];
   var GROUPS = [
     ["فلوس", ["taqfilaTab", "reportsTab"]],
     ["المتجر", ["categoriesTab", "offersTab", "couponsTab", "visitsTab"]],
-    ["الشغل", ["waTab", "couriersTab", "supportTab", "blockedTab"]]
+    ["الشغل", ["waTab", "couriersTab", "supportTab", "blockedTab"]],
+    ["أمان", ["secTab"]]
   ];
 
   function tabBtn(id) { return document.querySelector('.tab-btn[data-tab="' + id + '"]'); }
@@ -6579,6 +6627,260 @@ function pvItemRowsHtml(o, oid) {
     try { renderProductsAdmin(); } catch (e) {}
     try { renderOrdersAdmin(); } catch (e) {}
   })();
+})();
+
+/* ===== سجل الأمان (قراءة فقط) =====
+   كل الأرقام بتتحسب من الطلبات والمنتجات اللي الأدمن محمّلها أصلًا في adminState — مفيش أي قراءة زيادة من Firebase
+   ولا أي كتابة، ما عدا قراءة صغيرة لقائمة الكوبونات (مرة كل دقيقتين، وبس لو فيه طلب عليه خصم كوبون). */
+const SEC_COUPONS_PATH = "/offers/_settings/coupons";
+const SEC_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const SEC_REPEAT_N = 3;
+const SEC_REPEAT_MS = 60 * 60 * 1000;
+const SEC_MAX_CARDS = 25;
+const SEC_MAX_DELETED = 12;
+let secCouponsCache = null, secCouponsAt = 0, secBusy = false;
+
+function secNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function secRound(v) { return Math.round(secNum(v) * 100) / 100; }
+function secMoney(v) { return String(secRound(v)); }
+function secDigits(v) { return String(v || "").replace(/[^0-9]/g, ""); }
+function secWhen(ms) {
+  const t = Number(ms) || 0;
+  if (!t) return "";
+  try {
+    return new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "short", timeStyle: "short" }).format(new Date(t));
+  } catch (e) { return new Date(t).toLocaleString("ar-EG"); }
+}
+function secOrderKey(o) { return String((o && (o._key || o.id || o.orderCode)) || ""); }
+function secOrderName(o) { return String((o && (o.customerName || o.name)) || "بدون اسم"); }
+function secOrderPhone(o) { return String((o && (o.customerPhone || o.phone)) || ""); }
+function secDeletedMs(o) {
+  const d = Date.parse((o && o.deletedAt) || 0);
+  return Number.isFinite(d) && d > 0 ? d : orderTimeMs(o);
+}
+
+async function secCoupons(force) {
+  if (!force && secCouponsCache && (Date.now() - secCouponsAt) < 120000) return secCouponsCache;
+  try {
+    const v = await fetchJson(SEC_COUPONS_PATH + ".json");
+    secCouponsCache = (v && typeof v === "object") ? v : {};
+  } catch (e) { if (!secCouponsCache) secCouponsCache = {}; }
+  secCouponsAt = Date.now();
+  return secCouponsCache;
+}
+
+// فحص أوردر واحد: بيرجّع قائمة الأسباب (فاضية = سليم)
+function secOrderIssues(o, prodBy, coupons) {
+  const issues = [];
+  const items = orderItemsList(o);
+  const bundles = orderBundlesList(o);
+  const gross = secRound(orderGross(o));
+  const deduct = secRound(orderDeducted(o));
+  const disc = secRound(o && o.coupon && o.coupon.discount);
+
+  items.forEach(function (i) {
+    const nm = String((i && i.name) || "صنف");
+    const q = secNum(i && i.qty);
+    const price = secNum(i && i.price);
+    if (!(price > 0)) issues.push({ k: "price", t: "صنف بسعر صفر: " + nm });
+    if (!(q > 0)) { issues.push({ k: "qty", t: "كمية صفر: " + nm }); return; }
+    const p = prodBy[String((i && i.id) || "")];
+    const cap = p ? secNum(p.maxPerCustomer) : 0;
+    if (cap > 0 && q > cap) issues.push({ k: "qty", t: nm + ": الكمية " + q + " أكبر من حد المنتج (" + cap + ")" });
+    else if (q > 50) issues.push({ k: "qty", t: nm + ": الكمية " + q + " كبيرة بشكل غريب" });
+  });
+  bundles.forEach(function (b) {
+    const nm = String((b && (b.title || b.name)) || "عرض");
+    const q = secNum(b && b.qty);
+    if (!(secNum(b && b.price) > 0)) issues.push({ k: "price", t: "عرض بسعر صفر: " + nm });
+    if (!(q > 0)) issues.push({ k: "qty", t: "كمية صفر في عرض: " + nm });
+    else if (q > 10) issues.push({ k: "qty", t: nm + ": الكمية " + q + " أكبر من حد العرض (10)" });
+  });
+
+  if (disc > 0) {
+    const code = String((o && o.coupon && o.coupon.code) || "").toUpperCase();
+    const c = coupons[code];
+    if (disc > gross) issues.push({ k: "coupon", t: "خصم الكوبون " + secMoney(disc) + " جنيه أكبر من قيمة الأصناف نفسها" });
+    if (!c) issues.push({ k: "coupon", t: "كوبون " + code + " مش موجود في قائمة الكوبونات" });
+    else {
+      const raw = c.type === "percent" ? (gross * secNum(c.value)) / 100 : secNum(c.value);
+      const allowed = Math.min(secRound(raw), gross);
+      if (disc > allowed + 1) issues.push({ k: "coupon", t: "خصم الكوبون " + secMoney(disc) + " جنيه أكبر من قيمته (" + secMoney(allowed) + " جنيه)" });
+      const minOrder = secNum(c.minOrder);
+      if (minOrder > 0 && gross < minOrder) issues.push({ k: "coupon", t: "كوبون " + code + " للطلبات من " + secMoney(minOrder) + " جنيه والأوردر " + secMoney(gross) });
+    }
+  }
+
+  // الإجمالي المخزّن على الطلب مقابل المحسوب من الأصناف
+  if (o && o.total === undefined) {
+    issues.push({ k: "total", t: "الأوردر مش مسجّل فيه إجمالي" });
+  } else {
+    const stored = secRound(o.total);
+    const okValues = [secRound(gross - disc), secRound(gross - disc - deduct), secRound(gross - deduct), gross];
+    const matches = okValues.some(function (v) { return Math.abs(stored - v) < 1; });
+    if (stored <= 0 && (items.length + bundles.length) > 0) issues.push({ k: "total", t: "الأوردر إجماليه صفر وفيه أصناف" });
+    else if (!matches) issues.push({ k: "total", t: "الإجمالي المسجّل " + secMoney(stored) + " جنيه والمحسوب من الأصناف " + secMoney(secRound(gross - disc)) + " جنيه" });
+  }
+  return issues;
+}
+
+// نفس رقم الموبايل: ٣ أوردرات أو أكتر في ساعة
+function secRepeats(all) {
+  const byPhone = {};
+  all.forEach(function (o) {
+    const ph = secDigits(secOrderPhone(o));
+    if (ph.length < 8) return;
+    const t = orderTimeMs(o);
+    if (!t) return;
+    if (!byPhone[ph]) byPhone[ph] = [];
+    byPhone[ph].push({ t: t, o: o });
+  });
+  const out = [];
+  Object.keys(byPhone).forEach(function (ph) {
+    const list = byPhone[ph].sort(function (a, b) { return a.t - b.t; });
+    let best = null;
+    let i = 0;
+    while (i + SEC_REPEAT_N - 1 < list.length) {
+      if (list[i + SEC_REPEAT_N - 1].t - list[i].t > SEC_REPEAT_MS) { i += 1; continue; }
+      let j = i + SEC_REPEAT_N - 1;
+      while (j + 1 < list.length && list[j + 1].t - list[i].t <= SEC_REPEAT_MS) j += 1;
+      const count = j - i + 1;
+      if (!best || count > best.count) best = { phone: ph, count: count, from: list[i].t, to: list[j].t, orders: list.slice(i, j + 1) };
+      i = j + 1;
+    }
+    if (best) out.push(best);
+  });
+  out.sort(function (a, b) { return b.to - a.to; });
+  return out;
+}
+
+function secChips(issues) {
+  return issues.map(function (x) {
+    const red = (x.k === "total" || x.k === "coupon");
+    return '<span class="sec-chip' + (red ? " red" : "") + '">' + escapeHtml(x.t) + "</span>";
+  }).join("");
+}
+function secFlagCard(f) {
+  const o = f.o;
+  const when = secWhen(orderTimeMs(o));
+  const ph = secOrderPhone(o);
+  return '<div class="sec-ord">'
+    + '<div class="hd"><span class="code">' + escapeHtml(secOrderKey(o)) + '</span><span class="tot">' + escapeHtml(secMoney(o && o.total)) + ' جنيه</span></div>'
+    + '<div class="meta">' + escapeHtml(secOrderName(o))
+    + (ph ? ' — <span dir="ltr">' + escapeHtml(ph) + '</span>' : '')
+    + (when ? ' · ' + escapeHtml(when) : '')
+    + (o && o.deleted ? ' · <b style="color:#a32020;">محذوف</b>' : '')
+    + '</div>'
+    + '<div>' + secChips(f.issues) + '</div>'
+    + '</div>';
+}
+function secDeletedRow(o) {
+  const when = secWhen(secDeletedMs(o));
+  const by = String((o && o.deletedBy) || "غير مسجّل");
+  const ph = secOrderPhone(o);
+  const sub = [ph, (when ? "اتحذف: " + when : ""), "حذفه: " + by].filter(Boolean).join(" · ");
+  return '<div class="sec-row2">'
+    + '<div class="top"><span class="code" dir="ltr">' + escapeHtml(secOrderKey(o)) + '</span><span class="val">' + escapeHtml(secMoney(o && o.total)) + ' جنيه</span></div>'
+    + '<div class="nm">' + escapeHtml(secOrderName(o)) + '</div>'
+    + '<div class="sub">' + escapeHtml(sub) + '</div>'
+    + '</div>';
+}
+function secRepeatRow(r) {
+  const codes = r.orders.map(function (x) { return secOrderKey(x.o); }).filter(Boolean).slice(0, 6).join(" · ");
+  return '<div class="sec-row2">'
+    + '<div class="top"><span class="code" dir="ltr">' + escapeHtml(r.phone) + '</span><span class="val">' + r.count + ' أوردر</span></div>'
+    + '<div class="sub">من ' + escapeHtml(secWhen(r.from)) + ' لـ ' + escapeHtml(secWhen(r.to)) + '</div>'
+    + (codes ? '<div class="sub" dir="ltr">' + escapeHtml(codes) + '</div>' : '')
+    + '</div>';
+}
+
+async function secRender(force) {
+  const sec = document.getElementById("secTab");
+  const statsEl = document.getElementById("secStats");
+  const bodyEl = document.getElementById("secBody");
+  if (!sec || !statsEl || !bodyEl) return;
+  if (secBusy) return;
+  const active = Array.isArray(adminState.orders) ? adminState.orders : [];
+  const deleted = Array.isArray(adminState.deletedOrders) ? adminState.deletedOrders : [];
+  const all = active.concat(deleted);
+  if (!all.length) {
+    statsEl.innerHTML = "";
+    bodyEl.innerHTML = adminState.ordersLoadedOnce
+      ? '<div class="sec-empty muted">مفيش طلبات محمّلة في الأدمن دلوقتي.</div>'
+      : '<div class="sec-empty muted">بيانات الطلبات لسه بتتحمّل… استنى لحظة واضغط «تحديث».</div>';
+    return;
+  }
+  secBusy = true;
+  try {
+    const prodBy = {};
+    (adminState.products || []).forEach(function (p) { if (p && p.id != null) prodBy[String(p.id)] = p; });
+    const needCoupons = all.some(function (o) { return secNum(o && o.coupon && o.coupon.discount) > 0; });
+    const coupons = needCoupons ? await secCoupons(!!force) : {};
+
+    const now = Date.now();
+    const inLast7 = function (t) { return Number(t) > 0 && (now - Number(t)) <= SEC_DAYS_MS; };
+
+    const flagged = [];
+    all.forEach(function (o) {
+      const issues = secOrderIssues(o, prodBy, coupons);
+      if (issues.length) flagged.push({ o: o, issues: issues, t: orderTimeMs(o) });
+    });
+    flagged.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+
+    const deletedSorted = deleted.slice().sort(function (a, b) { return secDeletedMs(b) - secDeletedMs(a); });
+    const repeats = secRepeats(all);
+
+    const flagged7 = flagged.filter(function (f) { return inLast7(f.t); }).length;
+    const deleted7 = deletedSorted.filter(function (o) { return inLast7(secDeletedMs(o)); }).length;
+
+    statsEl.innerHTML = [
+      '<div class="sec-stat' + (flagged7 ? " hot" : "") + '"><b>' + flagged7 + '</b><span>أوردر مشبوه آخر ٧ أيام</span></div>',
+      '<div class="sec-stat' + (deleted7 ? " hot" : "") + '"><b>' + deleted7 + '</b><span>أوردر محذوف آخر ٧ أيام</span></div>',
+      '<div class="sec-stat' + (repeats.length ? " hot" : "") + '"><b>' + repeats.length + '</b><span>رقم كرر ٣ أوردرات في ساعة</span></div>',
+      '<div class="sec-stat"><b>' + all.length + '</b><span>أوردر اتفحص</span></div>'
+    ].join("");
+
+    const cards = [];
+    const shownFlagged = flagged.slice(0, SEC_MAX_CARDS);
+    cards.push('<div class="sec-card"><h3>أوردرات مشبوهة<em>' + (flagged.length ? flagged.length + ' أوردر' : "مفيش") + '</em></h3>'
+      + (shownFlagged.length
+        ? shownFlagged.map(secFlagCard).join("")
+        : '<div class="sec-empty">مفيش حاجة مشبوهة في الطلبات المحمّلة ✓</div>')
+      + (flagged.length > shownFlagged.length ? '<div class="sec-note" style="margin-top:8px;">بيتعرض آخر ' + shownFlagged.length + ' من ' + flagged.length + ' أوردر.</div>' : '')
+      + '</div>');
+
+    const shownDeleted = deletedSorted.slice(0, SEC_MAX_DELETED);
+    cards.push('<div class="sec-card"><h3>أوردرات محذوفة<em>' + (deletedSorted.length ? deletedSorted.length + ' أوردر' : "مفيش") + '</em></h3>'
+      + (shownDeleted.length
+        ? shownDeleted.map(secDeletedRow).join("")
+        : '<div class="sec-empty">مفيش أوردرات محذوفة.</div>')
+      + (deletedSorted.length > shownDeleted.length ? '<div class="sec-note" style="margin-top:8px;">بيتعرض آخر ' + shownDeleted.length + ' من ' + deletedSorted.length + '. المحذوف بيتحفظ ومش بيتمسح.</div>' : '')
+      + '</div>');
+
+    cards.push('<div class="sec-card"><h3>تكرار من نفس الرقم<em>' + (repeats.length ? repeats.length + ' رقم' : "مفيش") + '</em></h3>'
+      + (repeats.length
+        ? repeats.slice(0, SEC_MAX_DELETED).map(secRepeatRow).join("")
+        : '<div class="sec-empty">مفيش رقم بعت ٣ أوردرات في ساعة.</div>')
+      + '</div>');
+
+    bodyEl.innerHTML = cards.join("");
+  } catch (e) {
+    const bodyEl2 = document.getElementById("secBody");
+    if (bodyEl2) bodyEl2.innerHTML = '<div class="sec-empty muted">مش قادر أحسب سجل الأمان دلوقتي. اضغط «تحديث».</div>';
+  } finally {
+    secBusy = false;
+  }
+}
+
+// مع تحديث بيانات الأدمن كل ١٥ ثانية: بنعيد الحساب بس لو التاب مفتوح
+function secOnDataRefresh() {
+  const sec = document.getElementById("secTab");
+  if (!sec || sec.style.display === "none") return;
+  secRender(false);
+}
+(function () {
+  const b = document.getElementById("secRefreshBtn");
+  if (b) b.addEventListener("click", function () { secRender(true); });
 })();
 </script>
 </body>
