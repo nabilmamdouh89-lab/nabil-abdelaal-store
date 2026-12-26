@@ -791,11 +791,13 @@ body.pv-demo-on .page-head{ top:33px; }
 .sec-chip{ display:inline-block; background:var(--gold-soft); border:1px solid #ecdaa6; color:#7a5a10; border-radius:999px;
   padding:3px 9px; font-size:11px; font-weight:800; margin:0 0 4px 4px; line-height:1.5; }
 .sec-chip.red{ background:#fdecec; border-color:#f4c4c4; color:#a32020; }
-.sec-row{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; font-size:12.5px; font-weight:800; color:#17263c;
-  border-bottom:1px dashed var(--border); padding:8px 0; }
-.sec-row:last-child{ border-bottom:0; padding-bottom:0; }
-.sec-row .sub{ display:block; font-size:11px; font-weight:800; color:var(--muted); margin-top:2px; }
-.sec-row .val{ white-space:nowrap; color:var(--primary); }
+.sec-row2{ border-bottom:1px dashed var(--border); padding:9px 0; }
+.sec-row2:last-child{ border-bottom:0; padding-bottom:0; }
+.sec-row2 .top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.sec-row2 .code{ font-size:11px; font-weight:800; color:var(--muted); letter-spacing:.2px; }
+.sec-row2 .val{ font-size:13px; font-weight:900; color:var(--primary); white-space:nowrap; }
+.sec-row2 .nm{ font-size:13px; font-weight:900; color:#17263c; margin-top:3px; line-height:1.5; }
+.sec-row2 .sub{ font-size:11px; font-weight:800; color:var(--muted); margin-top:3px; line-height:1.7; }
 .sec-empty{ font-size:12.5px; font-weight:800; color:#166534; background:#eafaf0; border:1px dashed #a7e0bd; border-radius:14px; padding:11px; text-align:center; }
 .sec-empty.muted{ color:var(--muted); background:#f7f9fc; border-color:var(--border); }
 .sec-note{ font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.9; margin-top:12px; background:#f7f9fc; border:1px solid var(--border); border-radius:14px; padding:10px 12px; }
@@ -6640,7 +6642,7 @@ let secCouponsCache = null, secCouponsAt = 0, secBusy = false;
 
 function secNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function secRound(v) { return Math.round(secNum(v) * 100) / 100; }
-function secMoney(v) { return secRound(v).toLocaleString("ar-EG"); }
+function secMoney(v) { return String(secRound(v)); }
 function secDigits(v) { return String(v || "").replace(/[^0-9]/g, ""); }
 function secWhen(ms) {
   const t = Number(ms) || 0;
@@ -6776,16 +6778,20 @@ function secDeletedRow(o) {
   const when = secWhen(secDeletedMs(o));
   const by = String((o && o.deletedBy) || "غير مسجّل");
   const ph = secOrderPhone(o);
-  return '<div class="sec-row"><span><b dir="ltr">' + escapeHtml(secOrderKey(o)) + '</b> — ' + escapeHtml(secOrderName(o))
-    + '<span class="sub">' + (ph ? escapeHtml(ph) + ' · ' : '') + (when ? 'اتحذف: ' + escapeHtml(when) + ' · ' : '') + 'حذفه: ' + escapeHtml(by) + '</span></span>'
-    + '<span class="val">' + escapeHtml(secMoney(o && o.total)) + ' ج</span></div>';
+  const sub = [ph, (when ? "اتحذف: " + when : ""), "حذفه: " + by].filter(Boolean).join(" · ");
+  return '<div class="sec-row2">'
+    + '<div class="top"><span class="code" dir="ltr">' + escapeHtml(secOrderKey(o)) + '</span><span class="val">' + escapeHtml(secMoney(o && o.total)) + ' جنيه</span></div>'
+    + '<div class="nm">' + escapeHtml(secOrderName(o)) + '</div>'
+    + '<div class="sub">' + escapeHtml(sub) + '</div>'
+    + '</div>';
 }
 function secRepeatRow(r) {
   const codes = r.orders.map(function (x) { return secOrderKey(x.o); }).filter(Boolean).slice(0, 6).join(" · ");
-  return '<div class="sec-row"><span><b dir="ltr">' + escapeHtml(r.phone) + '</b> — ' + r.count + ' أوردر في ساعة'
-    + '<span class="sub">من ' + escapeHtml(secWhen(r.from)) + ' لـ ' + escapeHtml(secWhen(r.to)) + '</span>'
-    + (codes ? '<span class="sub" dir="ltr">' + escapeHtml(codes) + '</span>' : '')
-    + '</span></div>';
+  return '<div class="sec-row2">'
+    + '<div class="top"><span class="code" dir="ltr">' + escapeHtml(r.phone) + '</span><span class="val">' + r.count + ' أوردر</span></div>'
+    + '<div class="sub">من ' + escapeHtml(secWhen(r.from)) + ' لـ ' + escapeHtml(secWhen(r.to)) + '</div>'
+    + (codes ? '<div class="sub" dir="ltr">' + escapeHtml(codes) + '</div>' : '')
+    + '</div>';
 }
 
 async function secRender(force) {
