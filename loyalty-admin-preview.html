@@ -1616,6 +1616,7 @@ async function loyaltyAwardEngine() {
     patchData["loyalty/" + h] = { points: next, redemptions: red, updatedAt: Date.now() };
     patchData["loyalty_phone/" + phone] = h;
     patchData["loyalty_awarded/" + oid] = Date.now();
+    if (o.uid) patchData["loyalty_uid/" + h + "/" + String(o.uid)] = true;
     if (redeemed) {
       patchData["loyalty_log/L" + oid] = { hash: h, phone: phone, discount: orderLoyaltyDiscount(o), at: Date.now(), orderId: oid };
     }
