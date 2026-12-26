@@ -878,6 +878,7 @@ body.pv-demo-on .page-head{ top:33px; }
         <div class="row">
           <button id="deleteDeliveredOrdersBtn" type="button" class="btn-danger" style="padding:7px 12px;font-size:12px;">حذف الطلبات المسلمة</button>
           <button id="refreshOrdersBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;">تحديث الطلبات</button>
+          <button id="secOpenBtn" type="button" class="btn-outline" style="padding:7px 12px;font-size:12px;border-color:var(--gold);color:#8a5a06;font-weight:900;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-inline-end:4px;"><path d="M12 3l7 3v6c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>سجل الأمان</button>
         </div>
       </div>
       <div class="ord-tabs" role="tablist" aria-label="أقسام الطلبات">
@@ -2078,6 +2079,7 @@ function showAdminApp() {
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("adminApp").style.display = "block";
   startAdminSync();
+  try { secOpenFromHash(); } catch (e) {}
 }
 
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -6872,6 +6874,21 @@ async function secRender(force) {
   }
 }
 
+// فتح التاب على طول: زرار في تاب الطلبات، أو رابط مباشر admin.html#security
+function secOpenTab() {
+  const b = document.querySelector('.tab-btn[data-tab="secTab"]');
+  if (!b) return false;
+  b.click();
+  return true;
+}
+function secOpenFromHash() {
+  const h = String(location.hash || "").toLowerCase().replace(/^#/, "");
+  if (h !== "security" && h !== "sec" && h !== "أمان") return;
+  secOpenTab();
+  try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) {}
+}
+window.addEventListener("hashchange", function () { try { secOpenFromHash(); } catch (e) {} });
+
 // مع تحديث بيانات الأدمن كل ١٥ ثانية: بنعيد الحساب بس لو التاب مفتوح
 function secOnDataRefresh() {
   const sec = document.getElementById("secTab");
@@ -6881,6 +6898,12 @@ function secOnDataRefresh() {
 (function () {
   const b = document.getElementById("secRefreshBtn");
   if (b) b.addEventListener("click", function () { secRender(true); });
+  const ob = document.getElementById("secOpenBtn");
+  if (ob) ob.addEventListener("click", function () {
+    try { history.replaceState(null, "", "#security"); } catch (e) { location.hash = "security"; }
+    secOpenTab();
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
+  });
 })();
 </script>
 </body>
