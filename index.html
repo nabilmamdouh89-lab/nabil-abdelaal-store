@@ -1647,6 +1647,25 @@ async function couponUsedByPhone(code, phone) {
     return false;
   }
 }
+// ===== حجز الكود على الرقم: الكود يتقفل على العميل لحد ما المحل يخلّص الطلب أو تنتهي مدة الحجز =====
+const COUPON_CLAIM_PATH = "/coupon_claim";
+const COUPON_CLAIM_DAYS = 7;
+async function couponClaimKey(phone) {
+  const digits = couponDigits(phone);
+  if (!digits) return "";
+  try { return (await blockPhoneHash(digits)).slice(0, 32); } catch (e) { return ""; }
+}
+async function couponClaimState(code, phone) {
+  const h = await couponClaimKey(phone);
+  if (!h || !code) return { active: false, hash: h };
+  try {
+    const v = await fetchJson(`${COUPON_CLAIM_PATH}/${encodeURIComponent(normalizeCouponCode(code))}/${h}.json`);
+    if (!v || typeof v !== "object") return { active: false, hash: h };
+    const exp = Number(v.expiresAt) || 0;
+    if (exp && exp < Date.now()) return { active: false, hash: h };
+    return { active: true, hash: h, orderId: String(v.orderId || "") };
+  } catch (e) { return { active: false, hash: h }; }
+}
 async function validateCoupon(codeRaw, subtotal, phone) {
   const code = normalizeCouponCode(codeRaw);
   if (!code) return { ok: false, discount: 0, msg: "اكتب كود الخصم الأول." };
@@ -2940,12 +2959,34 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   };
   if (Object.keys(itemsObj).length) orderPayload.items = itemsObj;
   if (Object.keys(bundlesObj).length) orderPayload.bundles = bundlesObj;
-  if (state.coupon && couponDiscount > 0) orderPayload.coupon = { code: state.coupon.code, discount: couponDiscount };
+  let couponClaimHash = "";
+  if (state.coupon && couponDiscount > 0) {
+    const claim = await couponClaimState(state.coupon.code, phoneClean);
+    if (claim.active) {
+      statusEl.style.color = "var(--danger)";
+      statusEl.textContent = "الكود ده مستخدم على الرقم ده وطلبك اللي قبله لسه مفتوح. المحل لما يخلّصه هتقدر تستخدمه تاني، أو استخدم كود تاني.";
+      return;
+    }
+    couponClaimHash = claim.hash || "";
+    orderPayload.coupon = { code: state.coupon.code, discount: couponDiscount };
+    if (couponClaimHash) orderPayload.couponHash = couponClaimHash;
+  }
 
   try {
     await ensureToken();
     orderPayload.uid = AUTH.uid;
-    await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
+    if (orderPayload.coupon && couponClaimHash) {
+      const patchBody = {};
+      patchBody[`orders/${orderId}`] = orderPayload;
+      patchBody[`coupon_claim/${state.coupon.code}/${couponClaimHash}`] = {
+        orderId: orderId,
+        at: Date.now(),
+        expiresAt: Date.now() + COUPON_CLAIM_DAYS * 24 * 60 * 60 * 1000
+      };
+      await dbReq("PATCH", "/.json", patchBody);
+    } else {
+      await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
+    }
     addMyOrderId(orderId);
     state.cart = {};
     state.cartNotices = [];
