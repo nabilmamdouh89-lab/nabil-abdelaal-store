@@ -869,6 +869,7 @@ body.pv-demo-on .page-head{ top:33px; }
       <button type="button" class="btn-outline tab-btn" data-tab="couponsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M14 8v8" stroke-dasharray="2 2"/></svg></span><span>الكوبونات</span></button>
       <button type="button" class="btn-outline tab-btn" data-tab="visitsTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>الزوار</button>
       <button type="button" class="btn-outline tab-btn" data-tab="secTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>سجل الأمان</button>
+      <button type="button" class="btn-outline tab-btn" data-tab="loyaltyTab"><span class="t-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span>النقاط</button>
     </div>
 
     <!-- تبويب الطلبات -->
@@ -891,6 +892,11 @@ body.pv-demo-on .page-head{ top:33px; }
         <button type="button" id="ordersSearchClear" class="btn-outline" style="padding:7px 12px;font-size:12px;">مسح</button>
       </div>
       <div id="ordersList"></div>
+    </section>
+
+    <!-- تبويب النقاط -->
+    <section id="loyaltyTab" class="panel" style="display:none;">
+      <div id="loyaltyPanel"></div>
     </section>
 
     <!-- تبويب المنتجات -->
@@ -1591,6 +1597,97 @@ function orderBundlesList(o) {
 function orderUnavail(o) { const u = o && o.unavailable; return (u && typeof u === "object") ? u : {}; }
 function lineKey(kind, line) { return (kind === "b" ? "b_" : "i_") + String(line && line.id); }
 function lineIsUnavail(o, kind, line) { return orderUnavail(o)[lineKey(kind, line)] === true; }
+// ===== نقاط العملاء: الرصيد بيتكتب من هنا بس (الأدمن)، والعميل بيقرا =====
+// المفتاح = SHA-256(الملح + رقم الموبايل)، ومفيش أرقام عملاء في أي عقدة يقراها العميل.
+const LOYALTY_CFG = { per: 10, target: 30, discount: 5, base: "loyalty", salt: "nabil-store-loyalty-v1" };
+function loyaltyNormPhone(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.indexOf("0020") === 0) d = "0" + d.slice(4);
+  else if (d.indexOf("20") === 0 && d.length > 10) d = "0" + d.slice(2);
+  return d;
+}
+async function loyaltyHashOf(phone) {
+  const k = loyaltyNormPhone(phone);
+  if (!k) return "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LOYALTY_CFG.salt + ":" + k));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return ""; }
+}
+function loyaltyPhoneOfHash(h) {
+  const map = adminState.loyaltyPhone || {};
+  const keys = Object.keys(map);
+  for (let i = 0; i < keys.length; i++) if (map[keys[i]] === h) return keys[i];
+  return "";
+}
+function loyaltyRecOf(o) {
+  const phone = loyaltyNormPhone(o && (o.customerPhone || o.phone));
+  const h = (adminState.loyaltyPhone || {})[phone];
+  return h ? ((adminState.loyalty || {})[h] || null) : null;
+}
+function loyaltyBadgeHtml(o) {
+  const rec = loyaltyRecOf(o);
+  if (!rec) return "";
+  const p = Number(rec.points) || 0;
+  const red = Number(rec.redemptions) || 0;
+  if (!p && !red) return "";
+  return '<span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:#0f766e;color:#fff;font-size:11px;font-weight:900;">\u2b50 ' + p + ' \u0646\u0642\u0637\u0629</span>';
+}
+// محرّك الإضافة: بيحسب نقاط كل طلب لسه ما اتحسبش، ويكتبها في loyalty (أدمن بس).
+// الطلبات نفسها ما بتتلمسش — علامة "اتحسب" بتتكتب في loyalty_awarded.
+// النظام بيبدأ من ساعة النشر: أوردرات قبل كده مش بتاخد نقاط تلقائيًا (أي استثناء بيتكتب يدوي في loyalty_awarded)
+const LOYALTY_START_MS = Date.parse("2026-12-27T15:00:00+02:00");
+async function loyaltyAwardEngine() {
+  const orders = (adminState.orders || []).slice().sort((a, b) => (orderTimeMs(a) || 0) - (orderTimeMs(b) || 0));
+  const awarded = Object.assign({}, adminState.loyaltyAwarded || {});
+  const phoneMap = Object.assign({}, adminState.loyaltyPhone || {});
+  const bal = {};
+  const cur = adminState.loyalty || {};
+  Object.keys(cur).forEach(h => { bal[h] = { points: Number(cur[h] && cur[h].points) || 0, redemptions: Number(cur[h] && cur[h].redemptions) || 0 }; });
+  const patchData = {};
+  let count = 0;
+  for (let i = 0; i < orders.length; i++) {
+    const o = orders[i];
+    const oid = String(o._key || o.id || o.orderCode || "");
+    if (!oid || awarded[oid]) continue;
+    if (o.deleted === true) continue;
+    if (String(o.status || "").indexOf("ملغ") !== -1) continue;
+    if (String(o.source || "") === "whatsapp") continue; // نقاط الموقع بس، مش الواتساب
+    if ((orderTimeMs(o) || 0) < LOYALTY_START_MS) continue;
+    const phone = loyaltyNormPhone(o.customerPhone || o.phone);
+    if (!phone) continue;
+    const h = phoneMap[phone] || await loyaltyHashOf(phone);
+    if (!h) continue;
+    const prev = bal[h] || { points: 0, redemptions: 0 };
+    const redeemed = orderLoyaltyDiscount(o) > 0;
+    const earned = Math.floor(orderTotal(o) / LOYALTY_CFG.per);
+    const next = (redeemed ? 0 : (Number(prev.points) || 0)) + earned;
+    const red = (Number(prev.redemptions) || 0) + (redeemed ? 1 : 0);
+    bal[h] = { points: next, redemptions: red };
+    phoneMap[phone] = h;
+    awarded[oid] = Date.now();
+    patchData["loyalty/" + h] = { points: next, redemptions: red, updatedAt: Date.now() };
+    patchData["loyalty_phone/" + phone] = h;
+    patchData["loyalty_awarded/" + oid] = Date.now();
+    if (o.uid) patchData["loyalty_uid/" + h + "/" + String(o.uid)] = true;
+    if (redeemed) {
+      patchData["loyalty_log/L" + oid] = { hash: h, phone: phone, discount: orderLoyaltyDiscount(o), at: Date.now(), orderId: oid };
+    }
+    count += 1;
+  }
+  if (!count) return 0;
+  try {
+    const tok = await adminToken();
+    const r = await fetch(DB_URL + "/.json?auth=" + encodeURIComponent(tok), {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patchData)
+    });
+    if (!r.ok) return 0;
+  } catch (e) { return 0; }
+  adminState.loyalty = bal;
+  adminState.loyaltyPhone = phoneMap;
+  adminState.loyaltyAwarded = awarded;
+  return count;
+}
 function orderGross(o) {
   return orderItemsList(o).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0)
     + orderBundlesList(o).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
@@ -1605,7 +1702,8 @@ function orderCouponDiscount(o) {
   if (!(d > 0)) return 0;
   return Math.min(d, orderGross(o));
 }
-function orderTotal(o) { return Math.max(0, Math.round((orderGross(o) - orderDeducted(o) - orderCouponDiscount(o)) * 100) / 100); }
+function orderLoyaltyDiscount(o) { const v = Number(o && o.loyaltyDiscount); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
+function orderTotal(o) { return Math.max(0, Math.round((orderGross(o) - orderDeducted(o) - orderCouponDiscount(o) - orderLoyaltyDiscount(o)) * 100) / 100); }
 // المدفوع كاش: رقم محفوظ على الطلب نفسه، مش خصم — الإجمالي بيفضل زي ما هو والمتبقي هو الفرق
 function orderPaid(o) { const v = Number(o && o.paid); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
 function orderDue(o) { const p = orderPaid(o); return p > 0 ? Math.round((orderTotal(o) - p) * 100) / 100 : 0; }
@@ -1787,6 +1885,7 @@ function invoiceHtmlFor(o) {
     </table>
     ${ded > 0 ? `<div class="pr-disc">إجمالي الأصناف ${money(orderGross(o))} جنيه — خصم غير المتوفر ${money(ded)} جنيه</div>` : ""}
     ${orderCouponDiscount(o) > 0 ? `<div class="pr-paid" style="color:#b45309;"><span>كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${money(orderCouponDiscount(o))} جنيه</span></div>` : ""}
+    ${orderLoyaltyDiscount(o) > 0 ? `<div class="pr-paid" style="color:#0f766e;"><span>خصم نقاط الولاء</span><span>- ${money(orderLoyaltyDiscount(o))} جنيه</span></div>` : ""}
     <div class="pr-total"><span class="lbl">الإجمالي المطلوب</span><span class="val">${money(orderTotal(o))} جنيه</span></div>
     ${paidNow > 0 ? `<div class="pr-paid"><span>المدفوع كاش</span><span>${money(paidNow)} جنيه</span></div><div class="pr-due"><span>المتبقي</span><span class="val">${money(dueNow)} جنيه</span></div>` : `<div class="pr-pay">الدفع عند الاستلام</div>`}
     <div class="pr-notes">
@@ -2232,12 +2331,13 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const targetTab = btn.getAttribute("data-tab");
-    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab", "couponsTab", "secTab"].forEach(id => {
+    ["ordersTab", "productsTab", "categoriesTab", "offersTab", "reportsTab", "accTab", "supportTab", "blockedTab", "couriersTab", "hisabTab", "taqfilaTab", "visitsTab", "waTab", "couponsTab", "secTab", "loyaltyTab"].forEach(id => {
       document.getElementById(id).style.display = id === targetTab ? "block" : "none";
     });
     if (targetTab === "visitsTab") { try { loadVisitsAdmin(); } catch (e) {} }
     if (targetTab === "couponsTab") { try { loadCouponsAdmin(); } catch (e) {} }
     if (targetTab === "secTab") { try { secRender(false); } catch (e) {} }
+    if (targetTab === "loyaltyTab") { try { renderLoyaltyAdmin(); } catch (e) {} }
     if (targetTab === "reportsTab") { try { loadBestSellersAdmin(); } catch (e) {} }
     if (targetTab === "blockedTab") { try { loadBlockedAdmin(); } catch (e) {} }
     if (targetTab === "couriersTab") { try { loadCouriersAdmin(); } catch (e) {} }
@@ -3239,7 +3339,7 @@ function deletedOrderCardHtml(o) {
   return `
     <div class="ao-card st-cancel">
       <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="badge">محذوف</span></div>
-      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}</div><div>${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
+      <div class="ao-cust"><div><strong>${escapeHtml(o.customerName || "")}</strong> — ${escapeHtml(o.customerPhone || o.phone || "")}${loyaltyBadgeHtml(o)}</div><div>${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${when ? `<div style="color:var(--muted);">${escapeHtml(when)}</div>` : ""}${courierLineHtml(o)}</div>
       <div>${lines}</div>
       ${deletedLineHtml(o)}
       <div class="ao-total"><span>الإجمالي</span><span>${escapeHtml(orderTotal(o))} جنيه</span></div>
@@ -3437,6 +3537,48 @@ function aoToast(msg, kind) {
   clearTimeout(el._t);
   el._t = setTimeout(() => { el.className = "ao-toast"; }, kind === "err" ? 5200 : 1900);
 }
+
+// ===== نقاط العملاء: أرصدة + سجل مين خد الخصم وامتى (أدمن بس) =====
+function renderLoyaltyAdmin() {
+  const box = document.getElementById("loyaltyPanel");
+  if (!box) return;
+  const map = (adminState && adminState.loyalty) || {};
+  const log = (adminState && adminState.loyaltyLog) || {};
+  const orders = (adminState && adminState.orders) || [];
+  const nameOf = (phone) => {
+    const k = loyaltyNormPhone(phone);
+    const o = orders.find(x => loyaltyNormPhone(x.customerPhone || x.phone) === k);
+    return o ? String(o.customerName || "") : "";
+  };
+  const keys = Object.keys(map).filter(h => (Number(map[h] && map[h].points) || 0) > 0 || (Number(map[h] && map[h].redemptions) || 0) > 0);
+  keys.sort((a, b) => (Number(map[b] && map[b].points) || 0) - (Number(map[a] && map[a].points) || 0));
+  const rows = keys.slice(0, 60).map(h => {
+    const p = Number(map[h] && map[h].points) || 0;
+    const red = Number(map[h] && map[h].redemptions) || 0;
+    const phone = loyaltyPhoneOfHash(h);
+    const nm = nameOf(phone);
+    const near = p >= 25 && p < 30;
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:' + (near ? "#fffbeb" : "#f7f9ff") + ';border:1px solid ' + (near ? "#fde68a" : "#e3e9f7") + ';font-size:13px;font-weight:800;">'
+      + '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(nm || "عميل") + ' <span style="color:var(--muted);font-weight:700;">' + escapeHtml(phone || "") + '</span></span>'
+      + '<span style="white-space:nowrap;">\u2b50 ' + p + ' نقطة' + (red ? ' · خد الخصم ' + red + ' مرة' : '') + '</span></div>';
+  }).join("");
+  const logRows = Object.keys(log).map(k => log[k]).filter(Boolean)
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 20)
+    .map(e => {
+      const d = new Date(Number(e.at) || 0);
+      let when = "";
+      try { when = d.toLocaleString("ar-EG"); } catch (err) { when = String(e.at); }
+      const ph = String(e.phone || loyaltyPhoneOfHash(String(e.hash || "")));
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;font-size:12.5px;font-weight:800;">'
+        + '<span>' + escapeHtml(nameOf(ph) || "عميل") + ' <span style="color:var(--muted);">' + escapeHtml(ph) + '</span></span>'
+        + '<span style="white-space:nowrap;">خصم ' + (Number(e.discount) || 0) + ' جنيه · ' + escapeHtml(when) + '</span></div>';
+    }).join("");
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
+    + '<h3 style="margin:0;font-size:15px;">\u2b50 نقاط العملاء</h3><span style="font-size:11.5px;font-weight:700;color:var(--muted);">نقطة لكل ١٠ جنيه · ٣٠ نقطة = ٥ جنيه خصم</span></div>'
+    + (rows ? '<div style="display:grid;gap:6px;">' + rows + '</div>' : '<div style="color:var(--muted);font-size:13px;">لسه مفيش عملاء عندهم نقاط.</div>')
+    + '<div style="margin:14px 0 6px;font-size:13px;font-weight:900;">سجل الخصومات</div>'
+    + (logRows ? '<div style="display:grid;gap:6px;">' + logRows + '</div>' : '<div style="color:var(--muted);font-size:13px;">مفيش خصم اتصرف لحد دلوقتي.</div>');
+}
 function renderOrdersAdmin() {
   bindOrdersSearch();
   const el = document.getElementById("ordersList");
@@ -3495,12 +3637,13 @@ function renderOrdersAdmin() {
     return `
       <div class="ao-card ${cls}" data-card="${escapeHtml(oid)}">
         <div class="ao-head"><span class="ao-code">${escapeHtml(oid)}</span><span class="ao-head-badges">${paidNow > 0 ? (dueNow > 0 ? `<span class="badge badge-due">متبقي ${escapeHtml(String(dueNow))}</span>` : `<span class="badge badge-paid">مدفوع بالكامل</span>`) : ""}<span class="badge">${escapeHtml(orderAccepted(o) ? stt : (stt.includes("قيد التجهيز") ? "تم استلام طلبك" : stt))}</span></span></div>
-        <div class="ao-cust"><div class="ao-cust-top"><strong>${escapeHtml(o.customerName || "")}</strong><span class="ao-phone">${escapeHtml(o.customerPhone || o.phone || "")}</span></div><div class="ao-addr">${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${o.notes ? `<div class="ao-notes">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
+        <div class="ao-cust"><div class="ao-cust-top"><strong>${escapeHtml(o.customerName || "")}</strong><span class="ao-phone">${escapeHtml(o.customerPhone || o.phone || "")}</span>${loyaltyBadgeHtml(o)}</div><div class="ao-addr">${escapeHtml(o.address || "")}</div>${deliveryLineHtml(o)}${o.notes ? `<div class="ao-notes">ملاحظات: ${escapeHtml(o.notes)}</div>` : ""}${courierLineHtml(o)}</div>
         ${customerChangeHtml(o)}
         <div class="ao-items">${lines}</div>
         ${weightLogHtml(o)}
         <div class="ao-total"><span>${ded > 0 ? "بعد الخصم" : "الإجمالي"}</span><span>${ded > 0 ? `<s class="ao-old">${escapeHtml(orderGross(o))}</s> ` : ""}${escapeHtml(orderTotal(o))} جنيه</span></div>
         ${orderCouponDiscount(o) > 0 ? `<div class="ao-coupon"><span>🏷️ كوبون ${escapeHtml(String((o.coupon && o.coupon.code) || ""))}</span><span>- ${escapeHtml(orderCouponDiscount(o))} جنيه</span></div>` : ""}
+        ${orderLoyaltyDiscount(o) > 0 ? `<div class="ao-coupon" style="color:#0f766e;border-color:#99f6e4;background:#f0fdfa;"><span>\u2b50 خصم نقاط الولاء</span><span>- ${escapeHtml(orderLoyaltyDiscount(o))} جنيه</span></div>` : ""}
         ${pvPrimaryHtml(o, oid)}
         <div class="ao-more" data-morepanel="${escapeHtml(oid)}">
           <div class="ao-more-grab"></div>
@@ -4932,12 +5075,16 @@ async function loadAllAdminData() {
   loadMinOrderAdmin();
   const genAtStart = writeGen;
   try {
-    const [prodRaw, catRaw, ordRaw, offRaw, supRaw] = await Promise.allSettled([
+    const [prodRaw, catRaw, ordRaw, offRaw, supRaw, loyRaw, loyPhoneRaw, loyLogRaw, loyAwardedRaw] = await Promise.allSettled([
       fetchJson("/products.json"),
       fetchJson("/categories.json"),
       fetchJson("/orders.json"),
       fetchJson("/offers.json"),
-      fetchJson("/complaints.json")
+      fetchJson("/complaints.json"),
+      fetchJson("/loyalty.json"),
+      fetchJson("/loyalty_phone.json"),
+      fetchJson("/loyalty_log.json"),
+      fetchJson("/loyalty_awarded.json")
     ]);
     // قراءة بدأت قبل تغيير حالة منتج ممكن تكون قديمة: نتجاهلها والقراءة الجاية تصلّحها
     if (genAtStart !== writeGen || savingAvail.size) return;
@@ -4997,6 +5144,12 @@ async function loadAllAdminData() {
         .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
     }
 
+    adminState.loyalty = (loyRaw.status === "fulfilled" && loyRaw.value && typeof loyRaw.value === "object") ? loyRaw.value : {};
+    adminState.loyaltyPhone = (loyPhoneRaw.status === "fulfilled" && loyPhoneRaw.value && typeof loyPhoneRaw.value === "object") ? loyPhoneRaw.value : {};
+    adminState.loyaltyLog = (loyLogRaw.status === "fulfilled" && loyLogRaw.value && typeof loyLogRaw.value === "object") ? loyLogRaw.value : {};
+    adminState.loyaltyAwarded = (loyAwardedRaw.status === "fulfilled" && loyAwardedRaw.value && typeof loyAwardedRaw.value === "object") ? loyAwardedRaw.value : {};
+    try { await loyaltyAwardEngine(); } catch (e) {}
+    try { renderLoyaltyAdmin(); } catch (e) {}
     renderCategorySelect();
     renderCategoriesList();
     renderProductsAdmin();
@@ -5094,7 +5247,7 @@ function renderHisab() {
   const blank = () => ({ sum: 0, lines: 0, qty: 0, kg: 0, orders: 0, items: {} });
   const days = {};        // يوم => {frozen, other, orders}
   const range = { frozen: blank(), other: blank() };
-  let cancelled = 0, dayCount = 0, rangeOrders = 0;
+  let cancelled = 0, dayCount = 0, rangeOrders = 0, rangeLoyalty = 0;
   const seen = { frozen: false, other: false };
   const add = (bucket, side, name, qty, kg, sum) => {
     const s = bucket[side];
@@ -5133,6 +5286,7 @@ function renderHisab() {
       add(D, side, nm, q, 0, sum);
       add(range, side, nm, q, 0, sum);
     });
+    rangeLoyalty += orderLoyaltyDiscount(o);
     if (seen.frozen) range.frozen.orders += 1;
     if (seen.other) range.other.orders += 1;
   });
@@ -5177,6 +5331,11 @@ function renderHisab() {
       + '<div class="hs-leg"><span>المجمدات ' + fmt(pF) + '%</span><span>باقي الأصناف ' + fmt(pO) + '%</span></div></div>';
     html += '<div class="hs-card total"><div class="hs-ttl">إجمالي الفترة</div><div class="hs-amt">' + fmt(total) + ' <small>جنيه</small></div>'
       + '<div class="hs-meta">' + fmt(dayCount) + ' يوم فيه مبيعات · ' + fmt(rangeOrders) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : '') + '</div></div>';
+    if (rangeLoyalty > 0) {
+      html += '<div class="hs-card" style="border-color:#99f6e4;background:#f0fdfa;"><div class="hs-ttl"><span class="hs-dot"></span>خصم نقاط الولاء في الفترة</div>'
+        + '<div class="hs-amt" style="font-size:20px;">' + fmt(rangeLoyalty) + ' <small>جنيه</small></div>'
+        + '<div class="hs-meta">الأرقام فوق إجمالي الأصناف قبل الخصم · الخصم بيتخصم مرة واحدة في «بعت النهاردة» والتقفيلة</div></div>';
+    }
     html += '<div class="hs-sub">كل يوم لوحده</div><div class="hs-days">' + dayRows + '</div>';
     html += '<details class="hs-more"><summary>أكتر الأصناف مبيعاً في الفترة</summary>'
       + '<div class="hs-sub">أصناف المجمدات</div>' + listHtml('frozen')
@@ -5263,6 +5422,12 @@ function renderTaqfila() {
   let html = '<div class="tq-head"><b>' + escapeHtml(tqDayLabel(today)) + '</b><span>آخر تحديث ' + escapeHtml(tqNowLabel()) + '</span></div>';
   html += card('total', 'بعت النهاردة', sales, fmt(n) + ' طلب' + (cancelled ? ' · ' + fmt(cancelled) + ' ملغي مش محسوب' : ''), '');
   html += card('cash', 'كاش اتحصّل', cashIn, 'مدفوع مقدمًا ' + fmt(prepaid) + ' + عند التسليم ' + fmt(deliveredCash));
+  const loySum = orders.reduce((s2, o) => s2 + orderLoyaltyDiscount(o), 0);
+  if (loySum > 0) {
+    html += '<div class="hs-card" style="border-color:#99f6e4;background:#f0fdfa;"><div class="hs-ttl"><span class="hs-dot"></span>خصم نقاط الولاء النهاردة</div>'
+      + '<div class="hs-amt" style="font-size:22px;">' + fmt(loySum) + ' <small>جنيه</small></div>'
+      + '<div class="hs-meta">متخصوم من «بعت النهاردة» مرة واحدة (مش بيتخصم مرتين)</div></div>';
+  }
   html += card('due', 'لسه متبقي', stillDue, 'فلوس طلبات لسه ما اتسلّمتش');
   if (newCount) {
     html += '<div class="hs-card" style="border-color:#c7d7f5;background:#f5f9ff;"><div class="hs-ttl"><span class="hs-dot"></span>طلبات جديدة لسه المحل ما أكدهاش</div>'
@@ -6211,6 +6376,7 @@ if ('serviceWorker' in navigator) {
       phone: String(S.phone || "").trim(),
       address: String(S.address || "").trim() || "طلب واتساب — العنوان يتأكد من العميل",
       notes: "طلب متسجل من رسالة واتساب",
+      source: "whatsapp",
       total: total,
       status: "قيد التجهيز",
       createdAt: new Date().toISOString(),

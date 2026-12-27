@@ -824,6 +824,8 @@
     <div id="offerCards" class="offer-cards"></div>
   </section>
 
+  <div id="loyaltyBar" style="display:none;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(135deg,#0b2447,#19376d);color:#ffd98a;font-weight:900;font-size:13px;text-align:center;line-height:1.7;"></div>
+
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     <input id="searchInput" type="search" placeholder="دوّر على منتج... مثلًا: أرز، زيت" />
@@ -1361,6 +1363,7 @@ function prefillCustomerForm() {
     if (!saved || typeof saved !== "object") return;
     const put = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = String(v); };
     put("custName", saved.name); put("custPhone", saved.phone); put("custAddress", saved.address);
+    if (saved.phone) { try { loyaltyFetch(saved.phone); } catch (e) {} }
   } catch (e) {}
 }
 function saveCustomerForm(name, phone, address) {
@@ -1735,6 +1738,54 @@ function couponDiscountFor(subtotal) {
   if (c) raw = c.type === "percent" ? (subtotal * (Number(c.value) || 0)) / 100 : (Number(c.value) || 0);
   else raw = Number(state.coupon.discount) || 0;
   return Math.min(Math.round(raw * 100) / 100, subtotal);
+}
+
+// ===== نقاط العملاء: الرصيد بيتكتب من الأدمن بس، والعميل بيقرا رصيده على الهاش =====
+// العميل بيقرا رصيده بس. الرصيد بيتكتب من لوحة الإدارة بعد ما المحل يراجع الطلب.
+// مفتاح الرصيد = SHA-256(الملح + رقم الموبايل) — مش الرقم نفسه، عشان مفيش أرقام عملاء مكشوفة.
+const LOYALTY = { per: 10, target: 30, discount: 5, base: "loyalty", salt: "nabil-store-loyalty-v1" };
+function loyaltyKey(phone) {
+  let d = String(phone || "").replace(/[^\d]/g, "");
+  if (d.indexOf("0020") === 0) d = "0" + d.slice(4);
+  else if (d.indexOf("20") === 0 && d.length > 10) d = "0" + d.slice(2);
+  return d;
+}
+async function loyaltyHash(phone) {
+  const k = loyaltyKey(phone);
+  if (!k || !(window.crypto && crypto.subtle)) return "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LOYALTY.salt + ":" + k));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return ""; }
+}
+function loyaltyPoints() { return (state.loyalty && Number(state.loyalty.points)) || 0; }
+function loyaltyDiscountNow() { return loyaltyPoints() >= LOYALTY.target ? LOYALTY.discount : 0; }
+async function loyaltyFetch(phone) {
+  const h = await loyaltyHash(phone);
+  if (!h) { state.loyalty = null; loyaltyBarRender(); return null; }
+  try {
+    await ensureToken();
+    const res = await dbReq("GET", "/" + LOYALTY.base + "/" + h + ".json?_t=" + Date.now());
+    const txt = await res.text();
+    let v = null;
+    try { v = JSON.parse(txt); } catch (e) { v = null; }
+    state.loyalty = { hash: h, points: Number(v && v.points) || 0, redemptions: Number(v && v.redemptions) || 0 };
+  } catch (e) { state.loyalty = null; }
+  loyaltyBarRender();
+  return state.loyalty;
+}
+function loyaltyBarRender() {
+  const el = document.getElementById("loyaltyBar");
+  if (!el) return;
+  const l = state.loyalty;
+  if (!l || !l.hash) { el.style.display = "none"; return; }
+  const p = Number(l.points) || 0;
+  const need = Math.max(0, LOYALTY.target - p);
+  if (p <= 0) { el.style.display = "none"; return; }
+  el.innerHTML = p >= LOYALTY.target
+    ? "🎁 عندك <b>" + p + "</b> نقطة — خصم <b>" + LOYALTY.discount + " جنيه</b> هيتحسب على الطلب ده"
+    : "⭐ عندك <b>" + p + "</b> نقطة — فاضل <b>" + need + "</b> وتاخد " + LOYALTY.discount + " جنيه";
+  el.style.display = "";
 }
 function cartPayable() { const t = cartTotalValue(); return Math.max(0, Math.round((t - couponDiscountFor(t)) * 100) / 100); }
 async function applyCouponFromInput() {
@@ -2663,7 +2714,7 @@ function updateCartBadge() {
   const countEl = document.getElementById("cartCountText");
   if (countEl) countEl.textContent = unitWord(totalQty);
   const barTotal = Object.values(state.cart).reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
-  const barPay = Math.max(0, Math.round((barTotal - couponDiscountFor(barTotal)) * 100) / 100);
+  const barPay = Math.max(0, Math.round((barTotal - couponDiscountFor(barTotal) - loyaltyDiscountNow()) * 100) / 100);
   document.getElementById("cartBarTotal").textContent = barPay + " جنيه";
 }
 
@@ -2710,11 +2761,14 @@ function renderCartModal() {
         </div>
       </div>
     `;
-  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${(() => { const d = couponDiscountFor(total); return d > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${d} جنيه</span></div><div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - d) * 100) / 100} جنيه</span></div>` : ""; })()}${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
+  }).join("") + `<div class="cart-summary"><span>${count} ${unitWord(count)} في السلة</span><span>الإجمالي <b>${total}</b> جنيه</span></div>${(() => { const d = couponDiscountFor(total); const ld = loyaltyDiscountNow(); const off = d + ld; return (off > 0 ? (d > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${d} جنيه</span></div>` : "") + (ld > 0 ? `<div class="cart-disc"><span>خصم نقاط الولاء</span><span>- ${ld} جنيه</span></div>` : "") + `<div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - off) * 100) / 100} جنيه</span></div>` : ""); })()}${state.minOrder > 0 ? `<div style="margin-top:6px;font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${total >= state.minOrder ? " ✓" : ` (فاضل ${state.minOrder - total} جنيه)`}</div>` : ""}`;
 
   const disc = couponDiscountFor(total);
+  const ldNow = loyaltyDiscountNow();
   totalEl.innerHTML = `<div>الإجمالي: ${total} جنيه</div>`
-    + (disc > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${disc} جنيه</span></div><div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - disc) * 100) / 100} جنيه</span></div>` : "");
+    + (disc > 0 ? `<div class="cart-disc"><span>خصم الكوبون (${escapeHtml(state.coupon.code)})</span><span>- ${disc} جنيه</span></div>` : "")
+    + (ldNow > 0 ? `<div class="cart-disc"><span>خصم نقاط الولاء</span><span>- ${ldNow} جنيه</span></div>` : "")
+    + ((disc + ldNow) > 0 ? `<div class="cart-pay"><span>المطلوب دفعه</span><span>${Math.round((total - disc - ldNow) * 100) / 100} جنيه</span></div>` : "");
   if (state.minOrder > 0) {
     const short = state.minOrder - total;
     totalEl.innerHTML += `<div style="font-size:13px;font-weight:700;color:${total >= state.minOrder ? "var(--ok)" : "var(--danger)"};">أقل قيمة للطلب ${state.minOrder} جنيه${short > 0 ? ` (فاضل ${short} جنيه)` : " ✓"}</div>`;
@@ -2914,9 +2968,19 @@ function updateConfirmSummary() {
   const qty = items.reduce((s, it) => s + Number(it.qty || 0), 0);
   const total = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 0), 0);
   const disc = couponDiscountFor(total);
+  const ld = loyaltyDiscountNow();
   box.innerHTML = `عدد الأصناف: <b>${qty.toLocaleString("ar-EG")}</b> · الإجمالي: <b>${total.toLocaleString("ar-EG")} جنيه</b>`
-    + (disc > 0 ? `<div style="margin-top:4px;color:var(--ok);">خصم الكوبون (${escapeHtml(state.coupon.code)}): - ${disc} جنيه · المطلوب: <b>${Math.round((total - disc) * 100) / 100} جنيه</b></div>` : "");
+    + (disc > 0 ? `<div style="margin-top:4px;color:var(--ok);">خصم الكوبون (${escapeHtml(state.coupon.code)}): - ${disc} جنيه</div>` : "")
+    + (ld > 0 ? `<div style="margin-top:4px;color:#0f766e;">خصم نقاط الولاء: - ${ld} جنيه</div>` : "")
+    + ((disc + ld) > 0 ? `<div style="margin-top:4px;">المطلوب: <b>${Math.round((total - disc - ld) * 100) / 100} جنيه</b></div>` : "");
 }
+(function bindLoyaltyPhone() {
+  const el = document.getElementById("custPhone");
+  if (!el) return;
+  const run = () => { try { loyaltyFetch(el.value); } catch (e) {} };
+  el.addEventListener("blur", run);
+  el.addEventListener("change", run);
+})();
 document.getElementById("cartNextBtn").addEventListener("click", () => {
   const statusEl = document.getElementById("orderStatus");
   if (Object.keys(state.cart || {}).length === 0) {
@@ -3097,7 +3161,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     }
     couponDiscount = vc.discount;
   }
-  const total = Math.max(0, Math.round((grossTotal - couponDiscount) * 100) / 100);
+  const loyaltyDiscount = loyaltyDiscountNow();
+  const total = Math.max(0, Math.round((grossTotal - couponDiscount - loyaltyDiscount) * 100) / 100);
 
   if (state.editingOrderId) {
     const oid = state.editingOrderId;
@@ -3158,6 +3223,11 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     orderPayload.coupon = { code: state.coupon.code, discount: couponDiscount };
     if (couponClaimHash) orderPayload.couponHash = couponClaimHash;
   }
+  if (loyaltyDiscount > 0) {
+    orderPayload.loyaltyDiscount = loyaltyDiscount;
+    orderPayload.pointsRedeemed = LOYALTY.target;
+    orderPayload.loyaltyHash = String((state.loyalty && state.loyalty.hash) || "");
+  }
 
   try {
     await ensureToken();
@@ -3172,6 +3242,10 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     }
     await dbReq("PUT", `/orders/${encodeURIComponent(orderId)}.json`, orderPayload);
     addMyOrderId(orderId);
+    if (loyaltyDiscount > 0) {
+      state.loyalty = { hash: (state.loyalty && state.loyalty.hash) || "", points: 0, redemptions: ((state.loyalty && state.loyalty.redemptions) || 0) + 1 };
+      loyaltyBarRender();
+    }
     state.cart = {};
     state.cartNotices = [];
     state.coupon = null;
