@@ -1367,7 +1367,7 @@ function saveCustomerForm(name, phone, address) {
   try { localStorage.setItem("nabil_customer_v1", JSON.stringify({ name: name || "", phone: phone || "", address: address || "" })); } catch (e) {}
 }
 
-// ===== يوم التوصيل: العميل بيختار من الـ٣ أيام اللي بعد يوم الطلب (يوم الطلب نفسه مش منهم) =====
+// ===== يوم التوصيل: العميل بيختار من «النهاردة» والـ٣ أيام اللي بعده (اختياري، وأقرب يوم محدد تلقائيًا) =====
 const DELIVERY_DAY_NAMES = ["الحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
 let deliveryChoice = ""; // تاريخ اليوم المختار بالشكل YYYY-MM-DD
 function deliveryShortDate(d) {
@@ -1392,15 +1392,16 @@ function buildDeliveryDays() {
   if (!box) return;
   const today = new Date();
   const days = [];
-  for (let i = 1; i <= 3; i++) days.push(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+  for (let i = 0; i <= 3; i++) days.push(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
   const options = days.map(d => deliveryIsoFor(d));
-  // لو الاختيار القديم بقى بره الـ٣ أيام (عدّى يوم) بنرجعه لأقرب يوم
+  // لو الاختيار القديم بقى بره الأيام المعروضة (عدّى يوم) بنرجعه لأقرب يوم
   if (options.indexOf(deliveryChoice) === -1) deliveryChoice = options[0];
   // نفس الاختيار الحالي؟ الشريط متبني زي ما هو — مش بنعيد بناءه عشان السحب ما يتلخبطش
   if (box.getAttribute("data-built") === options.join("|")) { paintDeliveryDays(); return; }
-  box.innerHTML = days.map(d => {
+  box.innerHTML = days.map((d, idx) => {
     const iso = deliveryIsoFor(d);
-    return `<button type="button" class="deliv-day" data-deliv="${iso}" role="radio" aria-checked="false"><span>${DELIVERY_DAY_NAMES[d.getDay()]}</span><small>${deliveryShortDate(d)}</small></button>`;
+    const dayName = idx === 0 ? "النهاردة" : DELIVERY_DAY_NAMES[d.getDay()];
+    return `<button type="button" class="deliv-day" data-deliv="${iso}" role="radio" aria-checked="false"><span>${dayName}</span><small>${deliveryShortDate(d)}</small></button>`;
   }).join("");
   box.setAttribute("data-built", options.join("|"));
   paintDeliveryDays();
@@ -3011,10 +3012,10 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
   }
   addrEl.value = custAddr;
 
-  // يوم التوصيل إجباري: العميل بيختاره بنفسه من الـ٣ أيام اللي بعد يوم الطلب
+  // يوم التوصيل: العميل بيختاره بنفسه من «النهاردة» والـ٣ أيام اللي بعده
   if (!deliveryChoice || !deliveryLabelForIso(deliveryChoice)) {
     statusEl.style.color = "var(--danger)";
-    statusEl.textContent = "اختار يوم التوصيل الأول من الـ٣ أيام اللي فوق.";
+    statusEl.textContent = "اختار يوم التوصيل الأول من الأيام اللي فوق.";
     const dbox = document.getElementById("delivBox");
     if (dbox) { try { dbox.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
     return;
