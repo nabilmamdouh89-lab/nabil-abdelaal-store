@@ -3208,6 +3208,42 @@ async function softDeleteOrder(oid, by) {
 async function restoreOrder(oid) {
   await patchJson(`/orders/${encodeURIComponent(oid)}.json`, { deleted: false, deletedBy: null, deletedAt: null });
 }
+// ===== حذف/استرجاع طلب من غير إعادة تحميل كل حاجة =====
+// قبل كده: بعد الحذف كان بيقرا ٩ مسارات من فايربيز ويعيد رسم كل التابات، فالطلب الواحد ياخد ثواني.
+// دلوقتي: بنعدّل الحالة اللي في الذاكرة ونعيد رسم قايمة الطلبات بس، والتحديث الكامل بيفضل شغال كل ١٥ ثانية.
+function orderKeyOf(o) { return String((o && (o._key || o.id || o.orderCode)) || ""); }
+function applyOrderDeletedLocally(oid, by) {
+  const k = String(oid);
+  const list = adminState.orders || [];
+  const idx = list.findIndex(o => orderKeyOf(o) === k);
+  if (idx === -1) return false;
+  const o = list[idx];
+  list.splice(idx, 1);
+  o.deleted = true;
+  o.deletedBy = by || DEL_BY_ADMIN;
+  if (!o.deletedAt) o.deletedAt = new Date().toISOString();
+  adminState.deletedOrders = [o].concat(adminState.deletedOrders || []);
+  try { adminState.knownOrderIds.delete(k); } catch (e) {}
+  return true;
+}
+function applyOrderRestoredLocally(oid) {
+  const k = String(oid);
+  const list = adminState.deletedOrders || [];
+  const idx = list.findIndex(o => orderKeyOf(o) === k);
+  if (idx === -1) return false;
+  const o = list[idx];
+  list.splice(idx, 1);
+  o.deleted = false; o.deletedBy = null; o.deletedAt = null;
+  adminState.orders = [o].concat(adminState.orders || []).sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+  try { adminState.knownOrderIds.add(k); } catch (e) {}
+  return true;
+}
+// رسم سريع بعد تغيير طلب: الطلبات والعدادات والتقارير من الذاكرة، من غير قراءة تانية من فايربيز
+function refreshOrdersOnly() {
+  try { renderOrdersAdmin(); } catch (e) {}
+  try { updateRingBadge(); } catch (e) {}
+  try { renderReports(); } catch (e) {}
+}
 function deletedWhenText(o) {
   const raw = o && o.deletedAt;
   if (!raw) return "";
@@ -4127,7 +4163,8 @@ function renderOrdersAdmin() {
       btn.disabled = true; btn.textContent = "جاري الاسترجاع…";
       try {
         await restoreOrder(oid);
-        await loadAllAdminData();
+        if (applyOrderRestoredLocally(oid)) refreshOrdersOnly();
+        else await loadAllAdminData();
       } catch (e) {
         btn.disabled = false; btn.textContent = "استرجاع الطلب";
         alert("تعذّر استرجاع الطلب: " + ((e && e.message) || "خطأ"));
@@ -4145,7 +4182,8 @@ function renderOrdersAdmin() {
       disarmOrderDelete(oid);
       btn.disabled = true;
       await softDeleteOrder(oid, DEL_BY_ADMIN);
-      await loadAllAdminData();
+      if (applyOrderDeletedLocally(oid, DEL_BY_ADMIN)) refreshOrdersOnly();
+      else await loadAllAdminData();
     });
   });
 
@@ -4180,12 +4218,15 @@ document.getElementById("deleteDeliveredOrdersBtn").addEventListener("click", as
   }
   disarmDeleteBtn(btn);
   btn.disabled = true;
+  let allLocal = true;
   for (const ord of deliveredOrders) {
     const oid = String(ord._key || ord.id || ord.orderCode || "");
     if (!oid) continue;
     await softDeleteOrder(oid, DEL_BY_ADMIN);
+    if (!applyOrderDeletedLocally(oid, DEL_BY_ADMIN)) allLocal = false;
   }
-  await loadAllAdminData();
+  if (allLocal) refreshOrdersOnly();
+  else await loadAllAdminData();
   btn.disabled = false;
 });
 
@@ -5152,7 +5193,9 @@ async function loadAllAdminData() {
     try { renderLoyaltyAdmin(); } catch (e) {}
     renderCategorySelect();
     renderCategoriesList();
-    renderProductsAdmin();
+    // قايمة المنتجات بتتبني من ٢٧٠ منتج، ومش منطقي نعيد بناءها كل ١٥ ثانية لو مفيش حاجة اتغيرت
+    const prodSig = (adminState.products || []).map(p => [p.id, p.name, p.price, p.oldPrice, p.available, p.category, p.sortOrder, p.imgv, p.hidden, p.deleted].join("~")).join("|");
+    if (prodSig !== adminState._prodSig) { adminState._prodSig = prodSig; renderProductsAdmin(); }
     renderOrdersAdminIfIdle();
     try { renderReports(); } catch {}
     try { accOnDataRefresh(); } catch {}

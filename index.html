@@ -2429,6 +2429,53 @@ function varLabel(v) { const l = String((v && v.optLabel) || "").trim(); return 
 // ترتيب الخيارات: خيارات مخصصة بترتيبها، والأوزان بوزنها
 function varSortKey(v) { return (v && v.optionMode === true) ? (Number(v.optIndex) || 0) : (Number(v && v.kgWeight) || 0); }
 
+// ===== تثبيت مكان العميل وقت إعادة رسم المنتجات =====
+// بنمسك أول كارت ظاهر على الشاشة، وبعد الرسم بنرجّع نفس الكارت لنفس المكان،
+// فلو القايمة اتغيّرت (منتج اتضاف/اتشال أو تحديث من فايربيز) العميل مايتلخبطش.
+function captureGridAnchor() {
+  const g = document.getElementById("productsGrid");
+  if (!g) return null;
+  for (const el of g.children) {
+    if (!el.classList || !el.classList.contains("p-card")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 0) return { id: el.getAttribute("data-card"), top: Math.round(r.top) };
+  }
+  return null;
+}
+function restoreGridAnchor(a) {
+  if (!a || !a.id) return;
+  const g = document.getElementById("productsGrid");
+  if (!g) return;
+  let el = null;
+  try { el = g.querySelector('[data-card="' + String(a.id).replace(/["\\]/g, "\\$&") + '"]'); } catch (e) { el = null; }
+  if (!el) return;
+  const d = Math.round(el.getBoundingClientRect().top) - a.top;
+  if (Math.abs(d) > 2) { try { window.scrollBy(0, d); } catch (e) {} }
+}
+// بدل ما نعيد رسم الشبكة كلها لما العميل يدوس + أو -: بنعدّل رقم الكمية في الكارت نفسه بس
+function patchCardQty(id) {
+  const sid = String(id || "");
+  if (!sid) return;
+  const g = document.getElementById("productsGrid");
+  if (!g) return;
+  const q = Number(state.cart[sid]?.qty || 0);
+  g.querySelectorAll(".qty-btn").forEach(btn => {
+    if (String(btn.getAttribute("data-id")) !== sid) return;
+    const box = btn.closest(".qty-box");
+    const val = box && box.querySelector(".qty-val");
+    if (val) val.textContent = String(q);
+    const side = btn.closest(".kg-side");
+    const line = side && side.querySelector(".kg-line");
+    if (line) {
+      const p = state.products.find(x => String(x.id) === sid);
+      if (p) {
+        line.style.visibility = q > 0 ? "visible" : "hidden";
+        line.textContent = `${q} ${varLabel(p)} = ${q * Number(p.price)} جنيه`;
+      }
+    }
+  });
+}
+
 function renderProducts() {
   // سجلات الوزن المخفية أو من غير سعر مش بتظهر للعميل
   const filtered = getFilteredProducts().filter(p => !isKgVariant(p) || (p.hidden !== true && Number(p.price) > 0));
@@ -2499,7 +2546,7 @@ function renderProducts() {
       const ribbonHtml = !isAvail ? `<span class="unavail-ribbon">غير متاح</span>` : (p.offerPrice ? `<span class="unavail-ribbon">عرض خاص</span>` : "");
       const controlHtml = isAvail ? qtyBoxFor(p) : `<div class="unavail-notice">غير متاح حالياً</div>`;
       return heading + `
-      <article class="p-card ${isAvail ? "" : "unavailable-card"}">
+      <article class="p-card ${isAvail ? "" : "unavailable-card"}" data-card="${escapeHtml(p.id)}">
         <div>
           <div class="p-img" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${imgHtmlFor(p)}${ribbonHtml}</div>
           <div class="p-name" data-open="${escapeHtml(p.id)}" role="button" tabindex="0">${escapeHtml(p.name)}</div>
@@ -2534,7 +2581,7 @@ function renderProducts() {
         </div>`;
     }).join("");
     return heading + `
-      <article class="p-card">
+      <article class="p-card" data-card="${escapeHtml(base.id)}">
         <div>
           <div class="p-img" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${imgHtmlFor(base)}</div>
           <div class="p-name" data-open="${escapeHtml(base.id)}" role="button" tabindex="0">${escapeHtml(name)}</div>
@@ -2545,8 +2592,12 @@ function renderProducts() {
       </article>
     `;
   });
-  // بنرسم أول صفوف بس على طول (أول منتج يبان بسرعة)، والباقي في نفس اللحظة اللي بعدها
-  const firstChunk = Math.min(FIRST_PAINT_CARDS, cardHtml.length);
+  // أول رسم على الصفحة بس هو اللي بيترسم على دفعتين (عشان أول منتج يبان بسرعة).
+  // أي رسم بعد كده (تحديث، فلترة قسم، زيادة كمية، تحديث من فايربيز) بيترسم كله مرة واحدة:
+  // التقطيع بيسيب الشبكة ناقصة والصفحة تقصر، فالعميل يشوف شاشة فاضية ومكانه يقفز.
+  const anchor = captureGridAnchor();
+  const firstPaint = !grid.dataset.painted;
+  const firstChunk = firstPaint ? Math.min(FIRST_PAINT_CARDS, cardHtml.length) : cardHtml.length;
   grid.innerHTML = cardHtml.slice(0, firstChunk).join("");
   const bindCards = (root) => {
     root.querySelectorAll(".qty-btn").forEach(btn => {
@@ -2579,6 +2630,8 @@ function renderProducts() {
       moreBtn.addEventListener("click", () => { state.renderLimit += 60; renderProducts(); });
       grid.appendChild(moreBtn);
     }
+    grid.dataset.painted = "1";
+    restoreGridAnchor(anchor);
   };
   if (cardHtml.length > firstChunk) {
     if ("requestIdleCallback" in window) requestIdleCallback(finishGrid, { timeout: 600 });
@@ -2676,7 +2729,7 @@ function changeQty(productId, delta) {
       state.cart[productId] = { id: productId, kind: "bundle", offerId, name: o.title, price: b.price, qty: next,
         items: Object.fromEntries(b.items.map(it => [it.pid, it.qty])) };
     }
-    saveCart(); renderProducts(); renderCartModal();
+    saveCart(); patchCardQty(productId); renderCartModal();
     return;
   }
   const prod = state.products.find(p => p.id === productId);
@@ -2696,7 +2749,7 @@ function changeQty(productId, delta) {
     };
   }
   saveCart();
-  renderProducts();
+  patchCardQty(productId);
   renderCartModal();
 }
 
