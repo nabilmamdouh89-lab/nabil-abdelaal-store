@@ -2403,12 +2403,15 @@ function renderCategories() {
     .sort((a, b) => a.rank - b.rank)
     .map(x => x.cat);
 
+  // شريط الأقسام بيتعاد بناؤه مع كل تحديث، فبنحافظ على مكان التمرير الأفقي بتاعه
+  const keepLeft = bar.scrollLeft;
   bar.innerHTML = allCats.map(cat => {
     const activeClass = state.selectedCategory === cat ? "active" : "";
     const coolClass = CAT_COOL.includes(cat) ? "cat-cool" : "";
     const ic = state.catIcons[cat] ? escapeHtml(state.catIcons[cat]) + " " : "";
     return `<button type="button" class="cat-btn ${coolClass} ${activeClass}" data-cat="${escapeHtml(cat)}">${ic}${escapeHtml(cat)}</button>`;
   }).join("");
+  if (keepLeft) { try { bar.scrollLeft = keepLeft; } catch (e) {} }
 
   bar.querySelectorAll(".cat-btn").forEach(btn => {
     btn.addEventListener("click", () => {
