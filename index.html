@@ -1660,27 +1660,29 @@ function renderBestSellers() {
 }
 
 // ===== كوبون الخصم =====
-// الكوبونات في /offers/_settings/coupons (قراءة مفتوحة للمتجر، والكتابة من الأدمن بس).
-// سجل الاستخدام في /offers/_settings/couponUse/<CODE>/<بصمة الرقم> — عشان «مرة لكل رقم موبايل».
-const COUPONS_PATH = "/offers/_settings/coupons.json";
-const COUPON_USE_PATH = "/offers/_settings/couponUse";
+// الكوبونات في /offersPrivate/coupons — المتجر بيقرا كود واحد بس، بالكود اللي العميل كتبه
+// (/offersPrivate/coupons/<CODE>) مش القايمة كلها، والكتابة من الأدمن بس.
+// سجل الاستخدام في /offersPrivate/couponUse/<CODE>/<بصمة الرقم> — عشان «مرة لكل رقم موبايل».
+const COUPONS_PATH = "/offersPrivate/coupons";
+const COUPON_USE_PATH = "/offersPrivate/couponUse";
 let couponsCache = { at: 0, map: null };
 function normalizeCouponCode(v) { return String(v || "").trim().toUpperCase().replace(/\s+/g, ""); }
 function couponDigits(v) {
   return String(v || "").replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d]/g, "");
 }
-async function loadCoupons(force) {
-  if (!force && couponsCache.map && Date.now() - couponsCache.at < 120000) return couponsCache.map;
-  const raw = await fetchJson(COUPONS_PATH);
-  const map = {};
-  if (raw && typeof raw === "object") {
-    Object.keys(raw).forEach(k => {
-      const c = raw[k];
-      if (c && typeof c === "object") map[String(c.code || k).toUpperCase()] = c;
-    });
-  }
+async function loadCoupon(codeRaw) {
+  const code = normalizeCouponCode(codeRaw);
+  if (!code) return null;
+  const cached = couponsCache.map && couponsCache.map[code];
+  if (cached && Date.now() - couponsCache.at < 120000) return cached;
+  const raw = await fetchJson(`${COUPONS_PATH}/${encodeURIComponent(code)}.json`);
+  if (!raw || typeof raw !== "object") return null;
+  const c = Object.assign({}, raw);
+  if (!c.code) c.code = code;
+  const map = Object.assign({}, couponsCache.map || {});
+  map[code] = c;
   couponsCache = { at: Date.now(), map: map };
-  return map;
+  return c;
 }
 async function couponUsedByPhone(code, phone) {
   const digits = couponDigits(phone);
@@ -1715,9 +1717,8 @@ async function couponClaimState(code, phone) {
 async function validateCoupon(codeRaw, subtotal, phone) {
   const code = normalizeCouponCode(codeRaw);
   if (!code) return { ok: false, discount: 0, msg: "اكتب كود الخصم الأول." };
-  let map = null;
-  try { map = await loadCoupons(false); } catch (e) { return { ok: false, discount: 0, msg: "مش قادر أتأكد من الكود دلوقتي. جرّب تاني بعد لحظة." }; }
-  const c = map[code];
+  let c = null;
+  try { c = await loadCoupon(code); } catch (e) { return { ok: false, discount: 0, msg: "مش قادر أتأكد من الكود دلوقتي. جرّب تاني بعد لحظة." }; }
   if (!c) return { ok: false, discount: 0, msg: "الكود مش موجود. راجع الكود واكتبه تاني." };
   if (c.active === false) return { ok: false, discount: 0, msg: "الكوبون ده متوقف حاليًا." };
   const used = Number(c.used) || 0;

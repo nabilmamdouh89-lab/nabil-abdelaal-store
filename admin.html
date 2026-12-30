@@ -3439,10 +3439,10 @@ function orderContactHtml(o, oid) {
     + (wa ? `<a style="${waStyle}" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : "")
     + `</div>`;
 }
-// ===== إدارة المناديب: فهرس في مسار مفتوح للوحة (/offers/_settings/couriers) =====
+// ===== إدارة المناديب: فهرس خاص (/offersPrivate/couriers) — الأدمن بس اللي يقرا القايمة =====
 // قواعد Firebase بتمنع الأدمن يقرأ /couriers، فبنحفظ فهرس هنا مفتاحه بصمة الكود مش الكود نفسه.
 // كل مندوب ليه حساب فايربيز أوث، إيميله مشتق من بصمة الكود وكلمة سره هي الكود.
-const COURIERS_REG_PATH = "/offers/_settings/couriers";
+const COURIERS_REG_PATH = "/offersPrivate/couriers";
 let adminCouriers = {};
 async function sha256Hex(s) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
@@ -5493,10 +5493,10 @@ function renderTaqfila() {
   }, 15000);
 })();
 
-// ===== تتبع الطلب للعميل: بنكتب نسخة مصغّرة مقروءة من غير تسجيل دخول على /offers/_settings/track =====
+// ===== تتبع الطلب للعميل: بنكتب نسخة مصغّرة على /offersPrivate/track (العميل بيقرا طلبه هو بس بمفتاحه) =====
 // اللي بيتكتب: كود الطلب، الحالة، جاهز للمندوب، تاريخ الطلب، آخر تحديث، والإجمالي. مفيش اسم ولا عنوان ولا رقم موبايل.
 // المفتاح = أول 32 حرف من SHA-256 لأرقام الموبايل، فمحدش يقدر يقرأ طلبات رقم تاني من غير ما يكون عارفه.
-const TRACK_MIRROR_PATH = "/offers/_settings/track";
+const TRACK_MIRROR_PATH = "/offersPrivate/track";
 let trackMirrorCache = null;
 let trackSyncLast = 0;
 let trackSyncBusy = false;
@@ -5517,8 +5517,8 @@ async function trackPatchWrite(data) {
 }
 
 // ===== كوبونات الخصم (قراءة المتجر من نفس المسار، والكتابة من هنا بس) =====
-const COUPONS_PATH = "/offers/_settings/coupons";
-const COUPON_USE_PATH = "/offers/_settings/couponUse";
+const COUPONS_PATH = "/offersPrivate/coupons";
+const COUPON_USE_PATH = "/offersPrivate/couponUse";
 let couponsAdminCache = null;
 let couponEditing = "";
 let couponSyncLast = 0;
@@ -6845,7 +6845,7 @@ function pvItemRowsHtml(o, oid) {
 /* ===== سجل الأمان (قراءة فقط) =====
    كل الأرقام بتتحسب من الطلبات والمنتجات اللي الأدمن محمّلها أصلًا في adminState — مفيش أي قراءة زيادة من Firebase
    ولا أي كتابة، ما عدا قراءة صغيرة لقائمة الكوبونات (مرة كل دقيقتين، وبس لو فيه طلب عليه خصم كوبون). */
-const SEC_COUPONS_PATH = "/offers/_settings/coupons";
+const SEC_COUPONS_PATH = "/offersPrivate/coupons";
 const SEC_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SEC_REPEAT_N = 3;
 const SEC_REPEAT_MS = 60 * 60 * 1000;

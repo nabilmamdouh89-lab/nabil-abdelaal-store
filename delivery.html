@@ -184,12 +184,12 @@ async function sha256Hex(s) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-// فهرس المناديب بيتقرأ من مسار مفتوح (/offers/_settings/couriers) مفتاحه بصمة الكود،
+// فهرس المناديب بيتقرأ من /offersPrivate/couriers مفتاحه بصمة الكود،
 // عشان اللوحة تقدر تدير المناديب من غير ما تقرا /couriers.
 async function courierRegistryEntry(code) {
   try {
     const hash = await sha256Hex(code);
-    const res = await fetch(DB_URL + "/offers/_settings/couriers/" + hash + ".json");
+    const res = await fetch(DB_URL + "/offersPrivate/couriers/" + hash + ".json");
     if (!res.ok) return { ok: false };
     const d = await res.json().catch(() => null);
     return { ok: true, entry: (d && typeof d === "object") ? d : null };
