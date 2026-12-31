@@ -4480,5 +4480,71 @@ header{ background:#fff !important; border-bottom:1px solid #e6e9ee !important; 
 .shop-footer{ background:#003b7a !important; }
 .cf-facc summary span{ color:#ffd166 !important; }
 </style>
+
+<style id="cfSkin9">
+/* ===== شيل الذهبي خالص: أزرق وأحمر بس ===== */
+.section-title::before, .cat-heading::before{ background:#e0001b !important; }
+.cat-btn{ border:1px solid #e6e9ee !important; background:#fff !important; color:#004e9f !important; box-shadow:none !important; }
+.cat-btn.active{ background:#004e9f !important; color:#fff !important; border-color:#004e9f !important; }
+.cf-facc summary span{ color:#fff !important; }
+.rm-a-go, .rm-b-go{ background:#fff !important; color:#004e9f !important; }
+.rm-a-kicker, .rm-b-kicker{ color:#cfe0ff !important; }
+.rm-a-sub, .rm-b-sub{ color:#dbeafe !important; }
+.coupon-open{ background:#004e9f !important; color:#fff !important; border-color:#004e9f !important; }
+.footer-btn.tel{ border-color:#fff !important; color:#fff !important; }
+.cf-promise b{ color:#e0001b !important; }
+.offer-banner:focus-visible, .rm-a:focus-visible, .rm-b:focus-visible{ outline-color:#004e9f !important; }
+
+/* ===== كروت الصف بارتفاع واحد ===== */
+.products-grid{ align-items:stretch !important; }
+.p-card{ height:100% !important; }
+.p-card > div:first-child{ flex:1 1 auto !important; }
+.p-card > .qty-box, .p-card > .p-open-wrap{ margin-top:auto !important; }
+
+/* سطر البراند/القسم فوق الاسم + وحدة البيع */
+.p-card .p-cat{ display:block !important; order:-1 !important; font-size:9.5px !important; font-weight:800 !important;
+  color:#64748b !important; background:transparent !important; border:0 !important; padding:0 !important; margin:6px 0 2px !important; }
+.p-card > div:first-child{ display:flex !important; flex-direction:column !important; }
+
+/* ===== البانر الكبير: صورة واضحة من غير قص ===== */
+.offer-banner:nth-child(1){ background:#eef3f9 !important; }
+.offer-banner:nth-child(1) .offer-banner-photo{ background:#eef3f9 !important; }
+.offer-banner:nth-child(1) .offer-banner-photo img{ object-fit:contain !important; padding:6px 6px 52px !important; background:#eef3f9 !important; }
+.offer-banner:nth-child(1)::before{ background:linear-gradient(180deg,rgba(0,78,159,0) 42%,rgba(0,78,159,.96) 100%) !important; }
+
+/* ===== استكشفوا: سكرول أفقي ===== */
+#bestSellersRow{ display:flex !important; gap:10px !important; overflow-x:auto !important; scroll-snap-type:x proximity !important; padding-bottom:8px !important; }
+#bestSellersRow > *{ flex:0 0 44% !important; max-width:44% !important; scroll-snap-align:start !important; }
+#bestSellersRow::-webkit-scrollbar{ display:none; }
+
+/* ===== سلايدر البانرات ===== */
+.offer-banners{ display:flex !important; overflow-x:auto !important; scroll-snap-type:x mandatory !important; gap:10px !important; padding:10px !important; }
+.offer-banners::-webkit-scrollbar{ display:none; }
+.offer-banner{ flex:0 0 92% !important; scroll-snap-align:start !important; }
+.offer-banner:nth-child(1){ flex:0 0 92% !important; }
+
+/* بنية ثابتة لكل كارت عشان الصفوف تبقى مستوية */
+.p-card .p-name{ min-height:2.5em !important; max-height:2.5em !important; overflow:hidden !important; }
+.p-card .p-cat{ height:15px !important; line-height:15px !important; overflow:hidden !important; white-space:nowrap !important; text-overflow:ellipsis !important; }
+.p-card .p-price{ min-height:24px !important; margin:4px 0 2px !important; }
+.p-card > .qty-box, .p-card > .p-open-wrap{ min-height:42px !important; }
+.p-card .p-img{ aspect-ratio:1/1 !important; }
+</style>
+
+<script>
+(function(){
+  var t=document.querySelector('.bs-title'); if(t) t.textContent='استكشفوا';
+  var strip=document.querySelector('.offer-banners');
+  if(strip){
+    var i=0, n=strip.querySelectorAll('.offer-banner').length;
+    setInterval(function(){
+      if(document.hidden) return;
+      var w=strip.clientWidth*0.92+10;
+      i=(i+1)%Math.max(n,1);
+      strip.scrollTo({left:i*w, behavior:'smooth'});
+    }, 4500);
+  }
+})();
+</script>
 </body>
 </html>
