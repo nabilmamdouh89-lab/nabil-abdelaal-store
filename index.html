@@ -2059,8 +2059,8 @@ function cachedJson(path) {
 // ===== حظر أرقام عملاء =====
 // القايمة في /offers/_settings/blocked (المسار ده مقروء للمتجر عشان يعرف يمنع الطلب).
 // عشان كده بنخزن بصمة الرقم (SHA-256) مش الرقم نفسه.
-const BLOCKED_LIST_PATH = "/offers/_settings/blocked.json";
-let blockedListCache = { at: 0, map: null };
+// القايمة كلها مبقتش مقروءة للعامة: بنقرا علم الحظر لرقم واحد بس (بصمة الرقم).
+const BLOCKED_ENTRY_PATH = "/offersPrivate/blocked/";
 function blockPhoneKey(v) {
   return String(v || "")
     .replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
@@ -2079,18 +2079,16 @@ async function isPhoneBlocked(phone) {
   } catch (e) {
     return false;
   }
+  if (!key) return false;
   try {
-    if (!blockedListCache.map || Date.now() - blockedListCache.at > 60000) {
-      // مهلة قصيرة: لو القايمة اتأخرت أو الشبكة واقفة، الطلب يكمّل عادي وميتعلقش
-      const m = await Promise.race([
-        fetchJson(BLOCKED_LIST_PATH),
-        new Promise((resolve) => setTimeout(() => resolve(null), 2500))
-      ]);
-      if (m && typeof m === "object") blockedListCache = { at: Date.now(), map: m };
-    }
-    return !!(blockedListCache.map && blockedListCache.map[key]);
+    // مهلة قصيرة: لو الشبكة واقفة، الطلب يكمّل عادي وميتعلقش
+    const hit = await Promise.race([
+      fetchJson(BLOCKED_ENTRY_PATH + key + ".json"),
+      new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+    ]);
+    return !!hit;
   } catch (e) {
-    return false; // لو القايمة مش مقروءة، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
+    return false; // لو القراءة فشلت، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
   }
 }
 
