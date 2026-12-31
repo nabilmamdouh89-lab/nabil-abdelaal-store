@@ -3659,7 +3659,7 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
 <script>
 (function(){
   var bar=document.getElementById('categoriesBar'); if(!bar) return;
-  var TILE_PID={"ألبان وجبن":"PRD-1795836044263","المكرونة أكياس":"PRD-1797043132882","مشروبات ساخنة":"PRD-1796686734744","توابل وبهرات":"PRD-1795868146752"};
+  var TILE_PID={"ألبان وجبن":"PRD-1795836044263","المكرونة أكياس":"PRD-1797043132882","مشروبات ساخنة":"PRD-1796686734744","توابل وبهرات":"PRD-1795868146752","مشروبات غازية":"PRD-1796673644843"};
   function pick(cat){
     var list=(state.products||[]).filter(function(p){return p.category===cat && !p.hidden;});
     if(TILE_PID[cat]){
