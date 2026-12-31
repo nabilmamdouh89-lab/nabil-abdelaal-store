@@ -2165,7 +2165,7 @@ function renderBestSellers() {
     const p = x.p;
     const src = imgSrcFor(p);
     if (!src && p.imgv) requestProductImage((p.imgFrom || p.id), p.imgv);
-    const priceHtml = p.offerPrice ? `<b>${p.offerPrice}</b> <s>${p.price}</s>` : `<b>${p.price}</b>`;
+    const priceHtml = (p.offerPrice && String(p.offerPrice)!==String(p.price)) ? `<b>${p.offerPrice}</b> <s>${p.price}</s>` : `<b>${p.price}</b>`;
     return `
       <div class="bs-card">
         <span class="bs-rank">${x.rank}</span>
@@ -4585,6 +4585,60 @@ document.querySelectorAll('.bs-price,.p-price,.p-price-row').forEach(function(el
 .oc-save{background:#e0001b!important;color:#fff!important;border-color:transparent!important}
 .oc-card .oc-price,.oc-price{color:#fff!important}
 .ob-price,.ob-line b,.ob-line strong{color:#fff!important}
+</style>
+<style id="cfSkin13">
+.ob-price b{color:#fff!important}
+.ob-price .was b{color:#cbd8ea!important;text-decoration:line-through}
+</style>
+<style id="cfSkin14">
+/* 1. بانر واحد نضيف بدل السلايدر */
+.offer-banners{display:block!important;overflow:hidden!important;margin:0 0 10px!important;padding:0!important}
+.offer-banners > .offer-banner{display:none!important}
+.offer-banners > .offer-banner:first-child{position:relative!important;display:block!important;width:100%!important;max-width:none!important;flex:none!important;min-height:185px!important;padding:0!important;margin:0!important;border-radius:18px!important;overflow:hidden!important;background:#0b3a6f!important;box-shadow:0 8px 20px rgba(0,78,159,.18)!important}
+.offer-banners > .offer-banner:first-child .offer-banner-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;z-index:1!important}
+.offer-banners > .offer-banner:first-child .offer-banner-photo img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+.offer-banners > .offer-banner:first-child .offer-banner-text{position:absolute!important;inset:0!important;z-index:2!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;text-align:center!important;padding:16px!important;background:linear-gradient(180deg,rgba(4,26,58,.10) 0%,rgba(4,26,58,.55) 60%,rgba(4,26,58,.75) 100%)!important}
+.offer-banner .ob-line{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.55)!important;font-size:15px!important}
+.offer-banner .ob-price{color:#fff!important;font-size:17px!important;text-shadow:0 2px 8px rgba(0,0,0,.55)!important}
+.offer-banner .ob-price b{color:#ffd9dd!important}
+.offer-banner .ob-add{background:#e0001b!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:7px 18px!important;font-weight:900!important}
+/* 2. سكرول أفقي بكروت كاملة، مفيش كارت مقطوع */
+#offerCards{display:flex!important;gap:10px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;padding:2px 0 10px!important;margin:0!important;max-width:100%!important}
+#offerCards > .offer-card{flex:0 0 100%!important;max-width:100%!important;scroll-snap-align:start!important;margin:0!important}
+.bs-row{display:flex!important;gap:9px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;padding:2px 0 8px!important;margin:0!important;max-width:100%!important}
+.bs-row > .bs-card{flex:0 0 calc(33.333% - 6px)!important;width:auto!important;max-width:calc(33.333% - 6px)!important;scroll-snap-align:start!important;margin:0!important}
+/* 4. شيل اسم القسم من الكارت */
+.p-card .p-cat{display:none!important}
+/* 5. شيل الشرطتين الحمرا من جنب العناوين */
+.section-title::before,.cat-heading::before,.sec-head .section-title::before,.panel-title::before{display:none!important;content:none!important}
+/* 6. كروت الصف متساوية وعناصرها في سطور ثابتة */
+.p-card{display:flex!important;flex-direction:column!important;height:100%!important;overflow:hidden!important}
+.p-card .p-img{position:relative!important;overflow:hidden!important}
+.p-card .p-name{min-height:2.5em!important;max-height:2.5em!important;overflow:hidden!important}
+.p-card .p-price{min-height:1.5em!important}
+.p-card > .p-open-wrap,.p-card > .qty-box{min-height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin-top:auto!important}
+/* 7. بادج «غير متاح» جوه الصورة فوق يمين */
+.unavail-ribbon{position:absolute!important;top:6px!important;inset-inline-end:6px!important;z-index:4!important;font-size:9px!important;padding:2px 8px!important;border-radius:999px!important;margin:0!important;line-height:1.5!important}
+.unavail-notice{display:none!important}
+</style>
+<script>
+document.querySelectorAll('.bs-price,.p-price').forEach(function(el){
+  var t=el.querySelector('s,del'); if(!t)return;
+  var c=el.cloneNode(true); var ct=c.querySelector('s,del'); if(ct)ct.remove();
+  var a=(t.textContent||'').replace(/[^0-9]/g,''), b=(c.textContent||'').replace(/[^0-9]/g,'');
+  if(a&&a===b) t.remove();
+});
+</script>
+<style id="cfSkin15">
+#bestSellersRow .bs-card{flex:0 0 calc((100% - 18px)/3)!important;width:calc((100% - 18px)/3)!important;max-width:calc((100% - 18px)/3)!important;min-width:0!important}
+.unavail-ribbon{width:auto!important;max-width:68%!important;inset-inline-start:auto!important;inset-inline-end:6px!important;left:auto!important;right:6px!important;display:inline-block!important;text-align:center!important}
+.p-card .p-name{height:2.5em!important;min-height:2.5em!important;max-height:2.5em!important}
+.p-card .p-price{height:2.4em!important;min-height:2.4em!important;max-height:2.4em!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
+</style>
+<style id="cfSkin16">
+footer,.site-footer,[class*="cf-footer"]{border-color:rgba(0,78,159,.45)!important;box-shadow:none!important}
+.cf-facc summary span{color:#cfe0ff!important}
+.footer-btn.wa{background:#004e9f!important;color:#fff!important;border-color:rgba(255,255,255,.3)!important}
 </style>
 </body>
 </html>
