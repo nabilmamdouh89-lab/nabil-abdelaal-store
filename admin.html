@@ -2097,6 +2097,10 @@ async function deleteJson(path) {
 // ===== حظر أرقام العملاء =====
 // القايمة في /offers/_settings/blocked، والمتجر بيقراها عشان يمنع الطلب.
 // بنخزن بصمة الرقم (SHA-256) + الرقم مقنّع، مش الرقم كامل.
+// بيانات الحظر (الاسم/الرقم المقنّع/التاريخ) بقت في مسار خاص للأدمن بس،
+// والمتجر بيقرا علم true لكل بصمة رقم على حدة من المسار العام المقفول على رقم واحد.
+const BLOCKED_INFO_PATH = "/offersPrivate/blockedInfo";
+const BLOCKED_FLAG_PATH = "/offersPrivate/blocked";
 const BLOCKED_PATH = "/offers/_settings/blocked";
 function blockPhoneKey(v) {
   return String(v || "")
@@ -2120,7 +2124,18 @@ async function loadBlockedAdmin() {
   if (!list) return;
   list.innerHTML = '<div class="hint">جاري التحميل...</div>';
   try {
-    const map = await fetchJson(BLOCKED_PATH + ".json");
+    let map = await fetchJson(BLOCKED_INFO_PATH + ".json");
+    if (!map || typeof map !== "object" || !Object.keys(map).length) {
+      // احتياطي: لو العقدة الخاصة لسه فاضية (وقت الترحيل) نقرا القديمة
+      const legacy = await fetchJson(BLOCKED_PATH + ".json");
+      const fixed = {};
+      if (legacy && typeof legacy === "object") {
+        for (const [h, v] of Object.entries(legacy)) {
+          if (v && typeof v === "object" && (v.nm || v.n)) fixed[h] = v;
+        }
+      }
+      map = fixed;
+    }
     const entries = Object.entries(map && typeof map === "object" ? map : {});
     if (!entries.length) { list.innerHTML = '<div class="hint">مفيش أرقام محظورة دلوقتي.</div>'; return; }
     entries.sort((a, b) => Number((b[1] && b[1].t) || 0) - Number((a[1] && a[1].t) || 0));
@@ -2146,7 +2161,8 @@ async function addBlockedPhone() {
   st.style.color = ""; st.textContent = "جاري الحظر...";
   try {
     const hash = await blockHash(phone);
-    await putJson(`${BLOCKED_PATH}/${hash}.json`, { n: maskBlockPhone(phone), nm, t: Date.now() });
+    await putJson(`${BLOCKED_INFO_PATH}/${hash}.json`, { n: maskBlockPhone(phone), nm, t: Date.now() });
+    await putJson(`${BLOCKED_FLAG_PATH}/${hash}.json`, true);
     st.style.color = "var(--ok)";
     st.textContent = `تم حظر ${phone}. أي طلب جديد بالرقم ده من الموقع مش هيتسجل.`;
     document.getElementById("blockPhoneInput").value = "";
@@ -2161,7 +2177,9 @@ async function unblockPhone(hash) {
   if (!hash) return;
   st.style.color = ""; st.textContent = "جاري فك الحظر...";
   try {
-    await deleteJson(`${BLOCKED_PATH}/${encodeURIComponent(hash)}.json`);
+    await deleteJson(`${BLOCKED_FLAG_PATH}/${encodeURIComponent(hash)}.json`);
+    try { await deleteJson(`${BLOCKED_INFO_PATH}/${encodeURIComponent(hash)}.json`); } catch (e) {}
+    try { await deleteJson(`${BLOCKED_PATH}/${encodeURIComponent(hash)}.json`); } catch (e) {}
     st.style.color = "var(--ok)"; st.textContent = "تم فك الحظر.";
     loadBlockedAdmin();
   } catch (e) {
