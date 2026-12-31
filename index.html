@@ -611,11 +611,24 @@
   .hero-title { margin: 0 0 14px; font-size: 30px; line-height: 1.35; font-weight: 900; color:#fff; }
   .hero-chips { display:flex; flex-wrap:wrap; gap:8px; }
   .hero-chip { background: rgba(255,255,255,.10); color:#e5ebf5; border-radius:999px; padding:8px 16px; font-size:13.5px; font-weight:600; }
-  .search-wrap { position: relative; margin: -30px 0 14px; }
+  .search-wrap { position: relative; margin: 10px 0 14px; }
   .search-wrap svg { position:absolute; top:50%; right:18px; transform:translateY(-50%); color:#52525b; pointer-events:none; }
   .search-wrap input { height:56px; border-radius:20px; border:1px solid #fff; background:#fff; padding:0 52px 0 16px; font-size:15px; box-shadow:0 8px 22px rgba(6,21,43,.16); }
   .old-orders-btn { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fde68a; border: 1px solid rgba(251,191,36,.5); font-weight: 800; font-size: 14px; }
   .old-orders-btn:hover { background: rgba(255,255,255,.14); }
+  /* ===== تتبع الطلب: بلوك أصغر وأكثر ترتيبًا ===== */
+  .track-panel { padding: 11px 12px; border-radius: 14px; margin-bottom: 10px; box-shadow: 0 6px 16px rgba(6,21,43,.20); }
+  .track-panel::before { width: 96px; height: 96px; top: -34px; left: -34px; }
+  .track-title { font-size: 15px; gap: 6px; }
+  .track-title::before { width: 8px; height: 8px; box-shadow: 0 0 0 3px rgba(245,158,11,.28); }
+  .track-sub { margin: 4px 0 0; font-size: 11.5px; line-height: 1.55; }
+  .track-icon { padding: 5px 7px; border-radius: 11px; }
+  .track-icon svg { width: 20px; height: 20px; }
+  .track-actions { display: flex; gap: 8px; margin-top: 9px; }
+  .track-actions .track-btn { margin-top: 0; flex: 1 1 0; min-width: 0; min-height: 42px; padding: 8px 6px; font-size: 12.5px; border-radius: 11px; }
+  .track-actions a.track-btn-link { border-width: 1.5px; }
+  .old-orders-btn { margin-top: 7px; padding: 8px 10px; font-size: 11.5px; border-radius: 10px; }
+  .track-panel .order-box { margin-top: 8px; }
 
   /* ===== الموبايل: الصفحة تفضل جوّه الشاشة، و3 منتجات في الصف ===== */
   html, body { max-width: 100%; overflow-x: hidden; }
@@ -847,8 +860,10 @@
       </div>
       <span class="track-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fcd34d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span>
     </div>
-    <button id="trackBtn" type="button" class="track-btn">تحديث حالة طلباتي</button>
-    <a id="trackByPhoneLink" class="track-btn track-btn-link" href="track.html">تتبع برقم الموبايل</a>
+    <div class="track-actions">
+      <button id="trackBtn" type="button" class="track-btn">تحديث حالة طلباتي</button>
+      <a id="trackByPhoneLink" class="track-btn track-btn-link" href="track.html">تتبع برقم الموبايل</a>
+    </div>
     <button id="oldOrdersBtn" type="button" class="old-orders-btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>معاملاتي القديمة<span id="oldOrdersCount"></span></span></button>
     <div id="trackResult"></div>
   </section>
@@ -3700,10 +3715,20 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
 </style>
 <script>
 (function(){
-  var BUILD = "20261231-1341";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
-  var CHECK_MS = 60000;           // فحص خفيف كل دقيقة
+  var BUILD = "20261231-1342";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
+  var CHECK_MS = 60000;           // فحص خفيف كل دقيقة (ملف ٢٢ بايت من نفس الموقع، مش Firebase)
   var STUCK_MS = 4 * 60 * 1000;   // لو ماقدرناش نعمل الريلوود بأمان مدة طويلة، نطلع زر صغير
+  var GUARD_MS = 45000;           // أقل مدة بين ري لوودين تلقائيين (حماية من الحلقة)
+  var MAX_TRIES = 3;              // بعد ٣ محاولات من غير ما الإصدار يتظبط: الزر بس
   var pending = false, firstSeen = 0, btn = null, retry = null;
+
+  function ls(k, v) {
+    try {
+      if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, String(v));
+      return true;
+    } catch (e) { return false; }
+  }
+  function ln(k) { try { return Number(sessionStorage.getItem(k) || 0); } catch (e) { return 0; } }
 
   function busy() {
     var i, list = document.querySelectorAll('.modal-backdrop');
@@ -3721,18 +3746,24 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
     try { if (typeof state !== 'undefined' && state.cart) localStorage.setItem("nabil_store_cart_v1", JSON.stringify(state.cart)); } catch (e) {}
   }
   function showBtn() {
-    if (btn) { btn.classList.add('on'); return; }
-    btn = document.createElement('button');
-    btn.id = 'newVersionBtn'; btn.type = 'button'; btn.className = 'on';
-    btn.textContent = 'فيه تحديث جديد';
-    btn.addEventListener('click', function () { pending = false; hideBtn(); reloadNow(); });
-    document.body.appendChild(btn);
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'newVersionBtn'; btn.type = 'button';
+      btn.textContent = 'فيه تحديث جديد';
+      btn.addEventListener('click', function () {
+        pending = false; ls('nabil_ver_tries', 0); hideBtn();
+        if (busy()) { showBtn(); return; }
+        saveCart(); ls('nabil_ver_reload', Date.now()); location.reload();
+      });
+      document.body.appendChild(btn);
+    }
+    btn.classList.add('on');
   }
   function hideBtn() { if (btn) btn.classList.remove('on'); }
   function reloadNow() {
-    if (busy()) { arm(); return; }
     saveCart();
-    try { sessionStorage.setItem('nabil_ver_reload', String(Date.now())); } catch (e) {}
+    ls('nabil_ver_reload', Date.now());
+    ls('nabil_ver_tries', ln('nabil_ver_tries') + 1);
     location.reload();
   }
   function arm() {
@@ -3744,35 +3775,47 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
         return;
       }
       clearInterval(retry); retry = null;
-      reloadNow();
+      if (ln('nabil_ver_tries') >= MAX_TRIES) { showBtn(); return; }
+      hideBtn(); reloadNow();
     }, 1500);
   }
   function markPending() {
-    if (pending) return;
-    pending = true; firstSeen = Date.now();
-    var last = 0;
-    try { last = Number(sessionStorage.getItem('nabil_ver_reload') || 0); } catch (e) {}
-    if (last && Date.now() - last < 45000) { showBtn(); return; }   // حماية من حلقة إعادة تحميل
-    if (busy()) { arm(); } else { reloadNow(); }
+    if (!pending) { pending = true; firstSeen = Date.now(); }
+    if (ln('nabil_ver_tries') >= MAX_TRIES) { showBtn(); return; }
+    if (Date.now() - ln('nabil_ver_reload') < (window.__verGuardMs || GUARD_MS)) { showBtn(); return; }
+    if (busy()) { showBtn(); arm(); return; }
+    hideBtn(); reloadNow();
   }
   function check() {
-    if (pending || document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') return;
     fetch('version.json?_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.v && j.v !== BUILD) markPending(); })
+      .then(function (j) {
+        if (!j || !j.v) return;
+        if (j.v === BUILD) {                       // الصفحة بقت على أحدث إصدار
+          ls('nabil_ver_tries', 0);
+          if (pending) { pending = false; hideBtn(); }
+          return;
+        }
+        markPending();
+      })
       .catch(function () {});
   }
   function loop() {
     check();
     setTimeout(loop, window.__verCheckMs || CHECK_MS);
   }
-  setTimeout(loop, 3000);   // أول فحص بعد 3 ثواني، وبعدها كل CHECK_MS
+  setTimeout(loop, 3000);   // أول فحص بعد ٣ ثواني، وبعدها كل CHECK_MS
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') check();
   });
   window.addEventListener('online', check);
-  window.addEventListener('focusout', function () { if (pending && !busy()) { if (retry) { clearInterval(retry); retry = null; } reloadNow(); } });
-  window.addEventListener('blur', function () { if (pending && !busy()) { if (retry) { clearInterval(retry); retry = null; } reloadNow(); } });
+  window.addEventListener('focusout', function () {
+    if (pending && !busy() && ln('nabil_ver_tries') < MAX_TRIES) {
+      if (retry) { clearInterval(retry); retry = null; }
+      hideBtn(); reloadNow();
+    }
+  });
 })();
 </script>
 </body>
