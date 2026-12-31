@@ -4546,5 +4546,38 @@ header{ background:#fff !important; border-bottom:1px solid #e6e9ee !important; 
   }
 })();
 </script>
+<style id="cfSkin10">
+#bestSellersSection{border-color:rgba(0,78,159,.35)!important;background:linear-gradient(180deg,#f2f7fd 0%,#fff 65%)!important;box-shadow:0 8px 22px rgba(0,78,159,.10)!important}
+.bs-title{background:none!important;-webkit-text-fill-color:#004e9f!important;color:#004e9f!important}
+.bs-rank{color:#fff!important}
+.bs-sold{color:#004e9f!important}
+.bs-add{background:linear-gradient(135deg,#004e9f,#0a63c4)!important;box-shadow:0 4px 12px rgba(0,78,159,.22)!important}
+.rm-a-kicker,.rm-b-kicker{color:#004e9f!important;background:#e8f1fb!important;border-color:rgba(0,78,159,.2)!important}
+.coupon-open{border-color:rgba(224,0,27,.45)!important;color:#fff!important}
+.rm-hero,.rm-a,.rm-b{border-color:rgba(0,78,159,.25)!important}
+.rm-hero-title,.rm-hero-sub{color:#fff!important}
+</style>
+<script>
+document.querySelectorAll('.bs-price,.p-price').forEach(function(el){
+  var s=el.querySelector('s'); if(!s) return;
+  var c=el.cloneNode(true); var cs=c.querySelector('s'); if(cs) cs.remove();
+  var a=(s.textContent||'').replace(/[^0-9]/g,''), b=(c.textContent||'').replace(/[^0-9]/g,'');
+  if(a&&a===b) s.remove();
+});
+document.querySelectorAll('img[src*="ramadan-tile"]').forEach(function(i){i.loading='eager';if(!i.complete)i.src=i.src;});
+</script>
+<style id="cfSkin11">
+.rm-a-kicker,.rm-b-kicker{background:transparent!important;color:#fff!important;opacity:.92}
+.p-card{border-color:rgba(0,78,159,.16)!important}
+.products-grid,.products-wrap,.panel{border-color:rgba(0,78,159,.22)!important}
+</style>
+<script>
+document.querySelectorAll('.bs-price,.p-price,.p-price-row').forEach(function(el){
+  var t=el.querySelector('s,del'); if(!t) return;
+  var c=el.cloneNode(true); var ct=c.querySelector('s,del'); if(ct) ct.remove();
+  var a=(t.textContent||'').replace(/[^0-9]/g,''), b=(c.textContent||'').replace(/[^0-9]/g,'');
+  if(a&&a===b) t.remove();
+});
+</script>
 </body>
 </html>
