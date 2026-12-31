@@ -2059,8 +2059,8 @@ function cachedJson(path) {
 // ===== حظر أرقام عملاء =====
 // القايمة في /offers/_settings/blocked (المسار ده مقروء للمتجر عشان يعرف يمنع الطلب).
 // عشان كده بنخزن بصمة الرقم (SHA-256) مش الرقم نفسه.
-// القايمة كلها مبقتش مقروءة للعامة: بنقرا علم الحظر لرقم واحد بس (بصمة الرقم).
-const BLOCKED_ENTRY_PATH = "/offersPrivate/blocked/";
+const BLOCKED_LIST_PATH = "/offers/_settings/blocked.json";
+let blockedListCache = { at: 0, map: null };
 function blockPhoneKey(v) {
   return String(v || "")
     .replace(/[\u0660-\u0669]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
@@ -2079,16 +2079,18 @@ async function isPhoneBlocked(phone) {
   } catch (e) {
     return false;
   }
-  if (!key) return false;
   try {
-    // مهلة قصيرة: لو الشبكة واقفة، الطلب يكمّل عادي وميتعلقش
-    const hit = await Promise.race([
-      fetchJson(BLOCKED_ENTRY_PATH + key + ".json"),
-      new Promise((resolve) => setTimeout(() => resolve(null), 2500))
-    ]);
-    return !!hit;
+    if (!blockedListCache.map || Date.now() - blockedListCache.at > 60000) {
+      // مهلة قصيرة: لو القايمة اتأخرت أو الشبكة واقفة، الطلب يكمّل عادي وميتعلقش
+      const m = await Promise.race([
+        fetchJson(BLOCKED_LIST_PATH),
+        new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+      ]);
+      if (m && typeof m === "object") blockedListCache = { at: Date.now(), map: m };
+    }
+    return !!(blockedListCache.map && blockedListCache.map[key]);
   } catch (e) {
-    return false; // لو القراءة فشلت، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
+    return false; // لو القايمة مش مقروءة، منمنعش الطلبات عشان المحل ما يخسرش عملاءه
   }
 }
 
@@ -3616,6 +3618,64 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
       navigator.serviceWorker.register("./sw.js").catch(function () {});
     });
   }
+</script>
+<style id="catTiles">
+#categoriesBar.cats{display:flex!important;gap:9px!important;overflow-x:auto!important;padding:2px 2px 10px!important;margin-bottom:12px!important;scroll-snap-type:x proximity!important;scrollbar-width:none}
+#categoriesBar.cats::-webkit-scrollbar{display:none}
+.cat-btn.cat-tile{flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:7px 5px 6px!important;border-radius:14px!important;border:1px solid #d8cdb4!important;background:#fff!important;color:var(--navy)!important;white-space:normal!important;scroll-snap-align:start!important;box-shadow:0 2px 6px rgba(11,36,71,.06)!important}
+.cat-btn.cat-tile img,.cat-btn.cat-tile .cat-ph,.cat-btn.cat-tile .cat-all{width:56px!important;height:56px!important;border-radius:10px!important;object-fit:contain!important;background:#f7f4ee!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid #eee5d3!important}
+.cat-btn.cat-tile .cat-all{color:#b98c2b!important}
+.cat-btn.cat-tile .cat-ph{background:#f2efe7!important}
+.cat-btn.cat-tile .cat-lbl{font-size:10.5px!important;font-weight:800!important;line-height:1.25!important;color:var(--navy)!important;text-align:center!important;min-height:2.5em!important;max-height:2.5em!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+.cat-btn.cat-tile.active{background:var(--navy)!important;border-color:#d4a73a!important;box-shadow:0 6px 14px rgba(11,36,71,.25)!important}
+.cat-btn.cat-tile.active .cat-lbl{color:#fff!important}
+.cat-btn.cat-tile.active img{background:#fff!important;border-color:#d4a73a!important}
+</style>
+<script>
+(function(){
+  var bar=document.getElementById('categoriesBar'); if(!bar) return;
+  function pick(cat){
+    var list=(state.products||[]).filter(function(p){return p.category===cat && !p.hidden;});
+    for(var i=0;i<list.length;i++){ if(list[i].imgv||list[i].image) return list[i]; }
+    return list[0]||null;
+  }
+  function decorate(){
+    var btns=bar.querySelectorAll('.cat-btn'), added=false;
+    for(var i=0;i<btns.length;i++){
+      var btn=btns[i]; if(btn.getAttribute('data-tiled')==='1') continue;
+      var cat=btn.getAttribute('data-cat')||'';
+      var label=(btn.textContent||'').trim();
+      var icon=(state.catIcons&&state.catIcons[cat])||'';
+      if(icon&&label.indexOf(icon)===0) label=label.slice(icon.length).trim();
+      btn.textContent='';
+      btn.classList.add('cat-tile');
+      if(cat==='الكل'){
+        var s=document.createElement('span'); s.className='cat-all';
+        s.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.2" y="3.2" width="7" height="7" rx="1.7"/><rect x="13.8" y="3.2" width="7" height="7" rx="1.7"/><rect x="3.2" y="13.8" width="7" height="7" rx="1.7"/><rect x="13.8" y="13.8" width="7" height="7" rx="1.7"/></svg>';
+        btn.appendChild(s);
+      } else {
+        var p=pick(cat);
+        if(p){
+          var img=document.createElement('img');
+          img.className='lazyimg'; img.alt='';
+          img.setAttribute('data-pid',p.imgFrom||p.id);
+          img.setAttribute('data-v',p.imgv||'0');
+          img.src=(typeof BLANK_GIF!=='undefined'?BLANK_GIF:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==');
+          btn.appendChild(img); added=true;
+        } else {
+          var ph=document.createElement('span'); ph.className='cat-ph'; btn.appendChild(ph);
+        }
+      }
+      var lbl=document.createElement('span'); lbl.className='cat-lbl'; lbl.textContent=label;
+      btn.appendChild(lbl);
+      btn.setAttribute('data-tiled','1');
+    }
+    if(added && typeof observeLazyImages==='function'){ try{ observeLazyImages(bar); }catch(e){} }
+  }
+  new MutationObserver(function(){ decorate(); }).observe(bar,{childList:true});
+  decorate();
+  setTimeout(decorate,600); setTimeout(decorate,1800);
+})();
 </script>
 </body>
 </html>
