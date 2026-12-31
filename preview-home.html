@@ -1227,6 +1227,16 @@ document.addEventListener('DOMContentLoaded', function(){
 </script>
 </head>
 <body>
+<!-- شريط الوعود + اختيار المنطقة (ستايل كارفور) -->
+<div class="cf-promises">
+  <div class="cf-promise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>45 دقيقة</b><span>توصيل سريع</span></div>
+  <div class="cf-promise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V7h11v9"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><b>120 دقيقة</b><span>توصيل عادي</span></div>
+  <div class="cf-promise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="14" height="10" rx="2"/><path d="M16 11h4l2 3v4h-6"/><circle cx="6" cy="20" r="1.8"/><circle cx="18" cy="20" r="1.8"/></svg><b>إكسبريس</b><span>توصيل فوري</span></div>
+</div>
+<div class="cf-branch">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+  <span>التوصيل إلى</span><b>الزقازيق والمناطق المجاورة</b>
+</div>
 
 <header>
   <div class="header-inner">
@@ -1309,7 +1319,7 @@ document.addEventListener('DOMContentLoaded', function(){
   <!-- دواير الأقسام (زي كارفور) -->
   <section class="panel" id="catCirclesPanel" style="display:none;">
     <div class="sec-head">
-      <h2 class="section-title">أقسام السوبر ماركت</h2>
+      <h2 class="section-title">أهم منتجاتنا</h2>
       <span class="sec-count" id="catCirclesCount"></span>
     </div>
     <div class="circles" id="catCircles"></div>
@@ -1423,6 +1433,14 @@ document.addEventListener('DOMContentLoaded', function(){
   <div id="loyaltyBar" style="display:none;margin:0 0 40px;padding:9px 12px;border-radius:12px;background:linear-gradient(135deg,#0b2447,#19376d);color:#ffd98a;font-weight:900;font-size:13px;text-align:center;line-height:1.7;"></div>
 
 </main>
+
+<section class="cf-more">
+  <h2>تصفح المزيد من أقسامنا</h2>
+  <div class="cf-more-btns">
+    <button type="button" class="cf-more-btn" onclick="openRamadan()">ياميش رمضان</button>
+    <button type="button" class="cf-more-btn" onclick="document.getElementById('productsGrid').scrollIntoView({behavior:'smooth'})">كل المنتجات</button>
+  </div>
+</section>
 
 <footer class="shop-footer">
   <div class="footer-inner">
@@ -4197,6 +4215,100 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
       navigator.serviceWorker.register("./sw.js").catch(function () {});
     });
   }
+</script>
+
+<style id="cfSkin6">
+/* ===== ستايل كارفور: صفحة بيضا، من غير هيرو ===== */
+body{ background:#fff !important; }
+.hero{ display:none !important; }
+.slogan{ display:none !important; }
+
+/* شريط الوعود */
+.cf-promises{ display:flex; gap:6px; padding:8px 10px; background:#f6f7f9; border-bottom:1px solid #eceef2; }
+.cf-promise{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9.5px; font-weight:700; color:#334155; text-align:center; line-height:1.2; }
+.cf-promise svg{ width:21px; height:21px; color:#0b2447; }
+.cf-promise b{ color:#d0021b; font-size:10px; font-weight:900; }
+
+/* سطر المنطقة */
+.cf-branch{ display:flex; align-items:center; gap:5px; padding:7px 12px; font-size:11.5px; color:#334155; background:#fff; border-bottom:1px solid #eceef2; }
+.cf-branch svg{ width:15px; height:15px; color:#0b2447; flex:0 0 15px; }
+.cf-branch b{ color:#0b2447; font-weight:900; }
+
+/* الهيدر أبيض ورفيع */
+header{ background:#fff !important; box-shadow:0 1px 6px rgba(11,36,71,.07) !important; }
+.header-inner{ padding:8px 12px 9px !important; }
+.search-wrap{ background:#fff !important; border:1.5px solid #d8dce3 !important; border-radius:12px !important; box-shadow:none !important; }
+.search-wrap svg{ color:#64748b !important; }
+#searchInput{ font-size:13px !important; color:#0f172a !important; }
+#searchInput::placeholder{ color:#94a3b8 !important; }
+
+/* البانرات: بانر كبير + 3 كروت صغيرة + بانرات بعرض الشاشة */
+.offer-banners{ display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:8px !important;
+  padding:10px 10px 0 !important; background:#fff !important; border:0 !important; box-shadow:none !important; }
+.offer-banner{ border:1px solid #eceef2 !important; border-radius:14px !important; background:#fff !important;
+  box-shadow:0 2px 8px rgba(11,36,71,.05) !important; padding-bottom:6px !important; overflow:hidden; }
+.offer-banner:nth-child(1), .offer-banner:nth-child(n+5){ grid-column:1 / -1; }
+.offer-banner-photo{ flex:0 0 auto !important; height:92px !important; margin:0 !important; border-radius:0 !important; background:#fff !important; overflow:hidden !important; }
+.offer-banner-photo img{ width:100% !important; height:100% !important; object-fit:cover !important; padding:0 !important; }
+.offer-banner:nth-child(1) .offer-banner-photo, .offer-banner:nth-child(n+5) .offer-banner-photo{ height:150px !important; }
+.offer-banner:nth-child(1) .offer-banner-photo img, .offer-banner:nth-child(n+5) .offer-banner-photo img{ object-fit:contain !important; background:#fff !important; padding:6px !important; }
+.offer-banner-text{ padding:6px 8px 0 !important; }
+.offer-banner-text .ob-line{ color:#0b2447 !important; font-size:10px !important; min-height:26px; }
+.offer-banner-text .ob-line b{ color:#d0021b !important; }
+.offer-banner-text .ob-price{ color:#0b2447 !important; font-size:14px !important; }
+.offer-banner::after{ background:#d0021b !important; color:#fff !important; }
+
+/* أهم منتجاتنا: مربعات أقسام كبيرة */
+.circles{ display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+.circles .circle{ flex:none !important; width:auto !important; padding:0 !important; overflow:hidden;
+  border:1px solid #eceef2 !important; border-radius:16px !important; box-shadow:0 2px 8px rgba(11,36,71,.05) !important;
+  background:#fff !important; align-items:stretch !important; gap:0 !important; }
+.circle-img{ width:100% !important; height:112px !important; border-radius:0 !important; background:#fff !important; }
+.circle-img img{ padding:8px !important; object-fit:contain !important; }
+.circle-lbl{ font-size:12px !important; font-weight:900 !important; color:#0b2447 !important; padding:7px 6px !important; text-align:center; }
+
+/* كارت المنتج: 2 في الصف */
+.products-grid{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important; }
+.p-card{ background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
+.p-img{ border:1px solid #f0f2f5 !important; border-radius:12px !important; background:#fff !important; }
+.p-name{ font-size:12.5px !important; font-weight:800 !important; color:#0f172a !important; }
+.p-cat{ display:none !important; }
+.p-price{ font-size:16px !important; font-weight:900 !important; color:#0f172a !important; }
+.p-offer-now{ color:#0f172a !important; }
+.p-offer-old{ color:#9aa3ad !important; font-size:11px !important; font-weight:700 !important; }
+.qty-box{ background:#f1f5f9 !important; border:0 !important; display:inline-flex !important; align-items:center !important;
+  justify-content:space-between !important; gap:6px !important; padding:3px 5px !important; width:auto !important; max-width:120px !important; margin:0 auto !important; }
+.p-card{ display:flex !important; flex-direction:column !important; }
+.p-card > div:last-child{ margin-top:auto !important; display:flex !important; justify-content:center !important; }
+.btn-primary.qty-btn{ border-radius:50% !important; width:30px !important; height:30px !important; padding:0 !important;
+  background:#0b2447 !important; color:#fff !important; font-size:16px !important; }
+.unavail-ribbon{ background:#d0021b !important; color:#fff !important; border-radius:8px !important; font-size:10px !important; font-weight:900 !important; padding:2px 7px !important; }
+
+/* تصفح المزيد */
+.cf-more{ padding:18px 12px 22px; background:#fff; }
+.cf-more h2{ font-size:15px; font-weight:900; color:#0b2447; margin:0 0 10px; }
+.cf-more-btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.cf-more-btn{ padding:15px 8px; border-radius:14px; border:1.5px solid #0b2447; background:#fff; color:#0b2447;
+  font-family:inherit; font-size:13.5px; font-weight:900; cursor:pointer; }
+.cf-more-btn:first-child{ background:#0b2447; color:#fff; border-color:#0b2447; }
+
+/* الفوتر كحلي زي ما هو */
+.shop-footer{ background:#0b2447 !important; color:#e5ebf5 !important; }
+</style>
+
+<script>
+(function(){
+  function fixBadges(){
+    document.querySelectorAll('.p-card').forEach(function(c){
+      var now=c.querySelector('.p-offer-now'), old=c.querySelector('.p-offer-old'), rib=c.querySelector('.unavail-ribbon');
+      if(now && old && rib){
+        var n=parseFloat(now.textContent), o=parseFloat(old.textContent);
+        if(o>n){ rib.textContent='-'+Math.round((o-n)/o*100)+'%'; }
+      }
+    });
+  }
+  setInterval(fixBadges, 1200); setTimeout(fixBadges, 800);
+})();
 </script>
 </body>
 </html>
