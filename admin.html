@@ -2163,6 +2163,8 @@ async function addBlockedPhone() {
     const hash = await blockHash(phone);
     await putJson(`${BLOCKED_INFO_PATH}/${hash}.json`, { n: maskBlockPhone(phone), nm, t: Date.now() });
     await putJson(`${BLOCKED_FLAG_PATH}/${hash}.json`, true);
+    // جسر مؤقت: بعض نسخ المتجر لسه بتقرا القايمة القديمة (علم true من غير اسم)
+    try { await putJson(`${BLOCKED_PATH}/${hash}.json`, true); } catch (e) {}
     st.style.color = "var(--ok)";
     st.textContent = `تم حظر ${phone}. أي طلب جديد بالرقم ده من الموقع مش هيتسجل.`;
     document.getElementById("blockPhoneInput").value = "";
