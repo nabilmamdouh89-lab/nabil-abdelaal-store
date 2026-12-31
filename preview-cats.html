@@ -3640,7 +3640,7 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
     return list[0]||null;
   }
   function decorate(){
-    var btns=bar.querySelectorAll('.cat-btn');
+    var btns=bar.querySelectorAll('.cat-btn'), added=false;
     for(var i=0;i<btns.length;i++){
       var btn=btns[i]; if(btn.getAttribute('data-tiled')==='1') continue;
       var cat=btn.getAttribute('data-cat')||'';
@@ -3661,8 +3661,7 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
           img.setAttribute('data-pid',p.imgFrom||p.id);
           img.setAttribute('data-v',p.imgv||'0');
           img.src=(typeof BLANK_GIF!=='undefined'?BLANK_GIF:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==');
-          btn.appendChild(img);
-          if(p.imgv){ try{ requestProductImage(p.imgFrom||p.id,p.imgv); }catch(e){} }
+          btn.appendChild(img); added=true;
         } else {
           var ph=document.createElement('span'); ph.className='cat-ph'; btn.appendChild(ph);
         }
@@ -3671,10 +3670,11 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
       btn.appendChild(lbl);
       btn.setAttribute('data-tiled','1');
     }
+    if(added && typeof observeLazyImages==='function'){ try{ observeLazyImages(bar); }catch(e){} }
   }
   new MutationObserver(function(){ decorate(); }).observe(bar,{childList:true});
   decorate();
-  setTimeout(decorate,600); setTimeout(decorate,1800); setTimeout(decorate,3500);
+  setTimeout(decorate,600); setTimeout(decorate,1800);
 })();
 </script>
 </body>
