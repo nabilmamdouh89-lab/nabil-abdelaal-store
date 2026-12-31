@@ -3715,7 +3715,7 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
 </style>
 <script>
 (function(){
-  var BUILD = "20261231-1344";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
+  var BUILD = "20261231-1345";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
   var CHECK_MS = 60000;           // فحص خفيف كل دقيقة (ملف ٢٢ بايت من نفس الموقع، مش Firebase)
   var STUCK_MS = 4 * 60 * 1000;   // لو ماقدرناش نعمل الريلوود بأمان مدة طويلة، نطلع زر صغير
   var GUARD_MS = 45000;           // أقل مدة بين ري لوودين تلقائيين (حماية من الحلقة)
@@ -3753,18 +3753,24 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
       btn.addEventListener('click', function () {
         pending = false; ls('nabil_ver_tries', 0); hideBtn();
         if (busy()) { showBtn(); return; }
-        saveCart(); ls('nabil_ver_reload', Date.now()); location.reload();
+        saveCart(); ls('nabil_ver_reload', Date.now()); freshReload();
       });
       document.body.appendChild(btn);
     }
     btn.classList.add('on');
   }
   function hideBtn() { if (btn) btn.classList.remove('on'); }
+  function freshUrl() {   // نكسر الكاش عشان الصفحة الجديدة تتحمّل فعلاً مش نسخة قديمة
+    var u = location.href.replace(/([?&])_v=\d+/g, '');
+    u = u.replace(/[?&]+$/, '');
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + '_v=' + Date.now();
+  }
+  function freshReload() { location.replace(freshUrl()); }
   function reloadNow() {
     saveCart();
     ls('nabil_ver_reload', Date.now());
     ls('nabil_ver_tries', ln('nabil_ver_tries') + 1);
-    location.reload();
+    freshReload();
   }
   function arm() {
     if (retry) return;
