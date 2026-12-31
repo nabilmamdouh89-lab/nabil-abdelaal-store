@@ -3691,5 +3691,89 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
   setTimeout(decorate,600); setTimeout(decorate,1800);
 })();
 </script>
+
+<!-- ===== التحديث التلقائي: علامة إصدار صغيرة (version.json) + إعادة تحميل آمنة ===== -->
+<style>
+#newVersionBtn{position:fixed;left:12px;bottom:104px;z-index:70;font:700 11.5px/1 inherit;padding:7px 11px;border-radius:999px;
+background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shadow:0 6px 16px rgba(6,21,43,.28);cursor:pointer;display:none}
+#newVersionBtn.on{display:block}
+</style>
+<script>
+(function(){
+  var BUILD = "20261231-1340";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
+  var CHECK_MS = 60000;           // فحص خفيف كل دقيقة
+  var STUCK_MS = 4 * 60 * 1000;   // لو ماقدرناش نعمل الريلوود بأمان مدة طويلة، نطلع زر صغير
+  var pending = false, firstSeen = 0, btn = null, retry = null;
+
+  function busy() {
+    var i, list = document.querySelectorAll('.modal-backdrop');
+    for (i = 0; i < list.length; i++) { if (list[i].classList.contains('open')) return true; }
+    try { if (typeof state !== 'undefined' && state.cart && Object.keys(state.cart).length) return true; } catch (e) {}
+    try { if (typeof state !== 'undefined' && state.searchQuery) return true; } catch (e) {}
+    var a = document.activeElement;
+    if (a) {
+      var tag = (a.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable) return true;
+    }
+    return false;
+  }
+  function saveCart() {
+    try { if (typeof state !== 'undefined' && state.cart) localStorage.setItem("nabil_store_cart_v1", JSON.stringify(state.cart)); } catch (e) {}
+  }
+  function showBtn() {
+    if (btn) { btn.classList.add('on'); return; }
+    btn = document.createElement('button');
+    btn.id = 'newVersionBtn'; btn.type = 'button'; btn.className = 'on';
+    btn.textContent = 'فيه تحديث جديد';
+    btn.addEventListener('click', function () { pending = false; hideBtn(); reloadNow(); });
+    document.body.appendChild(btn);
+  }
+  function hideBtn() { if (btn) btn.classList.remove('on'); }
+  function reloadNow() {
+    if (busy()) { arm(); return; }
+    saveCart();
+    try { sessionStorage.setItem('nabil_ver_reload', String(Date.now())); } catch (e) {}
+    location.reload();
+  }
+  function arm() {
+    if (retry) return;
+    retry = setInterval(function () {
+      if (!pending) { clearInterval(retry); retry = null; return; }
+      if (busy()) {
+        if (Date.now() - firstSeen > (window.__verStuckMs || STUCK_MS)) showBtn();
+        return;
+      }
+      clearInterval(retry); retry = null;
+      reloadNow();
+    }, 1500);
+  }
+  function markPending() {
+    if (pending) return;
+    pending = true; firstSeen = Date.now();
+    var last = 0;
+    try { last = Number(sessionStorage.getItem('nabil_ver_reload') || 0); } catch (e) {}
+    if (last && Date.now() - last < 45000) { showBtn(); return; }   // حماية من حلقة إعادة تحميل
+    if (busy()) { arm(); } else { reloadNow(); }
+  }
+  function check() {
+    if (pending || document.visibilityState !== 'visible') return;
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.v && j.v !== BUILD) markPending(); })
+      .catch(function () {});
+  }
+  function loop() {
+    check();
+    setTimeout(loop, window.__verCheckMs || CHECK_MS);
+  }
+  setTimeout(loop, 3000);   // أول فحص بعد 3 ثواني، وبعدها كل CHECK_MS
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') check();
+  });
+  window.addEventListener('online', check);
+  window.addEventListener('focusout', function () { if (pending && !busy()) { if (retry) { clearInterval(retry); retry = null; } reloadNow(); } });
+  window.addEventListener('blur', function () { if (pending && !busy()) { if (retry) { clearInterval(retry); retry = null; } reloadNow(); } });
+})();
+</script>
 </body>
 </html>
