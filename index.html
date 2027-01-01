@@ -305,6 +305,10 @@
     content: ""; width: 5px; height: 20px; border-radius: 99px; background: var(--accent-bright); display: inline-block;
   }
 
+  /* عنوان صغير فوق شريط الأقسام — نفس عائلة ألوان المتجر، من غير زر أو صندوق */
+  .cats-label { margin: -14px 0 2px; font-size: 11.5px; font-weight: 800; line-height: 1; color: var(--navy); letter-spacing: .2px; display: flex; align-items: center; gap: 6px; }
+  .cats-label::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: linear-gradient(180deg, var(--accent-bright), #b98c2b); flex: 0 0 auto; }
+
   .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
   @media (min-width: 680px) { .products-grid { grid-template-columns: repeat(4, 1fr); } }
   .p-card {
@@ -959,6 +963,7 @@
     </div>
   </section>
 
+  <div class="cats-label">الأقسام</div>
   <div id="categoriesBar" class="cats"></div>
 
   <section class="panel">
@@ -1220,13 +1225,31 @@ const PUBLIC_READ_PATHS = ["/products.json", "/categories.json", "/offers.json",
 function startLiveStatsWhenIdle() {
   if (window.__liveStatsScheduled) return;
   window.__liveStatsScheduled = true;
+  // مكتبة فايربيز كاملة (٣ ملفات، حوالي ١١٠ كيلو مضغوطة / ٤٣٨ كيلو JS) بتتنزّل عشان عدّاد الزوار
+  // والحضور بس. كانت بتبدأ بعد ٢.٥ ثانية وبتزاحم صور المنتجات على نت الموبايل، فالموقع بيتهيّأ للعميل
+  // إنه بيعلّق وهو بيعمل سكرول. بقت تتنزّل بعد ما الصفحة تهدى خالص (١٠ ثواني)، ومش بتتنزّل خالص
+  // على نت بطيء أو وضع توفير البيانات.
+  const conn = navigator.connection || {};
+  const LIVE_DELAY_MS = 10000;
   const run = () => {
-    if (navigator.connection && navigator.connection.saveData) return;
+    if (conn.saveData) return;
+    const et = conn.effectiveType;
+    if (et && et !== "4g") return;
     startLiveStats();
   };
-  const later = () => { if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1200); };
-  if (document.readyState === "complete") setTimeout(later, 2500);
-  else window.addEventListener("load", () => setTimeout(later, 2500), { once: true });
+  const idle = () => { if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 5000 }); else setTimeout(run, 1500); };
+  const start = () => {
+    if (document.visibilityState === "hidden") {
+      document.addEventListener("visibilitychange", function once() {
+        if (document.visibilityState !== "visible") return;
+        document.removeEventListener("visibilitychange", once);
+        setTimeout(idle, 1000);
+      });
+      return;
+    }
+    idle();
+  };
+  setTimeout(start, LIVE_DELAY_MS);
 }
 function isPublicRead(method, path) {
   return method === "GET" && PUBLIC_READ_PATHS.some(p => path.startsWith(p));
@@ -2425,6 +2448,14 @@ function renderCategories() {
     .map((cat, i) => ({ cat, rank: Object.prototype.hasOwnProperty.call(CAT_PIN, cat) ? CAT_PIN[cat] : 100 + i }))
     .sort((a, b) => a.rank - b.rank)
     .map(x => x.cat);
+  // قسم «أندومي سريع التحضير» مكانه ثابت بعد «البسكويت» في الشريط.
+  // القسم الفاضي مش بيظهر أصلاً (الفلتر فوق)، فالسطر ده مالوش أي أثر لحد ما منتجاته تنزل.
+  const NOODLE_CAT = "أندومي سريع التحضير", NOODLE_AFTER = "البسكويت";
+  const afterIdx = allCats.indexOf(NOODLE_AFTER), noodleIdx = allCats.indexOf(NOODLE_CAT);
+  if (afterIdx !== -1 && noodleIdx !== -1 && noodleIdx !== afterIdx + 1) {
+    allCats.splice(noodleIdx, 1);
+    allCats.splice(afterIdx + 1, 0, NOODLE_CAT);
+  }
 
   // شريط الأقسام بيتعاد بناؤه مع كل تحديث، فبنحافظ على مكان التمرير الأفقي بتاعه
   const keepLeft = bar.scrollLeft;
@@ -3642,7 +3673,7 @@ if (getMyOrderIds().length) loadMyOrders({ silent: true });
   }
 </script>
 <style id="catTiles">
-#categoriesBar.cats{display:flex!important;gap:9px!important;overflow-x:auto!important;padding:2px 2px 10px!important;margin-bottom:12px!important;scroll-snap-type:x proximity!important;scrollbar-width:none}
+#categoriesBar.cats{display:flex!important;gap:9px!important;overflow-x:auto!important;padding:0 2px 10px!important;margin-bottom:12px!important;scroll-snap-type:x proximity!important;scrollbar-width:none}
 #categoriesBar.cats::-webkit-scrollbar{display:none}
 .cat-btn.cat-tile{flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:7px 5px 6px!important;border-radius:14px!important;border:1px solid #d8cdb4!important;background:#fff!important;color:var(--navy)!important;white-space:normal!important;scroll-snap-align:start!important;box-shadow:0 2px 6px rgba(11,36,71,.06)!important}
 .cat-btn.cat-tile img,.cat-btn.cat-tile .cat-ph,.cat-btn.cat-tile .cat-all{width:56px!important;height:56px!important;border-radius:10px!important;object-fit:contain!important;background:#f7f4ee!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid #eee5d3!important}
@@ -3715,7 +3746,7 @@ background:#0b2447;color:#ffd98a;border:1px solid rgba(212,167,58,.55);box-shado
 </style>
 <script>
 (function(){
-  var BUILD = "20261231-1346";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
+  var BUILD = "20270101-1100";               // علامة الإصدار: لازم تتغيّر مع كل نشر ومعاها version.json
   var CHECK_MS = 60000;           // فحص خفيف كل دقيقة (ملف ٢٢ بايت من نفس الموقع، مش Firebase)
   var STUCK_MS = 4 * 60 * 1000;   // لو ماقدرناش نعمل الريلوود بأمان مدة طويلة، نطلع زر صغير
   var GUARD_MS = 45000;           // أقل مدة بين ري لوودين تلقائيين (حماية من الحلقة)
